@@ -18,18 +18,6 @@ function decodeJwtPayload(token: string): { userId: string; role: string; exp: n
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-
-  // 1. Permanent Domain Redirect: pragathi-ai-education.vercel.app -> pragathi-learnspaces.vercel.app
-  // (Preserve Google Search Console verification HTML file directly)
-  const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || '';
-  if (host.includes('pragathi-ai-education.vercel.app') && pathname !== '/google3f97060b3b886551.html') {
-    const targetUrl = new URL(request.url);
-    targetUrl.host = 'pragathi-learnspaces.vercel.app';
-    targetUrl.protocol = 'https:';
-    targetUrl.port = '';
-    return NextResponse.redirect(targetUrl, 308);
-  }
-
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
   const payload = token ? decodeJwtPayload(token) : null;
   const isExpired = payload?.exp ? Date.now() >= payload.exp * 1000 : true;
@@ -72,7 +60,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|favicon.png|sw.js|images|google3f97060b3b886551\\.html).*)',
-  ],
+  matcher: ['/admin/:path*', '/instructor/:path*', '/student/:path*'],
 };

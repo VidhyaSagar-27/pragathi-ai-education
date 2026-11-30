@@ -188,7 +188,7 @@ export default function FastRegisterStudentModal({
 
   const handleCopyCredentials = () => {
     if (!createdResult) return;
-    const text = `PRAGATHI AI LOGIN CREDENTIALS\nStudent Name: ${createdResult.name}\nLogin ID / Roll Number: ${createdResult.rollNumber}\nInitial Password: ${createdResult.initialPassword}\nPortal Link: https://pragathi-ai-education.vercel.app/login`;
+    const text = `PRAGATHI LEARNSPACES LOGIN CREDENTIALS\nStudent Name: ${createdResult.name}\nLogin ID / Roll Number: ${createdResult.rollNumber}\nInitial Password: ${createdResult.initialPassword}\nPortal Link: https://pragathi-learnspaces.vercel.app/login`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);

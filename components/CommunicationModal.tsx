@@ -655,7 +655,7 @@ export default function CommunicationModal({
                         <button
                           type="button"
                           onClick={() => {
-                            setSubject('Holiday Notice — Pragathi AI Education');
+                            setSubject('Holiday Notice — Pragathi Learnspaces');
                             setMessage('Classes will remain suspended on the upcoming holiday. Regular sessions will resume as scheduled the following day.');
                           }}
                           className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-medium transition cursor-pointer"

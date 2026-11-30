@@ -185,7 +185,7 @@ export async function POST(req: NextRequest) {
     });
 
     // 6. Automatically dispatch credentials to WhatsApp and Email
-    const origin = req.nextUrl?.origin || 'https://pragathi-ai-education.vercel.app';
+    const origin = req.nextUrl?.origin || 'https://pragathi-learnspaces.vercel.app';
     const channels: ('WHATSAPP' | 'EMAIL')[] = cleanEmail ? ['WHATSAPP', 'EMAIL'] : ['WHATSAPP'];
 
     let automationResult: any = null;

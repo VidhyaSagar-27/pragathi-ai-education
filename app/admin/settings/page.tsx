@@ -178,7 +178,7 @@ export default function AdminSettingsPage() {
 
     let msg = '';
     if (testType === 'CREDENTIALS') {
-      msg = `*PRAGATHI AI EDUCATION - ADMISSION APPROVED*\n\nDear Student,\nCongratulations! Your application has been approved by the administration.\n\nHere are your official login credentials:\nStudent Name: Student\nLogin Email / ID: student@pragathiai.student\nPassword: Pragathi2026!\n\n👉 Direct 1-Click Access to Student Portal:\nhttps://pragathi-ai-education.vercel.app/register?tab=status\n\n👉 Portal Login:\nhttps://pragathi-ai-education.vercel.app/login?email=student@pragathiai.student&role=STUDENT\n\nPlease access your student dashboard and begin your learning journey!`;
+      msg = `*PRAGATHI LEARNSPACES - ADMISSION APPROVED*\n\nDear Student,\nCongratulations! Your application has been approved by the administration.\n\nHere are your official login credentials:\nStudent Name: Student\nLogin Email / ID: student@pragathiai.student\nPassword: Pragathi2026!\n\n👉 Direct 1-Click Access to Student Portal:\nhttps://pragathi-learnspaces.vercel.app/register?tab=status\n\n👉 Portal Login:\nhttps://pragathi-learnspaces.vercel.app/login?email=student@pragathiai.student&role=STUDENT\n\nPlease access your student dashboard and begin your learning journey!`;
     } else if (testType === 'OTP') {
       msg = `Your PRAGATHI AI verification code for portal access is: ${Math.floor(
         100000 + Math.random() * 900000
@@ -695,7 +695,7 @@ export default function AdminSettingsPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText('https://pragathi-ai-education.vercel.app/api/auth/google/callback');
+                    navigator.clipboard.writeText('https://pragathi-learnspaces.vercel.app/api/auth/google/callback');
                     setCopiedRedirectUri(true);
                     setTimeout(() => setCopiedRedirectUri(false), 2000);
                   }}
@@ -706,7 +706,7 @@ export default function AdminSettingsPage() {
                 </button>
               </div>
               <div className="font-mono text-xs bg-slate-50 px-3 py-2 rounded-lg text-slate-800 border border-slate-200 select-all break-all font-semibold">
-                https://pragathi-ai-education.vercel.app/api/auth/google/callback
+                https://pragathi-learnspaces.vercel.app/api/auth/google/callback
               </div>
               <p className="text-[11px] text-slate-400">
                 In Google Cloud Console → <strong>APIs & Services → Credentials → Your OAuth 2.0 Client</strong>, paste this exact URI under <strong>Authorized redirect URIs</strong>.
@@ -924,8 +924,8 @@ export default function AdminSettingsPage() {
                   <a
                     href={`https://wa.me/91${testPhone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
                       testType === 'CREDENTIALS'
-                        ? `*PRAGATHI AI EDUCATION - ADMISSION APPROVED*\n\nDear Student,\nCongratulations! Your application has been approved by the administration.\n\nHere are your official login credentials:\nStudent Name: Student\nLogin Email / ID: student@pragathiai.student\nPassword: Pragathi2026!\n\n👉 Direct 1-Click Access to Student Portal:\nhttps://pragathi-ai-education.vercel.app/register?tab=status\n\n👉 Portal Login:\nhttps://pragathi-ai-education.vercel.app/login?email=student@pragathiai.student&role=STUDENT\n\nPlease access your student dashboard and begin your learning journey!`
-                        : testCustomMsg || 'Hello from PRAGATHI AI Automated Notification System!'
+                        ? `*PRAGATHI LEARNSPACES - ADMISSION APPROVED*\n\nDear Student,\nCongratulations! Your application has been approved by the administration.\n\nHere are your official login credentials:\nStudent Name: Student\nLogin Email / ID: student@pragathiai.student\nPassword: Pragathi2026!\n\n👉 Direct 1-Click Access to Student Portal:\nhttps://pragathi-learnspaces.vercel.app/register?tab=status\n\n👉 Portal Login:\nhttps://pragathi-learnspaces.vercel.app/login?email=student@pragathiai.student&role=STUDENT\n\nPlease access your student dashboard and begin your learning journey!`
+                        : testCustomMsg || 'Hello from PRAGATHI LEARNSPACES Automated Notification System!'
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"

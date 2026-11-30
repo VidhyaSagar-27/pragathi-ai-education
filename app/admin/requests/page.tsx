@@ -404,7 +404,7 @@ export default function AdminRequestsPage() {
                     {req.requesterPhone && (
                       <a
                         href={`https://wa.me/91${req.requesterPhone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
-                          `*PRAGATHI AI EDUCATION - SUPPORT*\n\nHello ${req.requesterName},\nWe received your request regarding: "${req.subject}".\n\nOur administrative team is here to assist you. Please let us know if you need any further information!`
+                          `*PRAGATHI LEARNSPACES - SUPPORT*\n\nHello ${req.requesterName},\nWe received your request regarding: "${req.subject}".\n\nOur administrative team is here to assist you. Please let us know if you need any further information!`
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"

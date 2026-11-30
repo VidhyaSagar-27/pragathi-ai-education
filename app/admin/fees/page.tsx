@@ -44,7 +44,7 @@ import {
 import QuickNavigationHeader from '@/components/QuickNavigationHeader';
 
 const DEFAULT_UPI_ID = '9618611522@ybl';
-const MERCHANT_NAME = 'PRAGATHI AI EDUCATION';
+const MERCHANT_NAME = 'PRAGATHI LEARNSPACES PRIVATE LIMITED';
 
 interface StudentFeeItem {
   studentId: string;
@@ -321,7 +321,7 @@ export default function AdminFeesPage() {
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
 
     const message = [
-      `🧾 *PRAGATHI AI EDUCATION - OFFICIAL FEE RECEIPT*`,
+      `🧾 *PRAGATHI LEARNSPACES PRIVATE LIMITED - OFFICIAL FEE RECEIPT*`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
       `*Receipt No:* ${receipt.receiptNumber || receipt.id}`,
       `*Student Name:* ${receipt.studentName}`,
@@ -332,7 +332,7 @@ export default function AdminFeesPage() {
       `*Remaining Balance:* ₹${Number(receipt.remainingPending ?? student?.amountPending ?? 0).toLocaleString('en-IN')}`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
       `Thank you for your fee payment!`,
-      `PRAGATHI AI Education • Phone: +91 9618611522`,
+      `PRAGATHI LEARNSPACES PRIVATE LIMITED • Phone: +91 9618611522`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -764,7 +764,7 @@ export default function AdminFeesPage() {
                     const percentPaid =
                       st.netFee > 0 ? Math.min(100, Math.round((st.amountPaid / st.netFee) * 100)) : 100;
                     const waReminderUrl = `https://wa.me/91${st.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
-                      `Dear Parent of ${st.name} (Roll: ${st.rollNumber}),\n\nThis is a friendly fee update from Pragathi AI Education. The pending tuition balance is ₹${st.amountPending.toLocaleString('en-IN')}.\n\nYou may pay directly via UPI to: ${DEFAULT_UPI_ID}.\n\nThank you!`
+                      `Dear Parent of ${st.name} (Roll: ${st.rollNumber}),\n\nThis is a friendly fee update from Pragathi Learnspaces. The pending tuition balance is ₹${st.amountPending.toLocaleString('en-IN')}.\n\nYou may pay directly via UPI to: ${DEFAULT_UPI_ID}.\n\nThank you!`
                     )}`;
 
                     return (
@@ -1023,7 +1023,7 @@ export default function AdminFeesPage() {
                                 </a>
                                 <a
                                   href={`https://wa.me/91${st.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
-                                    `Dear Parent of ${st.name} (Roll: ${st.rollNumber}), this is an official fee update from Pragathi AI Education. Pending balance is ₹${st.amountPending}. Thank you!`
+                                    `Dear Parent of ${st.name} (Roll: ${st.rollNumber}), this is an official fee update from Pragathi Learnspaces. Pending balance is ₹${st.amountPending}. Thank you!`
                                   )}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -1811,7 +1811,7 @@ export default function AdminFeesPage() {
                 <tbody className="divide-y divide-slate-100">
                   {defaultersList.map((st) => {
                     const cleanPhone = st.phone.replace(/\D/g, '').slice(-10);
-                    const reminderMsg = `Dear Parent of ${st.name} (Roll: ${st.rollNumber}),\n\nThis is a friendly reminder from Pragathi AI Education. The pending tuition fee balance is ₹${st.amountPending.toLocaleString('en-IN')}.\n\nKindly clear via UPI to: ${DEFAULT_UPI_ID}.\n\nThank you!`;
+                    const reminderMsg = `Dear Parent of ${st.name} (Roll: ${st.rollNumber}),\n\nThis is a friendly reminder from Pragathi Learnspaces. The pending tuition fee balance is ₹${st.amountPending.toLocaleString('en-IN')}.\n\nKindly clear via UPI to: ${DEFAULT_UPI_ID}.\n\nThank you!`;
                     const waLink = cleanPhone ? `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(reminderMsg)}` : null;
 
                     return (
@@ -1996,10 +1996,10 @@ export default function AdminFeesPage() {
               <div className="text-center pb-4 border-b border-slate-200">
                 <img
                   src="/images/logo.png"
-                  alt="PRAGATHI AI"
+                  alt="Pragathi Learnspaces"
                   className="h-12 w-auto mx-auto object-contain mb-1"
                 />
-                <h2 className="text-lg font-black text-slate-900 tracking-tight">PRAGATHI AI EDUCATION</h2>
+                <h2 className="text-lg font-black text-slate-900 tracking-tight">PRAGATHI LEARNSPACES PRIVATE LIMITED</h2>
                 <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">
                   Official Fee Payment Receipt
                 </p>

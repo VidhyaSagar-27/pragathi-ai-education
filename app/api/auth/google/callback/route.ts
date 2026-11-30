@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * EXACT Production OAuth 2.0 Callback / Redirect URI:
- * https://pragathi-ai-education.vercel.app/api/auth/google/callback
+ * https://pragathi-learnspaces.vercel.app/api/auth/google/callback
  */
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;

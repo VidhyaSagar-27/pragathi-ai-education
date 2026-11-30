@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
         : ['WHATSAPP', 'EMAIL'];
 
     const db = await getDb();
-    const origin = req.nextUrl?.origin || 'https://pragathi-ai-education.vercel.app';
+    const origin = req.nextUrl?.origin || 'https://pragathi-learnspaces.vercel.app';
 
     // Instructors can only broadcast to students; only admins can broadcast to faculty
     const effectiveBroadcastRole =

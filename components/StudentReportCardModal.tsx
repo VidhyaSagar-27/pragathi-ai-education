@@ -89,7 +89,7 @@ export default function StudentReportCardModal({
               />
               <div>
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  PRAGATHI AI EDUCATION
+                  PRAGATHI LEARNSPACES PRIVATE LIMITED
                 </h1>
                 <p className="text-xs font-bold text-teal-700 uppercase tracking-wider">
                   Advanced Artificial Intelligence Foundation Program
@@ -252,7 +252,7 @@ export default function StudentReportCardModal({
             <div>
               <div className="h-10 border-b border-slate-400 mx-6"></div>
               <span className="block mt-1 font-bold text-slate-700">Academic Director</span>
-              <span className="text-[10px] text-slate-400">Pragathi AI Education</span>
+              <span className="text-[10px] text-slate-400">Pragathi Learnspaces</span>
             </div>
           </div>
         </div>

@@ -14,7 +14,7 @@ interface HeroProps {
 }
 
 export default function Hero({ onOpenRegister, settings }: HeroProps) {
-  const heading = settings?.heroHeading || 'PRAGATHI AI';
+  const heading = settings?.heroHeading || 'Pragathi Learnspaces';
   const tagline = settings?.heroTagline || 'Empowering Students for the AI-Powered Future';
   const description =
     settings?.heroDescription ||
@@ -34,7 +34,7 @@ export default function Hero({ onOpenRegister, settings }: HeroProps) {
           {/* Program Pill */}
           <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200/80 text-teal-800 text-xs sm:text-sm font-medium mb-6 shadow-sm">
             <span className="flex h-2 w-2 rounded-full bg-teal-600 animate-ping mr-1" />
-            <span>Pragathi AI Foundation Program</span>
+            <span>Pragathi Learnspaces Foundation Program</span>
             <span className="text-slate-300">•</span>
             <span className="text-slate-600 font-normal">Next-Generation School Curriculum</span>
           </div>
@@ -58,7 +58,7 @@ export default function Hero({ onOpenRegister, settings }: HeroProps) {
               onClick={onOpenRegister}
               className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 text-base font-semibold text-white bg-gradient-to-r from-brand-navy via-slate-900 to-teal-700 hover:from-slate-900 hover:to-teal-600 rounded-xl shadow-card hover:shadow-elevated transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
             >
-              <span>Join PRAGATHI AI</span>
+              <span>Join Pragathi Learnspaces</span>
               <ArrowRight className="ml-2.5 w-5 h-5" />
             </button>
 

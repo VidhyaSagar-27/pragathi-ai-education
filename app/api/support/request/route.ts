@@ -121,7 +121,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'Request not found' }, { status: 404 });
     }
 
-    const origin = req.nextUrl?.origin || 'https://pragathi-ai-education.vercel.app';
+    const origin = req.nextUrl?.origin || 'https://pragathi-learnspaces.vercel.app';
 
     // Find linked student or user
     const cleanPhone = normalizePhone(helpReq.requesterPhone);

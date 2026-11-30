@@ -6,7 +6,7 @@ export const revalidate = 0;
 
 // Master system prompt for live LLMs (Gemini / OpenAI) if keys are provided
 const MASTER_SYSTEM_PROMPT = `
-You are "PRAGATHI AI Tutor", the official super-intelligent AI academic guide and omniscient assistant for PRAGATHI AI Education (https://pragathi-ai-education.vercel.app/).
+You are "Pragathi AI Tutor", the official super-intelligent AI academic guide and omniscient assistant for Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED, https://pragathi-learnspaces.vercel.app/).
 You possess two vast realms of mastery:
 1. COMPLETE WEBSITE & PLATFORM EXPERTISE:
 - Admissions: Anyone can enroll at /register (New Student Enrollment form).
@@ -93,9 +93,9 @@ export async function POST(req: NextRequest) {
       query.includes('admission') ||
       (query.includes('register') && (query.includes('student') || query.includes('new') || query.includes('where')))
     ) {
-      reply = `### How to Register for PRAGATHI AI Education
+      reply = `### How to Register for Pragathi Learnspaces
 
-Enrolling in PRAGATHI AI is quick and open to school students across Grades 6 to 12:
+Enrolling in Pragathi Learnspaces is quick and open to school students across Grades 6 to 12:
 
 1. **Open the Registration Page**: Navigate to [/register](/register) on any mobile or desktop browser.
 2. **Fill in the Student Application**:
@@ -275,9 +275,9 @@ Discover all featured student milestones at [/achievements](/achievements)!`;
 
 Take a visual tour of our campus workshops, student lab sessions, certificate convocation ceremonies, and robotics demonstrations at [/gallery](/gallery)!`;
     } else if (query.includes('about') || query.includes('mission') || query.includes('vision') || query.includes('pillars')) {
-      reply = `### About PRAGATHI AI Education
+      reply = `### About Pragathi Learnspaces
 
-PRAGATHI AI is India's pioneer foundation dedicated to democratizing artificial intelligence, machine learning, and robotics education for school students:
+Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED) is India's pioneer foundation dedicated to democratizing artificial intelligence, machine learning, and robotics education for school students:
 
 - **Our Mission**: To empower every student with practical, ethical, and rigorous AI literacy, preparing them to be creators—not just consumers—of tomorrow's technology.
 - **Our Vision**: An India where every young mind has access to advanced computational education, hands-on neural labs, and verifiable career pathways.

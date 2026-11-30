@@ -39,7 +39,7 @@ export default function AiChatbot() {
     {
       id: 'init-1',
       sender: 'ai',
-      text: "Hello! I am **PRAGATHI AI Tutor**, your super-intelligent guide. Ask me anything about our 7-module AI curriculum, admissions, password lookup, AI playground simulators, Python code, robotics, or any feature across the whole website!",
+      text: "Hello! I am **Pragathi Learnspaces AI Tutor**, your super-intelligent guide. Ask me anything about our AI curriculum, admissions, password lookup, AI playground simulators, Python code, robotics, or any feature across the whole website!",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -111,7 +111,7 @@ export default function AiChatbot() {
         <button
           onClick={() => setIsOpen(true)}
           className="group relative flex items-center space-x-2.5 px-4 py-3 bg-gradient-to-r from-teal-600 to-teal-800 hover:from-teal-500 hover:to-teal-700 text-white rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-white/20"
-          aria-label="Open PRAGATHI AI Assistant"
+          aria-label="Open Pragathi Learnspaces Assistant"
         >
           <div className="relative">
             <Sparkles className="w-5 h-5 text-amber-300 animate-pulse" />
@@ -120,7 +120,7 @@ export default function AiChatbot() {
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
             </span>
           </div>
-          <span className="text-xs font-black tracking-wide hidden sm:inline">Ask PRAGATHI AI</span>
+          <span className="text-xs font-black tracking-wide hidden sm:inline">Ask Pragathi Learnspaces</span>
         </button>
       )}
 
@@ -135,7 +135,7 @@ export default function AiChatbot() {
               </div>
               <div>
                 <div className="flex items-center space-x-1.5">
-                  <h3 className="text-sm font-black tracking-tight">PRAGATHI AI Tutor</h3>
+                  <h3 className="text-sm font-black tracking-tight">Pragathi Learnspaces Tutor</h3>
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 </div>
                 <p className="text-[10px] text-teal-400 font-semibold">Super-Intelligent Academic Assistant</p>

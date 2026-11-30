@@ -12,17 +12,22 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://pragathiai.com'),
-  title: 'PRAGATHI AI | Empowering Students for the AI-Powered Future',
+  metadataBase: new URL('https://pragathi-learnspaces.vercel.app'),
+  alternates: {
+    canonical: '/',
+  },
+  title: 'Pragathi Learnspaces | Empowering Students for the AI-Powered Future',
   description:
-    'PRAGATHI AI is an Artificial Intelligence education initiative introducing school students to AI, machine learning, problem-solving, creativity, and future-ready skills.',
+    'Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED) is an Artificial Intelligence education and experiential learning initiative empowering school students with practical AI, machine learning, and future-ready skills.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'PRAGATHI AI',
+    title: 'Pragathi Learnspaces',
   },
   keywords: [
+    'Pragathi Learnspaces',
+    'PRAGATHI LEARNSPACES PRIVATE LIMITED',
     'Artificial Intelligence Education',
     'AI Education for Students',
     'AI Foundation Program',
@@ -31,23 +36,23 @@ export const metadata: Metadata = {
     'Pragathi AI',
     'School AI Curriculum',
   ],
-  authors: [{ name: 'PRAGATHI AI' }],
+  authors: [{ name: 'PRAGATHI LEARNSPACES PRIVATE LIMITED' }],
   icons: {
     icon: '/favicon.png',
     apple: '/favicon.png',
   },
   openGraph: {
-    title: 'PRAGATHI AI | Empowering Students for the AI-Powered Future',
+    title: 'Pragathi Learnspaces | Empowering Students for the AI-Powered Future',
     description:
-      'PRAGATHI AI Foundation Program: Empowering school students with artificial intelligence, machine learning, and future-ready skills.',
-    url: 'https://pragathiai.com',
-    siteName: 'PRAGATHI AI',
+      'Pragathi Learnspaces: Empowering school students with artificial intelligence, machine learning, and future-ready skills.',
+    url: 'https://pragathi-learnspaces.vercel.app',
+    siteName: 'Pragathi Learnspaces',
     images: [
       {
         url: '/images/logo.png',
         width: 800,
         height: 800,
-        alt: 'PRAGATHI AI Official Logo',
+        alt: 'Pragathi Learnspaces Official Logo',
       },
     ],
     locale: 'en_IN',

@@ -77,7 +77,7 @@ export default function Navbar({ onOpenRegister }: NavbarProps) {
             <div className="relative flex items-center justify-center p-1 bg-white rounded-xl shadow-xs">
               <img
                 src="/images/logo.png"
-                alt="PRAGATHI AI Logo"
+                alt="Pragathi Learnspaces Logo"
                 className="h-[58px] sm:h-[70px] lg:h-[82px] w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
               />
             </div>
@@ -150,7 +150,7 @@ export default function Navbar({ onOpenRegister }: NavbarProps) {
               }}
               className="inline-flex items-center justify-center space-x-2 text-sm font-medium text-white bg-gradient-to-r from-brand-navy to-brand-teal hover:from-slate-900 hover:to-teal-600 px-5 py-2.5 rounded-lg shadow-sm hover:shadow transition-all focus:outline-none focus:ring-2 focus:ring-teal-500/40 select-none cursor-pointer"
             >
-              <span>Join PRAGATHI AI</span>
+              <span>Join Pragathi Learnspaces</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -227,7 +227,7 @@ export default function Navbar({ onOpenRegister }: NavbarProps) {
               }}
               className="w-full py-2.5 px-4 text-white bg-gradient-to-r from-brand-navy to-brand-teal rounded-lg text-center font-medium shadow-sm cursor-pointer"
             >
-              Join PRAGATHI AI
+              Join Pragathi Learnspaces
             </button>
           </div>
         </div>

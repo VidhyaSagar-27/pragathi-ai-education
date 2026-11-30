@@ -1,7 +1,7 @@
 /**
  * PRAGATHI AI — Google OAuth 2.0 & Gmail API Automation Engine
  * Authorized Email: hello.pragathiai@gmail.com
- * Official Production Redirect URI: https://pragathi-ai-education.vercel.app/api/auth/google/callback
+ * Official Production Redirect URI: https://pragathi-learnspaces.vercel.app/api/auth/google/callback
  */
 
 import { getDb, updateDb } from '@/lib/db';
@@ -9,7 +9,7 @@ import { GmailConfig } from '@/lib/db/types';
 
 export const GMAIL_TARGET_ACCOUNT = 'hello.pragathiai@gmail.com';
 export const PRODUCTION_GOOGLE_REDIRECT_URI =
-  'https://pragathi-ai-education.vercel.app/api/auth/google/callback';
+  'https://pragathi-learnspaces.vercel.app/api/auth/google/callback';
 
 export interface SendGmailOptions {
   to: string;

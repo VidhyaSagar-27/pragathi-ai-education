@@ -232,7 +232,7 @@ export async function PATCH(req: NextRequest) {
       });
 
       // 6. Multi-Channel Automation (Single Action Server-side Execution)
-      const origin = req.nextUrl?.origin || 'https://pragathi-ai-education.vercel.app';
+      const origin = req.nextUrl?.origin || 'https://pragathi-learnspaces.vercel.app';
       const automationResult = await triggerAutomationEvent({
         event: 'REGISTRATION_ACCEPTED',
         studentId: rollNumber,

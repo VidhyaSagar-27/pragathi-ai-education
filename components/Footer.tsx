@@ -47,19 +47,19 @@ export default function Footer({ settings }: FooterProps) {
             <Link href="/" className="inline-block p-2 bg-white rounded-2xl shadow-sm hover:opacity-95 transition">
               <img
                 src="/images/logo.png"
-                alt="PRAGATHI AI Logo"
+                alt="Pragathi Learnspaces Logo"
                 className="h-[80px] sm:h-[95px] w-auto object-contain"
               />
             </Link>
 
             <h3 className="text-xl font-extrabold text-white tracking-tight">
-              PRAGATHI AI
+              Pragathi Learnspaces
             </h3>
             <p className="text-teal-300 text-sm font-medium">
               Empowering Students for the AI-Powered Future
             </p>
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              An Artificial Intelligence education initiative introducing school students to AI, computational reasoning, practical problem-solving, and future-ready capabilities.
+              PRAGATHI LEARNSPACES PRIVATE LIMITED is an Artificial Intelligence education and experiential learning initiative introducing school students to AI, computational reasoning, practical problem-solving, and future-ready capabilities.
             </p>
           </div>
 
@@ -121,7 +121,7 @@ export default function Footer({ settings }: FooterProps) {
           {/* Social Media Column */}
           <div className="lg:col-span-2 space-y-3">
             <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-              Follow PRAGATHI AI
+              Follow Pragathi Learnspaces
             </h4>
             <a
               href={instaUrl}
@@ -149,9 +149,9 @@ export default function Footer({ settings }: FooterProps) {
 
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-slate-800 text-center sm:flex sm:justify-between sm:items-center text-xs text-slate-400">
-          <p>© 2026 PRAGATHI AI. All Rights Reserved.</p>
+          <p>© 2026 PRAGATHI LEARNSPACES PRIVATE LIMITED. All Rights Reserved.</p>
           <p className="mt-2 sm:mt-0">
-            Pragathi AI Foundation Program • Artificial Intelligence Education Initiative
+            Pragathi Learnspaces Foundation Program • Next-Generation Learning Spaces
           </p>
         </div>
       </div>

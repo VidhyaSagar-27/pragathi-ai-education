@@ -28,7 +28,7 @@ export default async function AboutPage() {
               <span>Institutional Vision & Philosophy</span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white max-w-3xl mx-auto leading-tight">
-              About PRAGATHI AI Education
+              About Pragathi Learnspaces
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
               Empowering India&apos;s next generation of school students with foundational artificial intelligence, practical machine learning, and ethical technological leadership.
@@ -79,7 +79,7 @@ export default async function AboutPage() {
               Ready to Begin Your Artificial Intelligence Journey?
             </h2>
             <p className="text-sm sm:text-base text-teal-100 max-w-xl mx-auto">
-              Enroll online in minutes or speak with our academic counselors about bringing PRAGATHI AI to your school campus.
+              Enroll online in minutes or speak with our academic counselors about bringing Pragathi Learnspaces to your school campus.
             </p>
             <div className="flex flex-wrap justify-center gap-4 pt-2">
               <Link

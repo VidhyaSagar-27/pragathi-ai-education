@@ -355,7 +355,7 @@ export async function triggerAutomationEvent(
   const results: Partial<Record<AutomationChannel, AutomationDeliveryResult>> = {};
 
   // 1. Prepare message payloads
-  const origin = metadata.origin || 'https://pragathi-ai-education.vercel.app';
+  const origin = metadata.origin || 'https://pragathi-learnspaces.vercel.app';
   const portalUrl = `${origin}/login?email=${encodeURIComponent(metadata.loginEmail || '')}&role=STUDENT`;
   const statusUrl = `${origin}/register?tab=status&q=${encodeURIComponent(recipientMobile || '')}`;
 
@@ -443,33 +443,33 @@ export async function triggerAutomationEvent(
       const facultyUrl = `${origin}/login?email=${encodeURIComponent(loginEmail)}&role=INSTRUCTOR`;
 
       whatsappContent =
-        `🎓 *Pragathi AI Education — Faculty Credentials*\n\n` +
+        `🎓 *Pragathi Learnspaces — Faculty Credentials*\n\n` +
         `Hello *${studentName}*,\n\n` +
-        `Your Pragathi AI Faculty / Instructor account is active.\n\n` +
+        `Your Pragathi Learnspaces Faculty / Instructor account is active.\n\n` +
         `🔑 *Faculty Login Credentials:*\n` +
         `• Login ID: ${loginEmail}\n` +
         `• Password: ${rawPw}\n\n` +
         `👉 *Instructor Portal Login:*\n` +
         `${facultyUrl}\n\n` +
         `You can now access student rosters, manage curriculum, review submissions, and communicate with students.\n\n` +
-        `Warm regards,\n*Team Pragathi AI*`;
+        `Warm regards,\n*Team Pragathi Learnspaces*`;
 
       emailContent = {
-        subject: `Pragathi AI – Faculty Login Credentials (${studentName})`,
+        subject: `Pragathi Learnspaces – Faculty Login Credentials (${studentName})`,
         html: `
           <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
-            <h2 style="color: #0f766e; margin-top: 0;">Welcome to Pragathi AI Faculty</h2>
+            <h2 style="color: #0f766e; margin-top: 0;">Welcome to Pragathi Learnspaces Faculty</h2>
             <p>Hello <strong>${studentName}</strong>,</p>
-            <p>Your Pragathi AI Instructor account has been set up.</p>
+            <p>Your Pragathi Learnspaces Instructor account has been set up.</p>
             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 16px; border-radius: 12px; margin: 18px 0;">
               <p style="margin: 4px 0; font-size: 14px;"><strong>Login ID:</strong> <code style="font-size: 15px; font-weight: bold;">${loginEmail}</code></p>
               <p style="margin: 4px 0; font-size: 14px;"><strong>Password:</strong> <code style="font-size: 15px; color: #0f766e; font-weight: bold;">${rawPw}</code></p>
             </div>
             <p><a href="${facultyUrl}" style="display: inline-block; background: #0f766e; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px;">Sign In to Faculty Portal</a></p>
-            <p style="font-size: 12px; color: #64748b; margin-top: 20px;">Pragathi AI Education</p>
+            <p style="font-size: 12px; color: #64748b; margin-top: 20px;">Pragathi Learnspaces</p>
           </div>
         `,
-        text: `Hello ${studentName},\n\nYour Pragathi AI Faculty account is active.\nLogin ID: ${loginEmail}\nPassword: ${rawPw}\nSign in: ${facultyUrl}`,
+        text: `Hello ${studentName},\n\nYour Pragathi Learnspaces Faculty account is active.\nLogin ID: ${loginEmail}\nPassword: ${rawPw}\nSign in: ${facultyUrl}`,
       };
       inAppContent = {
         title: 'Faculty Account Active',
@@ -495,14 +495,14 @@ export async function triggerAutomationEvent(
       inAppContent = formatInAppRegistrationAccepted(studentName, acceptedPayload.rollNumber || acceptedPayload.studentId);
     }
   } else if (event === 'CUSTOM_MESSAGE') {
-    const title = metadata.subject || metadata.title || 'Official Notification from PRAGATHI AI';
-    const body = metadata.message || 'Important update from PRAGATHI AI administration.';
+    const title = metadata.subject || metadata.title || 'Official Notification from Pragathi Learnspaces';
+    const body = metadata.message || 'Important update from Pragathi Learnspaces administration.';
     const instructorName = metadata.instructorName;
     const signature = instructorName
-      ? `Instructor: *${instructorName}*\nPragathi AI Education`
-      : `Team Pragathi AI`;
+      ? `Instructor: *${instructorName}*\nPragathi Learnspaces`
+      : `Team Pragathi Learnspaces`;
 
-    whatsappContent = `*PRAGATHI AI — OFFICIAL NOTIFICATION*\n\nHello *${studentName}*,\n\n${body}\n\n👉 *Portal Link*:\n${origin}/login\n\n${signature}`;
+    whatsappContent = `*PRAGATHI LEARNSPACES — OFFICIAL NOTIFICATION*\n\nHello *${studentName}*,\n\n${body}\n\n👉 *Portal Link*:\n${origin}/login\n\n${signature}`;
     emailContent = {
       subject: title,
       html: `

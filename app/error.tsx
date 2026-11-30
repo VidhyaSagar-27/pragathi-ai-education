@@ -83,7 +83,7 @@ export default function ErrorBoundary({
 
       {/* Footer */}
       <footer className="border-t border-slate-200 py-6 px-6 text-center text-xs text-slate-500 bg-white">
-        © 2026 PRAGATHI AI. All Rights Reserved.
+        © 2026 PRAGATHI LEARNSPACES PRIVATE LIMITED. All Rights Reserved.
       </footer>
     </div>
   );

@@ -129,7 +129,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (isStudent && cleanPhone) {
-      const origin = req.nextUrl?.origin || 'https://pragathi-ai-education.vercel.app';
+      const origin = req.nextUrl?.origin || 'https://pragathi-learnspaces.vercel.app';
       const channels: ('WHATSAPP' | 'EMAIL')[] = cleanEmail ? ['WHATSAPP', 'EMAIL'] : ['WHATSAPP'];
       triggerAutomationEvent({
         event: 'CREDENTIALS_DISPATCH',

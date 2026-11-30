@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
     });
 
     // 4. Trigger automated background notification
-    const origin = req.nextUrl?.origin || 'https://pragathi-ai-education.vercel.app';
+    const origin = req.nextUrl?.origin || 'https://pragathi-learnspaces.vercel.app';
     triggerAutomationEvent({
       event: 'REGISTRATION_SUBMITTED',
       studentName: newRegistration.studentName,

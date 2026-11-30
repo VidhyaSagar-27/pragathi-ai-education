@@ -1,10 +1,10 @@
-﻿import { MetadataRoute } from 'next';
+import { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'PRAGATHI AI - Advanced AI Education Platform',
-    short_name: 'PRAGATHI AI',
-    description: 'Empowering Young Minds with School AI Education, Multi-Mode Exams, and Hands-on Innovation.',
+    name: 'Pragathi Learnspaces - AI Education & Learning Platform',
+    short_name: 'Pragathi Learnspaces',
+    description: 'Empowering Young Minds with School AI Education, Multi-Mode Exams, and Hands-on Innovation - Pragathi Learnspaces.',
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',

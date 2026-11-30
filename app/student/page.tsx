@@ -168,7 +168,7 @@ export default function StudentDashboardPage() {
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-semibold border border-teal-500/30">
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Pragathi AI Foundation Program</span>
+              <span>Pragathi Learnspaces Foundation Program</span>
             </div>
 
             {(data.user?.rollNumber || data.user?.studentDetails?.rollNumber || data.user?.studentDetails?.studentId) && (
@@ -380,7 +380,7 @@ export default function StudentDashboardPage() {
                 ? `Last payment: ${records.fees.lastPaymentDate}`
                 : 'No payments recorded'}
             </span>
-            <span className="font-bold text-teal-700">Official Pragathi AI Student</span>
+            <span className="font-bold text-teal-700">Official Pragathi Learnspaces Student</span>
           </div>
         </div>
       </div>
@@ -580,7 +580,7 @@ export default function StudentDashboardPage() {
 
             <div className="p-6 space-y-4">
               <div className="p-3.5 bg-teal-50 border border-teal-200 rounded-xl text-teal-900 text-xs leading-relaxed">
-                Welcome to <strong>Pragathi AI</strong>! For your account security, please create a new personal password to replace your registered mobile number.
+                Welcome to <strong>Pragathi Learnspaces</strong>! For your account security, please create a new personal password to replace your registered mobile number.
               </div>
 
               {pwSuccess ? (
@@ -700,7 +700,7 @@ export default function StudentDashboardPage() {
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
                 <img
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(
-                    `upi://pay?pa=9618611522@ybl&pn=${encodeURIComponent('PRAGATHI AI EDUCATION')}&am=${records?.fees?.amountPending || 1350}&cu=INR&tn=${encodeURIComponent(`Fee for ${data.user?.name || 'Student'}`)}`
+                    `upi://pay?pa=9618611522@ybl&pn=${encodeURIComponent('PRAGATHI LEARNSPACES PRIVATE LIMITED')}&am=${records?.fees?.amountPending || 1350}&cu=INR&tn=${encodeURIComponent(`Fee for ${data.user?.name || 'Student'}`)}`
                   )}`}
                   alt="UPI QR Code"
                   className="w-48 h-48 mx-auto rounded-xl shadow-xs"
@@ -710,7 +710,7 @@ export default function StudentDashboardPage() {
                 </div>
                 <p className="text-xs font-mono font-bold text-indigo-800">9618611522@ybl</p>
                 <p className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">
-                  PRAGATHI AI EDUCATION
+                  PRAGATHI LEARNSPACES PRIVATE LIMITED
                 </p>
               </div>
 
@@ -718,7 +718,7 @@ export default function StudentDashboardPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    const upiString = `upi://pay?pa=9618611522@ybl&pn=${encodeURIComponent('PRAGATHI AI EDUCATION')}&am=${records?.fees?.amountPending || 1350}&cu=INR&tn=${encodeURIComponent(`Fee for ${data.user?.name || 'Student'}`)}`;
+                    const upiString = `upi://pay?pa=9618611522@ybl&pn=${encodeURIComponent('PRAGATHI LEARNSPACES PRIVATE LIMITED')}&am=${records?.fees?.amountPending || 1350}&cu=INR&tn=${encodeURIComponent(`Fee for ${data.user?.name || 'Student'}`)}`;
                     navigator.clipboard.writeText(upiString);
                     setCopiedStudentUpi(true);
                     setTimeout(() => setCopiedStudentUpi(false), 2000);
@@ -838,10 +838,10 @@ export default function StudentDashboardPage() {
               <div className="text-center pb-4 border-b border-slate-200">
                 <img
                   src="/images/logo.png"
-                  alt="PRAGATHI AI"
+                  alt="Pragathi Learnspaces"
                   className="h-12 w-auto mx-auto object-contain mb-1"
                 />
-                <h2 className="text-lg font-black text-slate-900 tracking-tight">PRAGATHI AI EDUCATION</h2>
+                <h2 className="text-lg font-black text-slate-900 tracking-tight">PRAGATHI LEARNSPACES PRIVATE LIMITED</h2>
                 <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">
                   Official Fee Payment Receipt
                 </p>

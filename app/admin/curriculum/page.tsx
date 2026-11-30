@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -181,7 +181,7 @@ export default function AdminCurriculumPage() {
             Academic Syllabus & Module Manager
           </h1>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Admin master control for managing PRAGATHI AI educational modules, topics, learning outcomes, and sequence.
+            Admin master control for managing Pragathi Learnspaces educational modules, topics, learning outcomes, and sequence.
           </p>
         </div>
 

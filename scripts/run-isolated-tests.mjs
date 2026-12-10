@@ -35,6 +35,7 @@ function runCommand(cmd, args, env) {
 }
 
 async function main() {
+  const ephemeralStudentCred = `Ephem-e2e-${crypto.randomBytes(10).toString('hex')}!`;
   const isolatedEnv = {
     ...process.env,
     NODE_ENV: 'production',
@@ -42,6 +43,7 @@ async function main() {
     ISOLATED_PG_ENDPOINT: PG_ENDPOINT,
     DISABLE_OUTBOUND_NOTIFICATIONS: '1',
     JWT_SECRET: EPHEMERAL_JWT_SECRET,
+    E2E_TEST_STUDENT_CRED: ephemeralStudentCred,
     TEST_BASE_URL: BASE_URL,
     E2E_BASE_URL: BASE_URL,
   };

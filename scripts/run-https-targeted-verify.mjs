@@ -105,6 +105,7 @@ function runCmd(cmd, args, env) {
 
 async function main() {
   const tls = createEphemeralCert();
+  const ephemeralStudentCred = `Ephem-e2e-${crypto.randomBytes(10).toString('hex')}!`;
   const isolatedEnv = {
     ...process.env,
     NODE_ENV: 'production',
@@ -112,6 +113,7 @@ async function main() {
     ISOLATED_PG_ENDPOINT: PG_ENDPOINT,
     DISABLE_OUTBOUND_NOTIFICATIONS: '1',
     JWT_SECRET: EPHEMERAL_JWT_SECRET,
+    E2E_TEST_STUDENT_CRED: ephemeralStudentCred,
     TEST_BASE_URL: `http://127.0.0.1:${APP_PORT}`,
     E2E_BASE_URL: HTTPS_BASE_URL,
   };
@@ -176,7 +178,7 @@ async function main() {
         (res) => resolve({ status: res.statusCode, setCookie: (res.headers['set-cookie'] || []).join('; ') })
       );
       r.on('error', reject);
-      r.write(JSON.stringify({ identifier: 'PRG9902', password: 'SecTestStuB#2026!Qx', roleTab: 'STUDENT' }));
+      r.write(JSON.stringify({ identifier: 'PRG9902', password: ephemeralStudentCred, roleTab: 'STUDENT' }));
       r.end();
     });
     if (

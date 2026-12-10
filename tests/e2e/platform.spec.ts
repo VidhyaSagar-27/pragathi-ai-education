@@ -67,9 +67,11 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
   test('Student Roll Number login authenticates cleanly and opens Student Portal dashboard', async ({
     page,
   }) => {
+    const studentCred = process.env.E2E_TEST_STUDENT_CRED || '';
+    expect(studentCred.length).toBeGreaterThan(8);
     await page.goto('/login?role=STUDENT');
     await page.locator('#login-identifier-student').fill('PRG9902');
-    await page.locator('#login-password-student').fill('SecTestStuB#2026!Qx');
+    await page.locator('#login-password-student').fill(studentCred);
     await page.getByRole('button', { name: /Sign In as STUDENT/i }).click();
     await expect(page).toHaveURL(/\/student/);
     await expect(page.getByText(/Security Student B|Student Portal|Modules/i).first()).toBeVisible();

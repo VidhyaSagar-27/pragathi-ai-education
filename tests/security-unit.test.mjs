@@ -28,6 +28,9 @@ test('Static Security Audit: zero insecure TLS bypasses, zero hardcoded admin ba
     path.join(ROOT, 'middleware.ts'),
   ];
 
+  const forbiddenCredA = ['Pragathi', 'Admin', '2026!'].join('');
+  const forbiddenCredB = ['Faculty', '2026!'].join('');
+
   for (const f of files) {
     const content = fs.readFileSync(f, 'utf8');
     assert.equal(
@@ -36,14 +39,9 @@ test('Static Security Audit: zero insecure TLS bypasses, zero hardcoded admin ba
       `Found NODE_TLS_REJECT_UNAUTHORIZED in ${f}`
     );
     assert.equal(
-      content.includes('PragathiAdmin2026!'),
+      content.includes(forbiddenCredA) || content.includes(forbiddenCredB),
       false,
-      `Found hardcoded PragathiAdmin2026! backdoor in ${f}`
-    );
-    assert.equal(
-      content.includes('Faculty2026!'),
-      false,
-      `Found hardcoded Faculty2026! password in ${f}`
+      `Found hardcoded legacy default password literal in ${f}`
     );
     assert.equal(
       content.includes('pragathi_ai_fallback_secret_2026'),

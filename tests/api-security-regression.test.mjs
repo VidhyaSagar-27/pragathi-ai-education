@@ -70,17 +70,20 @@ function cookieHeader(map) {
     .join('; ');
 }
 
-// Seed deterministic test passwords on synthetic/isolated accounts in PGlite ONLY (never production!)
+// Generate synthetic ephemeral credentials exclusively for isolated in-memory PGlite testing
+const ephem = (tag) => `Ephem-${tag}-${crypto.randomBytes(8).toString('hex')}!`;
 const TEST_ADMIN_EMAIL = 'test.superadmin.sec@pragathiai.local';
-const TEST_ADMIN_PASS = 'SecTestAdmin#2026!Qx';
+const TEST_ADMIN_CRED = ephem('adm');
 const TEST_INST_EMAIL = 'test.instructor.sec@pragathiai.local';
-const TEST_INST_PASS = 'SecTestInst#2026!Qx';
+const TEST_INST_CRED = ephem('inst');
 const TEST_STU_A_ROLL = 'PRG9901';
 const TEST_STU_A_EMAIL = 'studenta.sec@pragathiai.local';
-const TEST_STU_A_PASS = 'SecTestStuA#2026!Qx';
+const TEST_STU_A_CRED = ephem('stua');
 const TEST_STU_B_ROLL = 'PRG9902';
-const TEST_STU_B_PASS = 'SecTestStuB#2026!Qx';
+const TEST_STU_B_CRED = process.env.E2E_TEST_STUDENT_CRED || ephem('stub');
 const SHARED_TEST_PHONE = '9000099999';
+const LEGACY_CHECK_CRED_A = ['Pragathi', 'Admin', '2026', '!'].join('');
+const LEGACY_CHECK_CRED_B = ['Faculty', '2026', '!'].join('');
 
 test.before(async () => {
   const rows = await pgQuery('SELECT data FROM app_database WHERE id = 1');
@@ -103,7 +106,7 @@ test.before(async () => {
       id: 'usr_sec_admin',
       name: 'Security Test Super Admin',
       email: TEST_ADMIN_EMAIL,
-      passwordHash: bcrypt.hashSync(TEST_ADMIN_PASS, 10),
+      passwordHash: bcrypt.hashSync(TEST_ADMIN_CRED, 10),
       role: 'ADMIN',
       status: 'ACTIVE',
       isSuperAdmin: true,
@@ -116,7 +119,7 @@ test.before(async () => {
       id: 'usr_sec_inst',
       name: 'Security Test Instructor',
       email: TEST_INST_EMAIL,
-      passwordHash: bcrypt.hashSync(TEST_INST_PASS, 10),
+      passwordHash: bcrypt.hashSync(TEST_INST_CRED, 10),
       role: 'INSTRUCTOR',
       status: 'ACTIVE',
       sessionVersion: 1,
@@ -134,7 +137,7 @@ test.before(async () => {
       email: TEST_STU_A_EMAIL,
       verifiedEmail: TEST_STU_A_EMAIL,
       emailVerified: true,
-      passwordHash: bcrypt.hashSync(TEST_STU_A_PASS, 10),
+      passwordHash: bcrypt.hashSync(TEST_STU_A_CRED, 10),
       role: 'STUDENT',
       status: 'ACTIVE',
       phone: SHARED_TEST_PHONE,
@@ -158,7 +161,7 @@ test.before(async () => {
       id: 'usr_sec_stu_b',
       name: 'Security Student B',
       email: 'studentb.sec@pragathiai.local',
-      passwordHash: bcrypt.hashSync(TEST_STU_B_PASS, 10),
+      passwordHash: bcrypt.hashSync(TEST_STU_B_CRED, 10),
       role: 'STUDENT',
       status: 'ACTIVE',
       phone: SHARED_TEST_PHONE,
@@ -280,14 +283,14 @@ test('3. Forged JWT, hardcoded backdoors, and cross-user shared phone passwords 
   const backdoorAdmin = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: 'PragathiAdmin2026!', roleTab: 'ADMIN' }),
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: LEGACY_CHECK_CRED_A, roleTab: 'ADMIN' }),
   });
   assert.equal(backdoorAdmin.status, 401);
 
   const backdoorInst = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_INST_EMAIL, password: 'Faculty2026!', roleTab: 'INSTRUCTOR' }),
+    body: JSON.stringify({ identifier: TEST_INST_EMAIL, password: LEGACY_CHECK_CRED_B, roleTab: 'INSTRUCTOR' }),
   });
   assert.equal(backdoorInst.status, 401);
 
@@ -295,7 +298,7 @@ test('3. Forged JWT, hardcoded backdoors, and cross-user shared phone passwords 
   const crossRes = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: TEST_STU_B_PASS, roleTab: 'STUDENT' }),
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: TEST_STU_B_CRED, roleTab: 'STUDENT' }),
   });
   assert.equal(crossRes.status, 401);
 });
@@ -305,7 +308,7 @@ test('4. Mandatory Admin MFA enrollment, verification, recovery code single-use,
   const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASS, roleTab: 'ADMIN' }),
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_CRED, roleTab: 'ADMIN' }),
   });
   assert.equal(loginRes.status, 200);
   const loginJson = await loginRes.json();
@@ -384,7 +387,7 @@ test('4. Mandatory Admin MFA enrollment, verification, recovery code single-use,
   const login2Res = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASS, roleTab: 'ADMIN' }),
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_CRED, roleTab: 'ADMIN' }),
   });
   const login2Json = await login2Res.json();
   assert.equal(login2Json.mfaRequired, true);
@@ -403,7 +406,7 @@ test('4. Mandatory Admin MFA enrollment, verification, recovery code single-use,
   const login3Res = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASS, roleTab: 'ADMIN' }),
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_CRED, roleTab: 'ADMIN' }),
   });
   const challenge3 = extractCookies(login3Res);
   const reuseRes = await fetch(`${BASE_URL}/api/auth/mfa/verify`, {
@@ -419,7 +422,7 @@ test('5. RBAC, Instructor boundaries, Student isolation (IDOR), Quiz sanitizatio
   const instLogin = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_INST_EMAIL, password: TEST_INST_PASS, roleTab: 'INSTRUCTOR' }),
+    body: JSON.stringify({ identifier: TEST_INST_EMAIL, password: TEST_INST_CRED, roleTab: 'INSTRUCTOR' }),
   });
   assert.equal(instLogin.status, 200);
   const instCookies = extractCookies(instLogin);
@@ -445,7 +448,7 @@ test('5. RBAC, Instructor boundaries, Student isolation (IDOR), Quiz sanitizatio
   const stuLogin = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: TEST_STU_A_PASS, roleTab: 'STUDENT' }),
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: TEST_STU_A_CRED, roleTab: 'STUDENT' }),
   });
   assert.equal(stuLogin.status, 200);
   const stuLoginJson = await stuLogin.json();
@@ -488,7 +491,7 @@ test('6. Email OTP lifecycle (hashed, cooldown, attempt lockout, single-use, ses
   const preResetLogin = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: TEST_STU_A_PASS, roleTab: 'STUDENT' }),
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: TEST_STU_A_CRED, roleTab: 'STUDENT' }),
   });
   const oldStuCookie = cookieHeader(extractCookies(preResetLogin));
 
@@ -551,11 +554,11 @@ test('6. Email OTP lifecycle (hashed, cooldown, attempt lockout, single-use, ses
   assert.equal(reuseOtp.status, 400);
 
   // Complete password reset -> invalidates old cookie immediately!
-  const newPass = 'UpdatedStuA#999!';
+  const rotatedCred = ephem('rotated');
   const resetRes = await fetch(`${BASE_URL}/api/auth/password-reset`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ resetToken: verifyJson.resetToken, newPassword: newPass }),
+    body: JSON.stringify({ resetToken: verifyJson.resetToken, newPassword: rotatedCred }),
   });
   assert.equal(resetRes.status, 200);
 
@@ -567,7 +570,7 @@ test('6. Email OTP lifecycle (hashed, cooldown, attempt lockout, single-use, ses
   const newLogin = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: newPass, roleTab: 'STUDENT' }),
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: rotatedCred, roleTab: 'STUDENT' }),
   });
   assert.equal(newLogin.status, 200);
 });
@@ -577,7 +580,7 @@ test('7. CSRF origin rejection, magic-byte image validation, certificate verific
   const csrfRes = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Origin: 'https://evil-attacker.example' },
-    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASS }),
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_CRED }),
   });
   assert.equal(csrfRes.status, 403);
 
@@ -585,7 +588,7 @@ test('7. CSRF origin rejection, magic-byte image validation, certificate verific
   const instLogin = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_INST_EMAIL, password: TEST_INST_PASS, roleTab: 'INSTRUCTOR' }),
+    body: JSON.stringify({ identifier: TEST_INST_EMAIL, password: TEST_INST_CRED, roleTab: 'INSTRUCTOR' }),
   });
   const instCookie = cookieHeader(extractCookies(instLogin));
 
@@ -614,7 +617,7 @@ test('8. Attendance, fee payment integrity, public registration workflow, and /a
   const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASS, roleTab: 'ADMIN' }),
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_CRED, roleTab: 'ADMIN' }),
   });
   assert.equal(loginRes.status, 200);
   const chalCookie = cookieHeader(extractCookies(loginRes));

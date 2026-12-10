@@ -33,6 +33,8 @@ import {
   formatInAppRegistrationAccepted,
 } from './templates';
 import { sendGmailMessage } from '@/lib/email/gmail';
+import { isOutboundMessagingDisabled, recordBlockedOutboundMessage } from '@/lib/security/stagingGuard';
+import { escapeHtml } from '@/lib/security/sanitize';
 
 export interface AutomationDeliveryResult {
   channel: AutomationChannel;
@@ -78,6 +80,18 @@ async function dispatchWhatsApp({
   const normalizedPhone = normalizeWhatsAppNumber(recipientPhone);
   if (!normalizedPhone || normalizedPhone.length < 10) {
     return { status: 'FAILED', error: 'Invalid or missing mobile phone number.' };
+  }
+
+  if (isOutboundMessagingDisabled()) {
+    recordBlockedOutboundMessage({
+      channel: 'WHATSAPP',
+      recipient: normalizedPhone,
+      body: '[Suppressed by AUTOMATION_STAGING_GUARD]',
+    });
+    return {
+      status: 'NOT_CONFIGURED',
+      error: 'Outbound WhatsApp disabled in non-production/staging environment.',
+    };
   }
 
   const db = await getDb().catch(() => null);
@@ -264,6 +278,19 @@ async function dispatchEmail({
     return { status: 'FAILED', error: 'Invalid or missing email address.' };
   }
 
+  if (isOutboundMessagingDisabled()) {
+    recordBlockedOutboundMessage({
+      channel: 'EMAIL',
+      recipient: recipientEmail,
+      subject,
+      body: '[Suppressed by AUTOMATION_EMAIL_STAGING_GUARD]',
+    });
+    return {
+      status: 'NOT_CONFIGURED',
+      error: 'Outbound email disabled in non-production/staging environment.',
+    };
+  }
+
   const db = await getDb().catch(() => null);
   const gmailCfg = db?.settings?.gmailConfig;
   const hasGmailRefreshToken = !!(process.env.GMAIL_REFRESH_TOKEN || gmailCfg?.refreshToken);
@@ -404,42 +431,42 @@ export async function triggerAutomationEvent(
 
     whatsappContent = formatWhatsAppRegistrationRejected(rejectedPayload);
     emailContent = {
-      subject: `Pragathi AI – Registration Application Status (${studentName})`,
-      html: `<p>Dear Parent,</p><p>The application for <strong>${studentName}</strong> has been updated to: <strong>NOT ACCEPTED</strong>.</p><p>${metadata.notes || ''}</p>`,
+      subject: `Pragathi Learnspaces – Registration Application Status (${studentName})`,
+      html: `<p>Dear Parent,</p><p>The application for <strong>${escapeHtml(studentName)}</strong> has been updated to: <strong>NOT ACCEPTED</strong>.</p><p>${escapeHtml(metadata.notes || '')}</p>`,
       text: `Dear Parent, the application for ${studentName} has been updated to: NOT ACCEPTED. ${metadata.notes || ''}`,
     };
   } else if (event === 'PASSWORD_RESET') {
-    const rawPw = metadata.temporaryPassword || metadata.newPassword || 'Pragathi2026!';
+    const rawPw = metadata.temporaryPassword || metadata.newPassword || '';
     const loginEmail = metadata.loginEmail || recipientEmail || '';
     const targetRole = metadata.role || 'STUDENT';
-    const loginUrl = `${origin}/login?email=${encodeURIComponent(loginEmail)}&role=${targetRole}`;
+    const loginUrl = `${origin}/login?email=${encodeURIComponent(loginEmail)}&role=${encodeURIComponent(targetRole)}`;
 
-    whatsappContent = `*PRAGATHI AI — PASSWORD RESET NOTICE*\n\nHello *${studentName}*,\n\nYour account password has been updated by administration.\n\n👤 *Login ID*: ${loginEmail}\n🔑 *New Password*: ${rawPw}\n\n👉 *Direct Login*:\n${loginUrl}\n\nPlease sign in and keep your credentials secure.\n\nWarm regards,\n*Team Pragathi AI*`;
+    whatsappContent = `*PRAGATHI LEARNSPACES — PASSWORD RESET NOTICE*\n\nHello *${studentName}*,\n\nYour account password has been updated.\n\n👤 *Login ID*: ${loginEmail}\n${rawPw ? `🔑 *Temporary Password*: ${rawPw}\n\n` : '\n'}👉 *Portal Login*:\n${loginUrl}\n\nPlease sign in and change your password immediately if needed.\n\nWarm regards,\n*Team Pragathi Learnspaces*`;
     emailContent = {
-      subject: `Pragathi AI – Password Reset for ${studentName}`,
+      subject: `Pragathi Learnspaces – Password Reset for ${studentName}`,
       html: `
         <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
-          <h2 style="color: #0f766e; margin-top: 0;">PRAGATHI AI — Password Reset Notice</h2>
-          <p>Hello <strong>${studentName}</strong>,</p>
-          <p>Your password for the Pragathi AI portal has been updated by the administration.</p>
+          <h2 style="color: #0f766e; margin-top: 0;">PRAGATHI LEARNSPACES — Password Reset Notice</h2>
+          <p>Hello <strong>${escapeHtml(studentName)}</strong>,</p>
+          <p>Your password for the Pragathi Learnspaces portal has been updated.</p>
           <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 16px; border-radius: 12px; margin: 18px 0;">
-            <p style="margin: 4px 0; font-size: 14px;"><strong>Login ID:</strong> <code style="font-size: 15px; font-weight: bold;">${loginEmail}</code></p>
-            <p style="margin: 4px 0; font-size: 14px;"><strong>New Password:</strong> <code style="font-size: 15px; color: #0f766e; font-weight: bold;">${rawPw}</code></p>
+            <p style="margin: 4px 0; font-size: 14px;"><strong>Login ID:</strong> <code style="font-size: 15px; font-weight: bold;">${escapeHtml(loginEmail)}</code></p>
+            ${rawPw ? `<p style="margin: 4px 0; font-size: 14px;"><strong>Temporary Password:</strong> <code style="font-size: 15px; color: #0f766e; font-weight: bold;">${escapeHtml(rawPw)}</code></p>` : ''}
           </div>
-          <p><a href="${loginUrl}" style="display: inline-block; background: #0f766e; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px;">Sign In to Portal</a></p>
-          <p style="font-size: 12px; color: #64748b; margin-top: 20px;">If you did not request this change, please contact administration at support@pragathiai.com immediately.</p>
+          <p><a href="${escapeHtml(loginUrl)}" style="display: inline-block; background: #0f766e; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px;">Sign In to Portal</a></p>
+          <p style="font-size: 12px; color: #64748b; margin-top: 20px;">If you did not request this change, please contact administration at hello.pragathiai@gmail.com immediately.</p>
         </div>
       `,
-      text: `Hello ${studentName},\n\nYour password for Pragathi AI has been reset.\nLogin ID: ${loginEmail}\nNew Password: ${rawPw}\nSign in at: ${loginUrl}`,
+      text: `Hello ${studentName},\n\nYour password for Pragathi Learnspaces has been reset.\nLogin ID: ${loginEmail}\n${rawPw ? `Temporary Password: ${rawPw}\n` : ''}Sign in at: ${loginUrl}`,
     };
     inAppContent = {
       title: 'Password Updated',
-      message: 'Your account password has been updated by administration.',
+      message: 'Your account password has been updated.',
     };
   } else if (event === 'CREDENTIALS_DISPATCH') {
     if (metadata.role === 'INSTRUCTOR') {
       const loginEmail = metadata.loginEmail || recipientEmail || '';
-      const rawPw = metadata.temporaryPassword || 'Faculty2026!';
+      const rawPw = metadata.temporaryPassword || '';
       const facultyUrl = `${origin}/login?email=${encodeURIComponent(loginEmail)}&role=INSTRUCTOR`;
 
       whatsappContent =
@@ -448,7 +475,7 @@ export async function triggerAutomationEvent(
         `Your Pragathi Learnspaces Faculty / Instructor account is active.\n\n` +
         `🔑 *Faculty Login Credentials:*\n` +
         `• Login ID: ${loginEmail}\n` +
-        `• Password: ${rawPw}\n\n` +
+        (rawPw ? `• Initial Password: ${rawPw}\n\n` : '\n') +
         `👉 *Instructor Portal Login:*\n` +
         `${facultyUrl}\n\n` +
         `You can now access student rosters, manage curriculum, review submissions, and communicate with students.\n\n` +
@@ -459,17 +486,17 @@ export async function triggerAutomationEvent(
         html: `
           <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
             <h2 style="color: #0f766e; margin-top: 0;">Welcome to Pragathi Learnspaces Faculty</h2>
-            <p>Hello <strong>${studentName}</strong>,</p>
+            <p>Hello <strong>${escapeHtml(studentName)}</strong>,</p>
             <p>Your Pragathi Learnspaces Instructor account has been set up.</p>
             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 16px; border-radius: 12px; margin: 18px 0;">
-              <p style="margin: 4px 0; font-size: 14px;"><strong>Login ID:</strong> <code style="font-size: 15px; font-weight: bold;">${loginEmail}</code></p>
-              <p style="margin: 4px 0; font-size: 14px;"><strong>Password:</strong> <code style="font-size: 15px; color: #0f766e; font-weight: bold;">${rawPw}</code></p>
+              <p style="margin: 4px 0; font-size: 14px;"><strong>Login ID:</strong> <code style="font-size: 15px; font-weight: bold;">${escapeHtml(loginEmail)}</code></p>
+              ${rawPw ? `<p style="margin: 4px 0; font-size: 14px;"><strong>Initial Password:</strong> <code style="font-size: 15px; color: #0f766e; font-weight: bold;">${escapeHtml(rawPw)}</code></p>` : ''}
             </div>
-            <p><a href="${facultyUrl}" style="display: inline-block; background: #0f766e; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px;">Sign In to Faculty Portal</a></p>
+            <p><a href="${escapeHtml(facultyUrl)}" style="display: inline-block; background: #0f766e; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px;">Sign In to Faculty Portal</a></p>
             <p style="font-size: 12px; color: #64748b; margin-top: 20px;">Pragathi Learnspaces</p>
           </div>
         `,
-        text: `Hello ${studentName},\n\nYour Pragathi Learnspaces Faculty account is active.\nLogin ID: ${loginEmail}\nPassword: ${rawPw}\nSign in: ${facultyUrl}`,
+        text: `Hello ${studentName},\n\nYour Pragathi Learnspaces Faculty account is active.\nLogin ID: ${loginEmail}\n${rawPw ? `Initial Password: ${rawPw}\n` : ''}Sign in: ${facultyUrl}`,
       };
       inAppContent = {
         title: 'Faculty Account Active',
@@ -507,13 +534,13 @@ export async function triggerAutomationEvent(
       subject: title,
       html: `
         <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
-          <h2 style="color: #0f766e; margin-top: 0;">${title}</h2>
-          <p>Hello <strong>${studentName}</strong>,</p>
+          <h2 style="color: #0f766e; margin-top: 0;">${escapeHtml(title)}</h2>
+          <p>Hello <strong>${escapeHtml(studentName)}</strong>,</p>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 12px; margin: 18px 0; line-height: 1.6; font-size: 14px; color: #1e293b;">
-            ${body.replace(/\n/g, '<br/>')}
+            ${escapeHtml(body).replace(/\n/g, '<br/>')}
           </div>
-          <p><a href="${origin}/login" style="display: inline-block; background: #0f766e; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px;">Open Portal</a></p>
-          <p style="font-size: 12px; color: #64748b; margin-top: 20px;">${signature.replace(/\n/g, '<br/>')}</p>
+          <p><a href="${escapeHtml(origin)}/login" style="display: inline-block; background: #0f766e; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px;">Open Portal</a></p>
+          <p style="font-size: 12px; color: #64748b; margin-top: 20px;">${escapeHtml(signature).replace(/\n/g, '<br/>')}</p>
         </div>
       `,
       text: `Hello ${studentName},\n\n${body}\n\nVisit ${origin}/login\n\n${signature}`,
@@ -676,9 +703,11 @@ export async function triggerAutomationEvent(
     });
   }
 
-  // Channel D: Browser Push Notification
-  if (studentId) {
+  // Channel D: Browser Push Notification (honest reporting — do not mark SENT without VAPID dispatch)
+  if (studentId && requestedChannels.includes('PUSH')) {
+    const pushConfigured = Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
     const logId = `auto_push_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const status: AutomationStatus = pushConfigured ? 'SENT' : 'NOT_CONFIGURED';
     const log: AutomationLog = {
       id: logId,
       event,
@@ -687,14 +716,20 @@ export async function triggerAutomationEvent(
       recipientName: studentName,
       studentId,
       registrationId,
-      status: 'SENT',
-      providerMessageId: `push_${Date.now()}`,
+      status,
+      providerMessageId: pushConfigured ? `push_${Date.now()}` : undefined,
+      errorReason: pushConfigured ? undefined : 'Web Push VAPID keys not configured.',
       retryCount: 0,
       timestamp: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
     newLogs.push(log);
-    results['PUSH'] = { channel: 'PUSH', status: 'SENT', logId };
+    results['PUSH'] = {
+      channel: 'PUSH',
+      status,
+      errorReason: log.errorReason,
+      logId,
+    };
   }
 
   // 3. Persist Automation Logs and Audit Entry

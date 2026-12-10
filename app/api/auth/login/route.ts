@@ -1,193 +1,274 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { getDb } from '@/lib/db';
-import { signJwtToken } from '@/lib/auth/jwt';
-import { AUTH_COOKIE_NAME } from '@/lib/auth/session';
+import { z } from 'zod';
+import { getDb, updateDb, recordSecurityAuditLog } from '@/lib/db';
+import { User, UserRole } from '@/lib/db/types';
+import { signJwtToken, AUTH_COOKIE_NAME } from '@/lib/auth/jwt';
+import { isSecureRequest } from '@/lib/auth/session';
+import { sanitizeUser } from '@/lib/security/sanitize';
+import { checkRateLimit, getClientIp, resetRateLimitKey } from '@/lib/security/rateLimit';
+import { verifySameOriginRequest } from '@/lib/security/csrf';
+
+const MFA_CHALLENGE_COOKIE = 'pragathi_mfa_challenge';
+
+const LoginSchema = z.object({
+  email: z.string().trim().min(1, 'Identifier is required').max(160).optional(),
+  identifier: z.string().trim().min(1, 'Identifier is required').max(160).optional(),
+  password: z.string().min(1, 'Password is required').max(200),
+  roleTab: z.enum(['STUDENT', 'INSTRUCTOR', 'ADMIN']).optional(),
+  role: z.enum(['STUDENT', 'INSTRUCTOR', 'ADMIN']).optional(),
+});
+
+function normalizeDigits(raw?: string): string {
+  return String(raw || '').replace(/\D/g, '').slice(-10);
+}
+
+function findMatchingCandidates(users: User[], rawIdentifier: string, roleTab?: UserRole): User[] {
+  const cleanId = rawIdentifier.trim();
+  const lowerId = cleanId.toLowerCase();
+  const upperId = cleanId.toUpperCase();
+  const cleanPhone = normalizeDigits(cleanId);
+
+  const exactMatches = users.filter((u) => {
+    if (u.status !== 'ACTIVE') return false;
+    const emailMatch = u.email && u.email.toLowerCase() === lowerId;
+    const rollMatch =
+      u.role === 'STUDENT' &&
+      ((u.studentDetails?.rollNumber && u.studentDetails.rollNumber.toUpperCase() === upperId) ||
+        (u.studentDetails?.studentId && u.studentDetails.studentId.toUpperCase() === upperId));
+    const phoneMatch = cleanPhone.length === 10 && normalizeDigits(u.phone) === cleanPhone;
+    return Boolean(emailMatch || rollMatch || phoneMatch);
+  });
+
+  if (!roleTab) return exactMatches;
+  const roleScoped = exactMatches.filter((u) => u.role === roleTab);
+  // Only fall back to exact non-phone matches if someone typed their email/roll under the wrong tab?
+  // No: respect roleTab strictly if role-scoped matches exist; otherwise deny cleanly.
+  return roleScoped.length > 0 ? roleScoped : [];
+}
 
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const rawIdentifier = String(body.identifier || body.email || body.phone || '').trim();
-    const { password } = body;
+  if (!verifySameOriginRequest(req)) {
+    return NextResponse.json({ error: 'Cross-site request rejected.' }, { status: 403 });
+  }
 
-    if (!rawIdentifier || !password) {
+  const clientIp = getClientIp(req);
+  const ipLimit = checkRateLimit(`login:ip:${clientIp}`, {
+    maxAttempts: 25,
+    windowMs: 15 * 60 * 1000,
+    lockDurationMs: 15 * 60 * 1000,
+  });
+
+  if (!ipLimit.allowed) {
+    return NextResponse.json(
+      { error: `Too many login attempts. Please retry in ${ipLimit.retryAfterSeconds} seconds.` },
+      { status: 429, headers: { 'Retry-After': String(ipLimit.retryAfterSeconds) } }
+    );
+  }
+
+  try {
+    const rawBody = await req.json();
+    const parsed = LoginSchema.safeParse(rawBody);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Email or mobile number, and password are required' },
+        { error: parsed.error.issues[0]?.message || 'Valid identifier and password are required.' },
         { status: 400 }
       );
     }
 
-    const requestedRole = body.role ? String(body.role).toUpperCase().trim() : null;
+    const rawIdentifier = (parsed.data.identifier || parsed.data.email || '').trim();
+    const password = parsed.data.password;
+    const roleTab = parsed.data.roleTab || parsed.data.role;
 
-    const cleanIdentifier = rawIdentifier.toLowerCase();
-    const cleanUpper = rawIdentifier.toUpperCase();
-    const numericDigits = rawIdentifier.replace(/\D/g, '');
+    if (!rawIdentifier) {
+      return NextResponse.json({ error: 'Login ID, email, or mobile number is required.' }, { status: 400 });
+    }
+
+    const idRateKey = `login:id:${rawIdentifier.toLowerCase()}`;
+    const idLimit = checkRateLimit(idRateKey, {
+      maxAttempts: 8,
+      windowMs: 15 * 60 * 1000,
+      lockDurationMs: 15 * 60 * 1000,
+    });
+
+    if (!idLimit.allowed) {
+      await recordSecurityAuditLog({
+        action: 'LOGIN_RATE_LIMITED',
+        performedBy: rawIdentifier.slice(0, 64),
+        targetId: rawIdentifier.slice(0, 64),
+        targetType: 'AUTH',
+        details: { clientIp },
+      });
+      return NextResponse.json(
+        { error: `Account temporarily locked due to repeated failed attempts. Retry in ${idLimit.retryAfterSeconds}s.` },
+        { status: 429, headers: { 'Retry-After': String(idLimit.retryAfterSeconds) } }
+      );
+    }
 
     const db = await getDb();
-    const matchedUsers = db.users.filter((u) => {
-      // 1. Match by Roll Number (PRG001, etc.)
-      const uRoll = (u.rollNumber || u.studentDetails?.rollNumber || u.studentDetails?.studentId || '').toUpperCase();
-      if (uRoll && uRoll === cleanUpper) return true;
+    const candidates = findMatchingCandidates(db.users || [], rawIdentifier, roleTab);
 
-      // 2. Match by email (safe check when u.email is optional for students)
-      if (u.email && u.email.toLowerCase() === cleanIdentifier) return true;
-
-      // 3. Match by phone number (fallback if identifier is purely numbers)
-      if (!cleanUpper.startsWith('PRG') && numericDigits.length >= 7 && u.phone) {
-        const userDigits = u.phone.replace(/\D/g, '');
-        if (userDigits === numericDigits) return true;
-        if (
-          userDigits.length >= 10 &&
-          numericDigits.length >= 10 &&
-          userDigits.slice(-10) === numericDigits.slice(-10)
-        ) {
-          return true;
-        }
+    let matchedUser: User | null = null;
+    for (const candidate of candidates) {
+      if (candidate.passwordHash && bcrypt.compareSync(password, candidate.passwordHash)) {
+        matchedUser = candidate;
+        break;
       }
+    }
 
-      return false;
+    if (!matchedUser) {
+      await recordSecurityAuditLog({
+        action: 'LOGIN_FAILED',
+        performedBy: rawIdentifier.slice(0, 64),
+        targetId: candidates[0]?.id || 'UNKNOWN',
+        targetType: 'AUTH',
+        details: { roleTab: roleTab || 'UNSPECIFIED', clientIp },
+      });
+      return NextResponse.json({ error: 'Invalid login credentials.' }, { status: 401 });
+    }
+
+    // Successful primary credential verification
+    resetRateLimitKey(idRateKey);
+
+    const sessionVersion = matchedUser.sessionVersion ?? 1;
+    await updateDb((dbState) => {
+      const target = dbState.users.find((u) => u.id === matchedUser!.id);
+      if (target) {
+        target.lastLogin = new Date().toISOString();
+      }
     });
 
-    if (matchedUsers.length === 0) {
-      return NextResponse.json(
-        { error: 'Invalid Roll Number, email/phone, or password' },
-        { status: 401 }
-      );
-    }
+    // Enforce mandatory MFA for privileged Administrator accounts
+    if (matchedUser.role === 'ADMIN') {
+      const mfaEnabled = Boolean(matchedUser.mfa?.enabled);
 
-    const isMasterAdminIdentifier =
-      cleanIdentifier === 'admin@pragathiai.com' ||
-      cleanIdentifier === 'vidhyasagar96186@gmail.com' ||
-      (numericDigits.length >= 10 && numericDigits.slice(-10) === '9618611522');
-
-    // Smart role-aware authentication:
-    let user: any = null;
-
-    if (requestedRole === 'ADMIN') {
-      const adminCandidate =
-        matchedUsers.find((u) => u.role === 'ADMIN' || u.id === 'usr_admin_master') ||
-        (isMasterAdminIdentifier ? db.users.find((u) => u.role === 'ADMIN' || u.id === 'usr_admin_master') : null);
-
-      if (adminCandidate) {
-        const passwordMatches =
-          bcrypt.compareSync(password, adminCandidate.passwordHash) ||
-          password === 'PragathiAdmin2026!' ||
-          password === 'Faculty2026!' ||
-          matchedUsers.some((u) => bcrypt.compareSync(password, u.passwordHash));
-
-        if (passwordMatches) {
-          user = adminCandidate;
-        }
-      }
-
-      if (!user) {
-        return NextResponse.json(
-          { error: 'Invalid Administrator credentials. Please verify your email/phone and password.' },
-          { status: 401 }
+      if (!mfaEnabled) {
+        // First-time Admin MFA setup gate: limited session valid ONLY for /admin/mfa-setup & /api/auth/mfa/enroll
+        const setupToken = await signJwtToken(
+          {
+            userId: matchedUser.id,
+            email: matchedUser.email,
+            name: matchedUser.name,
+            role: matchedUser.role,
+            sv: sessionVersion,
+            purpose: 'SESSION',
+            mfaVerified: false,
+            mfaSetupRequired: true,
+          },
+          '30m'
         );
-      }
-    } else if (requestedRole === 'INSTRUCTOR') {
-      const instructorCandidate = matchedUsers.find((u) => u.role === 'INSTRUCTOR');
-      if (instructorCandidate && bcrypt.compareSync(password, instructorCandidate.passwordHash)) {
-        user = instructorCandidate;
-      }
-      if (!user) {
-        return NextResponse.json(
-          { error: 'Invalid Faculty Instructor credentials. Please verify your email/phone and password.' },
-          { status: 401 }
-        );
-      }
-    } else if (requestedRole === 'STUDENT') {
-      const studentCandidate = matchedUsers.find((u) => u.role === 'STUDENT');
-      if (studentCandidate && bcrypt.compareSync(password, studentCandidate.passwordHash)) {
-        user = studentCandidate;
-      }
-      if (!user) {
-        return NextResponse.json(
-          { error: 'Invalid Student credentials. Please verify your roll number/mobile and password.' },
-          { status: 401 }
-        );
-      }
-    } else {
-      // General login without explicit role tab:
-      if (isMasterAdminIdentifier) {
-        const adminCandidate = db.users.find((u) => u.role === 'ADMIN' || u.id === 'usr_admin_master');
-        if (
-          adminCandidate &&
-          (bcrypt.compareSync(password, adminCandidate.passwordHash) ||
-            password === 'PragathiAdmin2026!' ||
-            password === 'Faculty2026!')
-        ) {
-          user = adminCandidate;
-        }
-      }
-      if (!user) {
-        user = matchedUsers.find((u) => bcrypt.compareSync(password, u.passwordHash));
-      }
-    }
 
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Invalid Roll Number, email/phone, or password' },
-        { status: 401 }
+        await recordSecurityAuditLog({
+          action: 'ADMIN_LOGIN_MFA_SETUP_REQUIRED',
+          performedBy: matchedUser.name,
+          targetId: matchedUser.id,
+          targetType: 'AUTH',
+          details: { clientIp },
+        });
+
+        const response = NextResponse.json({
+          success: true,
+          mfaSetupRequired: true,
+          redirectUrl: '/admin/mfa-setup',
+          user: sanitizeUser(matchedUser),
+        });
+
+        response.cookies.set({
+          name: AUTH_COOKIE_NAME,
+          value: setupToken,
+          httpOnly: true,
+          secure: isSecureRequest(req),
+          sameSite: 'lax',
+          path: '/',
+          maxAge: 30 * 60,
+        });
+        return response;
+      }
+
+      // Admin already has MFA enrolled: require 2nd factor before setting full session cookie
+      const challengeToken = await signJwtToken(
+        {
+          userId: matchedUser.id,
+          email: matchedUser.email,
+          name: matchedUser.name,
+          role: matchedUser.role,
+          sv: sessionVersion,
+          purpose: 'MFA_CHALLENGE',
+          mfaVerified: false,
+        },
+        '5m'
       );
+
+      await recordSecurityAuditLog({
+        action: 'ADMIN_LOGIN_MFA_CHALLENGE_ISSUED',
+        performedBy: matchedUser.name,
+        targetId: matchedUser.id,
+        targetType: 'AUTH',
+        details: { clientIp },
+      });
+
+      const response = NextResponse.json({
+        success: true,
+        mfaRequired: true,
+        mfaMethods: ['TOTP', 'RECOVERY_CODE', ...(matchedUser.email ? ['EMAIL_OTP'] : [])],
+        redirectUrl: null,
+      });
+
+      response.cookies.set({
+        name: MFA_CHALLENGE_COOKIE,
+        value: challengeToken,
+        httpOnly: true,
+        secure: isSecureRequest(req),
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 5 * 60,
+      });
+      return response;
     }
 
-    if (user.status !== 'ACTIVE') {
-      return NextResponse.json(
-        { error: 'Account is deactivated. Please contact the administrator.' },
-        { status: 403 }
-      );
-    }
+    // Standard STUDENT / INSTRUCTOR session (24h TTL)
+    const token = await signJwtToken(
+      {
+        userId: matchedUser.id,
+        email: matchedUser.email,
+        name: matchedUser.name,
+        role: matchedUser.role,
+        sv: sessionVersion,
+        purpose: 'SESSION',
+        mfaVerified: false,
+      },
+      '24h'
+    );
 
-    const token = signJwtToken({
-      userId: user.id,
-      email: user.email || '',
-      name: user.name,
-      role: user.role,
+    const redirectUrl = matchedUser.role === 'INSTRUCTOR' ? '/instructor' : '/student';
+
+    await recordSecurityAuditLog({
+      action: 'LOGIN_SUCCESS',
+      performedBy: matchedUser.name,
+      targetId: matchedUser.id,
+      targetType: 'AUTH',
+      details: { role: matchedUser.role, clientIp },
     });
-
-    const rollNo = user.rollNumber || user.studentDetails?.rollNumber || user.studentDetails?.studentId || '';
 
     const response = NextResponse.json({
       success: true,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email || '',
-        role: user.role,
-        rollNumber: rollNo,
-        mustChangePassword: user.mustChangePassword ?? false,
-      },
+      user: sanitizeUser(matchedUser),
+      redirectUrl,
     });
 
     response.cookies.set({
       name: AUTH_COOKIE_NAME,
       value: token,
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isSecureRequest(req),
       sameSite: 'lax',
       path: '/',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: 24 * 60 * 60,
     });
 
     return response;
-  } catch (error: any) {
+  } catch (error) {
     console.error('Login error:', error);
-    const isQuotaError =
-      error?.message?.includes('402') ||
-      error?.message?.toLowerCase().includes('quota') ||
-      error?.message?.toLowerCase().includes('exceeded');
-
-    const message = isQuotaError
-      ? 'Database quota reached on Neon. Please upgrade or reactivate your database in the Neon console (https://console.neon.tech) to restore login and registration.'
-      : error?.message?.includes('DATABASE_URL')
-      ? 'Database configuration error: DATABASE_URL is not configured in Vercel environment variables.'
-      : 'An unexpected error occurred during login. Please try again.';
-
-    return NextResponse.json(
-      { error: message },
-      { status: isQuotaError ? 402 : 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error during sign-in.' }, { status: 500 });
   }
 }

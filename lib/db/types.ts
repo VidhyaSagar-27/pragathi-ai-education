@@ -26,6 +26,15 @@ export interface InstructorDetails {
   photoUrl?: string;
 }
 
+export interface UserMfaConfig {
+  enabled: boolean;
+  secretEncrypted?: string;
+  pendingSecretEncrypted?: string;
+  enrolledAt?: string;
+  verifiedAt?: string;
+  recoveryCodeHashes?: string[];
+}
+
 export interface User {
   id: string; // Internal UUID
   name: string;
@@ -36,6 +45,13 @@ export interface User {
   phone?: string;
   rollNumber?: string; // Formatted PRG001, PRG002, etc.
   mustChangePassword?: boolean;
+  isSuperAdmin?: boolean;
+  sessionVersion?: number;
+  emailVerified?: boolean;
+  verifiedEmail?: string;
+  lastPasswordChangedAt?: string;
+  lastLogin?: string;
+  mfa?: UserMfaConfig;
   studentDetails?: StudentDetails;
   instructorDetails?: InstructorDetails;
   createdAt: string;
@@ -472,6 +488,42 @@ export interface PushSubscriptionItem {
   createdAt: string;
 }
 
+export interface RevokedTokenEntry {
+  jti: string;
+  exp: number;
+}
+
+export type OtpPurpose =
+  | 'REGISTRATION'
+  | 'ACCOUNT_ACTIVATION'
+  | 'PASSWORD_RESET'
+  | 'ADMIN_MFA'
+  | 'EMAIL_VERIFICATION';
+
+export interface OtpChallengeRecord {
+  id: string;
+  userId?: string;
+  identifier: string;
+  email: string;
+  purpose: OtpPurpose;
+  codeHash: string;
+  salt: string;
+  expiresAt: number;
+  attempts: number;
+  maxAttempts: number;
+  used: boolean;
+  createdAt: number;
+  lastSentAt: number;
+  sendCountWindowStart: number;
+  sendCountInWindow: number;
+}
+
+export interface RateLimitDbBucket {
+  count: number;
+  resetAt: number;
+  lockedUntil?: number;
+}
+
 export interface DatabaseSchema {
   settings: WebsiteSettings;
   users: User[];
@@ -501,6 +553,10 @@ export interface DatabaseSchema {
   families?: Family[];
   duplicateLogs?: DuplicateAttemptLog[];
   helpRequests?: AdminHelpRequest[];
+  revokedTokens?: RevokedTokenEntry[];
+  globalRevocationEpoch?: number;
+  otpChallenges?: OtpChallengeRecord[];
+  rateLimitBuckets?: Record<string, RateLimitDbBucket>;
 }
 
 export type FeePaymentStatus = 'PAID' | 'PARTIALLY_PAID' | 'PENDING' | 'OVERDUE';

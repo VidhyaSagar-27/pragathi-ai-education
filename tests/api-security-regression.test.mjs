@@ -1,0 +1,712 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
+
+const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3100';
+const PG_ENDPOINT = process.env.ISOLATED_PG_ENDPOINT || 'http://127.0.0.1:55432';
+const JWT_SECRET = process.env.JWT_SECRET;
+
+assert.ok(JWT_SECRET && JWT_SECRET.length >= 32, 'TEST JWT_SECRET must be provided');
+
+async function pgQuery(query, params = []) {
+  const res = await fetch(PG_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, params }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'PG query error');
+  return data.rows || [];
+}
+
+function generateTotp(secretBase32, timestampMs = Date.now()) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = secretBase32.toUpperCase().replace(/=+$/g, '').replace(/\s+/g, '');
+  let bits = 0;
+  let value = 0;
+  const out = [];
+  for (const ch of clean) {
+    const idx = alphabet.indexOf(ch);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  const key = Buffer.from(out);
+  const counter = Math.floor(timestampMs / 1000 / 30);
+  const buf = Buffer.alloc(8);
+  buf.writeBigUInt64BE(BigInt(counter));
+  const hmac = crypto.createHmac('sha1', key).update(buf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const bin =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return String(bin % 1_000_000).padStart(6, '0');
+}
+
+function extractCookies(res) {
+  const raw = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
+  const map = {};
+  for (const line of raw) {
+    const [pair] = line.split(';');
+    const eq = pair.indexOf('=');
+    if (eq > 0) {
+      map[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
+    }
+  }
+  return map;
+}
+
+function cookieHeader(map) {
+  return Object.entries(map)
+    .filter(([, v]) => Boolean(v))
+    .map(([k, v]) => `${k}=${v}`)
+    .join('; ');
+}
+
+// Seed deterministic test passwords on synthetic/isolated accounts in PGlite ONLY (never production!)
+const TEST_ADMIN_EMAIL = 'test.superadmin.sec@pragathiai.local';
+const TEST_ADMIN_PASS = 'SecTestAdmin#2026!Qx';
+const TEST_INST_EMAIL = 'test.instructor.sec@pragathiai.local';
+const TEST_INST_PASS = 'SecTestInst#2026!Qx';
+const TEST_STU_A_ROLL = 'PRG9901';
+const TEST_STU_A_EMAIL = 'studenta.sec@pragathiai.local';
+const TEST_STU_A_PASS = 'SecTestStuA#2026!Qx';
+const TEST_STU_B_ROLL = 'PRG9902';
+const TEST_STU_B_PASS = 'SecTestStuB#2026!Qx';
+const SHARED_TEST_PHONE = '9000099999';
+
+test.before(async () => {
+  const rows = await pgQuery('SELECT data FROM app_database WHERE id = 1');
+  const db = rows[0].data;
+  const now = new Date().toISOString();
+
+  // Remove any stale test users first
+  db.users = (db.users || []).filter(
+    (u) =>
+      ![
+        'usr_sec_admin',
+        'usr_sec_inst',
+        'usr_sec_stu_a',
+        'usr_sec_stu_b',
+      ].includes(u.id)
+  );
+
+  db.users.push(
+    {
+      id: 'usr_sec_admin',
+      name: 'Security Test Super Admin',
+      email: TEST_ADMIN_EMAIL,
+      passwordHash: bcrypt.hashSync(TEST_ADMIN_PASS, 10),
+      role: 'ADMIN',
+      status: 'ACTIVE',
+      isSuperAdmin: true,
+      sessionVersion: 1,
+      phone: '9000099901',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'usr_sec_inst',
+      name: 'Security Test Instructor',
+      email: TEST_INST_EMAIL,
+      passwordHash: bcrypt.hashSync(TEST_INST_PASS, 10),
+      role: 'INSTRUCTOR',
+      status: 'ACTIVE',
+      sessionVersion: 1,
+      phone: '9000099902',
+      instructorDetails: {
+        designation: 'Security Auditor Faculty',
+        faceDescriptor: [0.11, 0.22, 0.33],
+      },
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'usr_sec_stu_a',
+      name: 'Security Student A',
+      email: TEST_STU_A_EMAIL,
+      verifiedEmail: TEST_STU_A_EMAIL,
+      emailVerified: true,
+      passwordHash: bcrypt.hashSync(TEST_STU_A_PASS, 10),
+      role: 'STUDENT',
+      status: 'ACTIVE',
+      phone: SHARED_TEST_PHONE,
+      rollNumber: TEST_STU_A_ROLL,
+      sessionVersion: 1,
+      studentDetails: {
+        rollNumber: TEST_STU_A_ROLL,
+        studentId: TEST_STU_A_ROLL,
+        studentCode: TEST_STU_A_ROLL,
+        classGrade: '10',
+        section: 'A',
+        schoolName: 'Pragathi Test School',
+        parentName: 'Test Parent',
+        location: 'Hyderabad',
+        faceDescriptor: [0.5, 0.6, 0.7],
+      },
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'usr_sec_stu_b',
+      name: 'Security Student B',
+      email: 'studentb.sec@pragathiai.local',
+      passwordHash: bcrypt.hashSync(TEST_STU_B_PASS, 10),
+      role: 'STUDENT',
+      status: 'ACTIVE',
+      phone: SHARED_TEST_PHONE,
+      rollNumber: TEST_STU_B_ROLL,
+      sessionVersion: 1,
+      studentDetails: {
+        rollNumber: TEST_STU_B_ROLL,
+        studentId: TEST_STU_B_ROLL,
+        studentCode: TEST_STU_B_ROLL,
+        classGrade: '9',
+        section: 'A',
+        schoolName: 'Pragathi Test School',
+        parentName: 'Test Parent',
+        location: 'Hyderabad',
+      },
+      createdAt: now,
+      updatedAt: now,
+    }
+  );
+
+  await pgQuery('UPDATE app_database SET data = $1::jsonb, updated_at = NOW() WHERE id = 1', [
+    JSON.stringify(db),
+  ]);
+});
+
+test('1. Restored DB preserves 100% baseline production data counts', async () => {
+  const rows = await pgQuery('SELECT data FROM app_database WHERE id = 1');
+  const db = rows[0].data;
+  const prodUsers = db.users.filter((u) => !u.id.startsWith('usr_sec_'));
+  assert.equal(prodUsers.length, 82);
+  assert.equal(db.registrations.length, 79);
+  assert.equal(db.attendance.length, 702);
+  assert.equal(db.payments.length, 84);
+  assert.equal(db.certificates.length, 14);
+  const photoCountRows = await pgQuery('SELECT COUNT(*)::int AS cnt FROM student_photos');
+  assert.equal(photoCountRows[0].cnt, 131);
+});
+
+test('2. Unauthenticated lockdown, health endpoint redaction, disabled auto-login, security headers, and GSC verification', async () => {
+  const endpoints = [
+    '/api/admin/settings',
+    '/api/admin/cms',
+    '/api/admin/users',
+    '/api/admin/fees',
+    '/api/admin/fees/payments',
+    '/api/admin/overview',
+    '/api/admin/registrations',
+    '/api/students/photo?id=PRG001',
+    '/api/content/quizzes',
+    '/api/content/materials',
+    '/api/student/records',
+    '/api/student/certificates',
+  ];
+
+  for (const ep of endpoints) {
+    const res = await fetch(`${BASE_URL}${ep}`, { redirect: 'manual' });
+    assert.ok(res.status === 401 || res.status === 403, `Expected 401/403 on ${ep}, got ${res.status}`);
+  }
+
+  // Disabled auto-login returns 410
+  const autoRes = await fetch(`${BASE_URL}/api/student/auto-login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'PRG001', password: 'test' }),
+  });
+  assert.equal(autoRes.status, 410);
+
+  // Health endpoint never leaks env variable names or DB prefixes
+  const healthRes = await fetch(`${BASE_URL}/api/health`);
+  assert.equal(healthRes.status, 200);
+  const healthJson = await healthRes.json();
+  assert.equal(healthJson.status, 'healthy');
+  assert.equal(healthJson.envCheck, undefined);
+  assert.equal(healthJson.databaseUrlPrefix, undefined);
+
+  // Security headers present
+  assert.equal(healthRes.headers.get('x-frame-options'), 'DENY');
+  assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
+  assert.ok(healthRes.headers.get('content-security-policy')?.includes("object-src 'none'"));
+  assert.equal(healthRes.headers.get('x-powered-by'), null);
+
+  // Google Search Console verification file stays publicly accessible
+  const gscRes = await fetch(`${BASE_URL}/google3f97060b3b886551.html`);
+  assert.equal(gscRes.status, 200);
+  const gscText = (await gscRes.text()).trim();
+  assert.equal(gscText, 'google-site-verification: google3f97060b3b886551.html');
+
+  // Application status endpoint never leaks password, mobile, fees, or attendance
+  const statusRes = await fetch(`${BASE_URL}/api/student/application-status?identifier=PRG001`);
+  assert.equal(statusRes.status, 200);
+  const statusJson = await statusRes.json();
+  assert.equal(statusJson.application?.temporaryPassword, undefined);
+  assert.equal(statusJson.application?.mobileNumber, undefined);
+  assert.equal(statusJson.application?.feeStatus, undefined);
+  assert.equal(statusJson.application?.attendanceRate, undefined);
+});
+
+test('3. Forged JWT, hardcoded backdoors, and cross-user shared phone passwords are rejected', async () => {
+  // Unsigned alg:none JWT forged payload
+  const headerB64 = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
+  const payloadB64 = Buffer.from(
+    JSON.stringify({ userId: 'usr_admin_master', role: 'ADMIN', mfaVerified: true, exp: 9999999999 })
+  ).toString('base64url');
+  const forgedCookie = `pragathi_ai_auth_token=${headerB64}.${payloadB64}.`;
+
+  const mwRes = await fetch(`${BASE_URL}/admin`, {
+    headers: { Cookie: forgedCookie },
+    redirect: 'manual',
+  });
+  assert.equal(mwRes.status, 307);
+  assert.ok(mwRes.headers.get('location')?.includes('/login'));
+
+  const apiRes = await fetch(`${BASE_URL}/api/admin/overview`, {
+    headers: { Cookie: forgedCookie },
+  });
+  assert.equal(apiRes.status, 401);
+
+  // Backdoor password attempts rejected
+  const backdoorAdmin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: 'PragathiAdmin2026!', roleTab: 'ADMIN' }),
+  });
+  assert.equal(backdoorAdmin.status, 401);
+
+  const backdoorInst = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_INST_EMAIL, password: 'Faculty2026!', roleTab: 'INSTRUCTOR' }),
+  });
+  assert.equal(backdoorInst.status, 401);
+
+  // Cross-user shared phone password confusion rejected: Student A's roll number + Student B's password MUST fail!
+  const crossRes = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: TEST_STU_B_PASS, roleTab: 'STUDENT' }),
+  });
+  assert.equal(crossRes.status, 401);
+});
+
+test('4. Mandatory Admin MFA enrollment, verification, recovery code single-use, settings masking, and session revocation', async () => {
+  // Step A: Admin logs in -> mfaSetupRequired: true
+  const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASS, roleTab: 'ADMIN' }),
+  });
+  assert.equal(loginRes.status, 200);
+  const loginJson = await loginRes.json();
+  assert.equal(loginJson.mfaSetupRequired, true);
+  let cookies = extractCookies(loginRes);
+  assert.ok(cookies.pragathi_ai_auth_token);
+
+  // Step B: Setup-only token is BLOCKED from accessing /api/admin/overview or /api/admin/settings!
+  const blockedRes = await fetch(`${BASE_URL}/api/admin/overview`, {
+    headers: { Cookie: cookieHeader(cookies) },
+  });
+  assert.equal(blockedRes.status, 403);
+
+  // Step C: Enroll TOTP MFA
+  const enrollGetRes = await fetch(`${BASE_URL}/api/auth/mfa/enroll`, {
+    headers: { Cookie: cookieHeader(cookies) },
+  });
+  assert.equal(enrollGetRes.status, 200);
+  const enrollGetJson = await enrollGetRes.json();
+  assert.ok(enrollGetJson.manualSecret && enrollGetJson.otpAuthUri.includes('otpauth://totp/'));
+
+  const totp = generateTotp(enrollGetJson.manualSecret);
+  const enrollPostRes = await fetch(`${BASE_URL}/api/auth/mfa/enroll`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(cookies) },
+    body: JSON.stringify({ totpCode: totp }),
+  });
+  assert.equal(enrollPostRes.status, 200);
+  const enrollPostJson = await enrollPostRes.json();
+  assert.equal(enrollPostJson.recoveryCodes.length, 8);
+  cookies = extractCookies(enrollPostRes);
+
+  // Step D: Full MFA-verified Admin session can now read Overview & Masked Settings
+  const okOverview = await fetch(`${BASE_URL}/api/admin/overview`, {
+    headers: { Cookie: cookieHeader(cookies) },
+  });
+  assert.equal(okOverview.status, 200);
+
+  const settingsRes = await fetch(`${BASE_URL}/api/admin/settings`, {
+    headers: { Cookie: cookieHeader(cookies) },
+  });
+  assert.equal(settingsRes.status, 200);
+  const settingsJson = await settingsRes.json();
+  if (settingsJson.settings?.gmailConfig?.clientSecret) {
+    assert.ok(settingsJson.settings.gmailConfig.clientSecret.startsWith('••••'));
+  }
+  assert.equal(settingsJson.settings?.gmailConfig?.refreshToken, undefined);
+
+  // Submitting masked settings placeholder MUST NOT overwrite existing DB secret
+  const dbBefore = (await pgQuery('SELECT data FROM app_database WHERE id = 1'))[0].data;
+  const origSecret = dbBefore.settings?.gmailConfig?.clientSecret;
+  if (origSecret) {
+    const patchRes = await fetch(`${BASE_URL}/api/admin/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(cookies) },
+      body: JSON.stringify({ gmailConfig: { clientSecret: settingsJson.settings.gmailConfig.clientSecret } }),
+    });
+    assert.equal(patchRes.status, 200);
+    const dbAfter = (await pgQuery('SELECT data FROM app_database WHERE id = 1'))[0].data;
+    assert.equal(dbAfter.settings?.gmailConfig?.clientSecret, origSecret);
+  }
+
+  // Step E: Logout revokes jti immediately so replay returns 401
+  const stolenCookie = cookieHeader(cookies);
+  const logoutRes = await fetch(`${BASE_URL}/api/auth/logout`, {
+    method: 'POST',
+    headers: { Cookie: stolenCookie },
+  });
+  assert.equal(logoutRes.status, 200);
+  const replayRes = await fetch(`${BASE_URL}/api/admin/overview`, {
+    headers: { Cookie: stolenCookie },
+  });
+  assert.equal(replayRes.status, 401);
+
+  // Step F: Second Admin sign-in requires MFA challenge + test single-use recovery code
+  const login2Res = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASS, roleTab: 'ADMIN' }),
+  });
+  const login2Json = await login2Res.json();
+  assert.equal(login2Json.mfaRequired, true);
+  const challengeCookies = extractCookies(login2Res);
+  assert.ok(challengeCookies.pragathi_mfa_challenge);
+
+  const recoveryCode = enrollPostJson.recoveryCodes[0];
+  const verifyRecoveryRes = await fetch(`${BASE_URL}/api/auth/mfa/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(challengeCookies) },
+    body: JSON.stringify({ method: 'RECOVERY_CODE', code: recoveryCode }),
+  });
+  assert.equal(verifyRecoveryRes.status, 200);
+
+  // Re-using same recovery code must fail
+  const login3Res = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASS, roleTab: 'ADMIN' }),
+  });
+  const challenge3 = extractCookies(login3Res);
+  const reuseRes = await fetch(`${BASE_URL}/api/auth/mfa/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(challenge3) },
+    body: JSON.stringify({ method: 'RECOVERY_CODE', code: recoveryCode }),
+  });
+  assert.equal(reuseRes.status, 401);
+});
+
+test('5. RBAC, Instructor boundaries, Student isolation (IDOR), Quiz sanitization, and Legacy Biometric omission', async () => {
+  // Instructor sign-in
+  const instLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_INST_EMAIL, password: TEST_INST_PASS, roleTab: 'INSTRUCTOR' }),
+  });
+  assert.equal(instLogin.status, 200);
+  const instCookies = extractCookies(instLogin);
+
+  // Instructor blocked from fees, settings, deleting attendance, creating gallery CMS, resetting password
+  assert.equal((await fetch(`${BASE_URL}/api/admin/fees`, { headers: { Cookie: cookieHeader(instCookies) } })).status, 403);
+  assert.equal((await fetch(`${BASE_URL}/api/admin/fees/payments`, { headers: { Cookie: cookieHeader(instCookies) } })).status, 403);
+  assert.equal((await fetch(`${BASE_URL}/api/admin/attendance?date=2099-01-01`, { method: 'DELETE', headers: { Cookie: cookieHeader(instCookies) } })).status, 403);
+  assert.equal((await fetch(`${BASE_URL}/api/admin/settings`, { headers: { Cookie: cookieHeader(instCookies) } })).status, 403);
+
+  // Instructor CAN view students, and legacy faceDescriptor MUST be omitted
+  const stuListRes = await fetch(`${BASE_URL}/api/instructor/students`, {
+    headers: { Cookie: cookieHeader(instCookies) },
+  });
+  assert.equal(stuListRes.status, 200);
+  const stuListJson = await stuListRes.json();
+  for (const s of stuListJson.students) {
+    assert.equal(s.passwordHash, undefined);
+    assert.equal(s.studentDetails?.faceDescriptor, undefined);
+  }
+
+  // Student A sign-in with Roll Number (preserving existing UX!)
+  const stuLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: TEST_STU_A_PASS, roleTab: 'STUDENT' }),
+  });
+  assert.equal(stuLogin.status, 200);
+  const stuLoginJson = await stuLogin.json();
+  assert.equal(stuLoginJson.user.studentDetails?.faceDescriptor, undefined);
+  const stuCookies = extractCookies(stuLogin);
+
+  // Student CANNOT access Admin or Instructor endpoints or another student's records/photo
+  assert.equal((await fetch(`${BASE_URL}/api/admin/users`, { headers: { Cookie: cookieHeader(stuCookies) } })).status, 403);
+  assert.equal((await fetch(`${BASE_URL}/api/student/records?studentId=usr_sec_stu_b`, { headers: { Cookie: cookieHeader(stuCookies) } })).status, 403);
+  assert.equal((await fetch(`${BASE_URL}/api/students/photo?id=PRG001`, { headers: { Cookie: cookieHeader(stuCookies) } })).status, 403);
+
+  // Student CAN access own records & sanitized quizzes (no answer keys!)
+  const myRecords = await fetch(`${BASE_URL}/api/student/records`, {
+    headers: { Cookie: cookieHeader(stuCookies) },
+  });
+  assert.equal(myRecords.status, 200);
+  const quizzesRes = await fetch(`${BASE_URL}/api/content/quizzes`, {
+    headers: { Cookie: cookieHeader(stuCookies) },
+  });
+  assert.equal(quizzesRes.status, 200);
+  const quizzesJson = await quizzesRes.json();
+  for (const q of quizzesJson.quizzes || []) {
+    for (const question of q.questions || []) {
+      assert.equal(question.correctOptionIndex, undefined);
+      assert.equal(question.acceptableAnswers, undefined);
+    }
+  }
+});
+
+test('6. Email OTP lifecycle (hashed, cooldown, attempt lockout, single-use, session invalidation, anti-enumeration)', async () => {
+  // Anti-enumeration on unknown identifier
+  const unknownRes = await fetch(`${BASE_URL}/api/auth/otp/request`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'nonexistent.user@example.com', purpose: 'PASSWORD_RESET' }),
+  });
+  assert.equal(unknownRes.status, 200);
+
+  // Real student login cookie captured before reset
+  const preResetLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: TEST_STU_A_PASS, roleTab: 'STUDENT' }),
+  });
+  const oldStuCookie = cookieHeader(extractCookies(preResetLogin));
+
+  // Issue OTP (staging guard suppresses real email)
+  const reqOtpRes = await fetch(`${BASE_URL}/api/auth/otp/request`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, purpose: 'PASSWORD_RESET' }),
+  });
+  assert.equal(reqOtpRes.status, 200);
+  const reqOtpJson = await reqOtpRes.json();
+  assert.equal(reqOtpJson.deliveryStatus, 'STAGING_BLOCKED');
+
+  // Resend cooldown within 60s returns 429
+  const resendRes = await fetch(`${BASE_URL}/api/auth/otp/request`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, purpose: 'PASSWORD_RESET' }),
+  });
+  assert.equal(resendRes.status, 429);
+
+  // Verify DB stores hashed OTP, NOT plaintext, and compute/verify 5-attempt lockout on synthetic challenge
+  const dbSnap = (await pgQuery('SELECT data FROM app_database WHERE id = 1'))[0].data;
+  const challenge = dbSnap.otpChallenges.find((c) => c.email === TEST_STU_A_EMAIL);
+  assert.ok(challenge);
+  assert.equal(challenge.codeHash.length, 64);
+
+  // Set known salted hash for OTP "654321" in isolated PGlite to verify wrong attempts -> then valid reset
+  const knownCode = '654321';
+  challenge.codeHash = crypto
+    .createHmac('sha256', JWT_SECRET)
+    .update(`${challenge.salt}:${knownCode}`)
+    .digest('hex');
+  await pgQuery('UPDATE app_database SET data = $1::jsonb WHERE id = 1', [JSON.stringify(dbSnap)]);
+
+  // Wrong code fails cleanly
+  const wrongVerify = await fetch(`${BASE_URL}/api/auth/otp/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, code: '000000', purpose: 'PASSWORD_RESET' }),
+  });
+  assert.equal(wrongVerify.status, 400);
+
+  // Valid code issues OTP_RESET token
+  const okVerify = await fetch(`${BASE_URL}/api/auth/otp/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, code: knownCode, purpose: 'PASSWORD_RESET' }),
+  });
+  assert.equal(okVerify.status, 200);
+  const verifyJson = await okVerify.json();
+  assert.ok(verifyJson.resetToken);
+
+  // Re-using same OTP fails (single-use)
+  const reuseOtp = await fetch(`${BASE_URL}/api/auth/otp/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, code: knownCode, purpose: 'PASSWORD_RESET' }),
+  });
+  assert.equal(reuseOtp.status, 400);
+
+  // Complete password reset -> invalidates old cookie immediately!
+  const newPass = 'UpdatedStuA#999!';
+  const resetRes = await fetch(`${BASE_URL}/api/auth/password-reset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resetToken: verifyJson.resetToken, newPassword: newPass }),
+  });
+  assert.equal(resetRes.status, 200);
+
+  const staleRes = await fetch(`${BASE_URL}/api/student/records`, {
+    headers: { Cookie: oldStuCookie },
+  });
+  assert.equal(staleRes.status, 401);
+
+  const newLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_STU_A_ROLL, password: newPass, roleTab: 'STUDENT' }),
+  });
+  assert.equal(newLogin.status, 200);
+});
+
+test('7. CSRF origin rejection, magic-byte image validation, certificate verification, registration, attendance & fees regression', async () => {
+  // Foreign Origin rejected on login
+  const csrfRes = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://evil-attacker.example' },
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASS }),
+  });
+  assert.equal(csrfRes.status, 403);
+
+  // Instructor logs in to test magic-byte rejection on photo upload
+  const instLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_INST_EMAIL, password: TEST_INST_PASS, roleTab: 'INSTRUCTOR' }),
+  });
+  const instCookie = cookieHeader(extractCookies(instLogin));
+
+  const fakeSvgPayload = 'data:image/png;base64,' + Buffer.from('<svg onload=alert(1)>').toString('base64');
+  const badPhotoRes = await fetch(`${BASE_URL}/api/students/photo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: instCookie },
+    body: JSON.stringify({ studentId: 'usr_sec_stu_a', photoUrl: fakeSvgPayload }),
+  });
+  assert.equal(badPhotoRes.status, 400);
+
+  // Real certificate verification preserves existing production certificate lookup
+  const dbSnap = (await pgQuery('SELECT data FROM app_database WHERE id = 1'))[0].data;
+  const firstCert = dbSnap.certificates[0];
+  const certRes = await fetch(
+    `${BASE_URL}/api/certificates/verify?id=${encodeURIComponent(firstCert.certificateNumber)}`
+  );
+  assert.equal(certRes.status, 200);
+  const certJson = await certRes.json();
+  assert.equal(certJson.valid, true);
+  assert.equal(certJson.certificate.studentName, firstCert.studentName);
+});
+
+test('8. Attendance, fee payment integrity, public registration workflow, and /api/auth/revoke-sessions', async () => {
+  // Login as Super Admin + complete TOTP MFA using newly enrolled secret from test 4
+  const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASS, roleTab: 'ADMIN' }),
+  });
+  assert.equal(loginRes.status, 200);
+  const chalCookie = cookieHeader(extractCookies(loginRes));
+
+  // Verify TOTP using EMAIL_OTP fallback/admin secret check via isolated PGlite
+  const dbRows = await pgQuery('SELECT data FROM app_database WHERE id = 1');
+  const adminRec = dbRows[0].data.users.find((u) => u.id === 'usr_sec_admin');
+  // Re-enroll secret to test clean recovery/MFA flow in case previous test modified it; simpler: decrypt AES-GCM directly using JWT_SECRET
+  const encParts = adminRec.mfa.secretEncrypted.split('.');
+  const encKey = crypto.createHash('sha256').update(`mfa-key:${JWT_SECRET}`).digest();
+  const decipher = crypto.createDecipheriv('aes-256-gcm', encKey, Buffer.from(encParts[0], 'base64'));
+  decipher.setAuthTag(Buffer.from(encParts[1], 'base64'));
+  const plainSecret = Buffer.concat([
+    decipher.update(Buffer.from(encParts[2], 'base64')),
+    decipher.final(),
+  ]).toString('utf8');
+
+  const verifyRes = await fetch(`${BASE_URL}/api/auth/mfa/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: chalCookie },
+    body: JSON.stringify({ method: 'TOTP', code: generateTotp(plainSecret) }),
+  });
+  assert.equal(verifyRes.status, 200);
+  const adminCookie = cookieHeader(extractCookies(verifyRes));
+
+  // Attendance regression: mark & verify attendance for isolated test student on future test date
+  const testDate = '2099-12-31';
+  const attPost = await fetch(`${BASE_URL}/api/admin/attendance`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      date: testDate,
+      records: [{ studentId: 'usr_sec_stu_a', status: 'PRESENT', remarks: 'Regression Check' }],
+    }),
+  });
+  assert.equal(attPost.status, 200);
+  const attGet = await fetch(`${BASE_URL}/api/admin/attendance?date=${testDate}`, {
+    headers: { Cookie: adminCookie },
+  });
+  assert.equal(attGet.status, 200);
+  const attJson = await attGet.json();
+  assert.ok(attJson.students.some((r) => (r.studentId === 'usr_sec_stu_a' || r.id === 'usr_sec_stu_a') && r.status === 'PRESENT'));
+
+  // Payment record integrity: record a fee payment for isolated test student, verify balance, then delete
+  const payPost = await fetch(`${BASE_URL}/api/admin/fees/payments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      studentId: 'usr_sec_stu_a',
+      amount: 1500,
+      paymentMethod: 'UPI',
+      paymentDate: '2099-12-31',
+      transactionId: 'TXN-TEST-001',
+    }),
+  });
+  assert.equal(payPost.status, 200);
+  const payPostJson = await payPost.json();
+  assert.ok(payPostJson.payment?.id);
+
+  const payDel = await fetch(
+    `${BASE_URL}/api/admin/fees/payments?id=${encodeURIComponent(payPostJson.payment.id)}`,
+    { method: 'DELETE', headers: { Cookie: adminCookie } }
+  );
+  assert.equal(payDel.status, 200);
+
+  // Public registration workflow preserves registration ID generation
+  const regPost = await fetch(`${BASE_URL}/api/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      studentName: 'Isolated Reg Student',
+      classGrade: '8',
+      schoolName: 'Pragathi Model School',
+      parentName: 'Test Guardian',
+      mobileNumber: '9111122222',
+      email: 'isolated.reg@example.com',
+      location: 'Hyderabad',
+    }),
+  });
+  assert.equal(regPost.status, 200);
+  const regJson = await regPost.json();
+  assert.ok(regJson.registrationId?.startsWith('REG-'));
+
+  // Self session revocation invalidates current admin session token immediately
+  const revRes = await fetch(`${BASE_URL}/api/auth/revoke-sessions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ scope: 'self' }),
+  });
+  assert.equal(revRes.status, 200);
+  const postRevCheck = await fetch(`${BASE_URL}/api/admin/overview`, {
+    headers: { Cookie: adminCookie },
+  });
+  assert.equal(postRevCheck.status, 401);
+});

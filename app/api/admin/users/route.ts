@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import {
   getDb,
   updateDb,
@@ -9,18 +9,19 @@ import {
   getRollNumberStatus,
   updateSequenceIfHigher,
   noCacheHeaders,
+  recordSecurityAuditLog,
 } from '@/lib/db';
 import { User, UserRole, UserStatus } from '@/lib/db/types';
 import { triggerAutomationEvent } from '@/lib/automation/engine';
+import { sanitizeUser } from '@/lib/security/sanitize';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || (session.role !== 'ADMIN' && session.role !== 'INSTRUCTOR')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN', 'INSTRUCTOR'], { skipCsrf: true });
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   const { searchParams } = new URL(req.url);
   let role = searchParams.get('role');
@@ -37,16 +38,14 @@ export async function GET(req: NextRequest) {
     users = users.filter((u) => u.role === role);
   }
 
-  // Sanitize passwordHash before returning
-  const safeUsers = users.map(({ passwordHash, ...safe }) => safe);
+  const safeUsers = users.map(sanitizeUser);
   return NextResponse.json({ users: safeUsers }, { headers: noCacheHeaders });
 }
 
 export async function POST(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   try {
     const body = await req.json();
@@ -59,6 +58,13 @@ export async function POST(req: NextRequest) {
       studentDetails,
       instructorDetails,
     } = body;
+
+    if (role === 'ADMIN' && !auth.user.isSuperAdmin) {
+      return NextResponse.json(
+        { error: 'Owner-level Super Admin privileges are required to create Administrator accounts.' },
+        { status: 403 }
+      );
+    }
 
     const isStudent = role === 'STUDENT';
 
@@ -152,8 +158,7 @@ export async function POST(req: NextRequest) {
       }).catch((err) => console.warn('Auto-dispatch error on student creation:', err));
     }
 
-    const { passwordHash: _, ...safeUser } = newUser;
-    return NextResponse.json({ success: true, user: safeUser });
+    return NextResponse.json({ success: true, user: sanitizeUser(newUser) });
   } catch (error) {
     console.error('Create user error:', error);
     return NextResponse.json({ error: 'Failed to create user' }, { status: 500 });
@@ -161,10 +166,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
 
   try {
     const body = await req.json();
@@ -189,6 +192,13 @@ export async function PATCH(req: NextRequest) {
     const existing = db.users.find((u) => u.id === id);
     if (!existing) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    if (existing.role === 'ADMIN' && existing.id !== auth.user.id && !auth.user.isSuperAdmin) {
+      return NextResponse.json(
+        { error: 'Owner-level Super Admin privileges are required to modify another Administrator.' },
+        { status: 403 }
+      );
     }
 
     let targetRollToPersist: string | undefined;
@@ -289,9 +299,14 @@ export async function PATCH(req: NextRequest) {
         }
       }
 
-      if (password && password.trim().length >= 6) {
+      if (password && password.trim().length >= 8) {
         const salt = bcrypt.genSaltSync(10);
         current.passwordHash = bcrypt.hashSync(password, salt);
+        current.sessionVersion = (current.sessionVersion ?? 1) + 1;
+        current.lastPasswordChangedAt = new Date().toISOString();
+      }
+      if (status && status !== 'ACTIVE') {
+        current.sessionVersion = (current.sessionVersion ?? 1) + 1;
       }
 
       current.updatedAt = new Date().toISOString();
@@ -309,8 +324,16 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    const { passwordHash: _, ...safeUser } = updatedUser as User;
-    return NextResponse.json({ success: true, user: safeUser });
+    if (password && password.trim().length >= 8) {
+      await recordSecurityAuditLog({
+        action: 'ADMIN_USER_PASSWORD_UPDATED',
+        performedBy: auth.user.name,
+        targetId: (updatedUser as User).id,
+        targetType: 'AUTH',
+      });
+    }
+
+    return NextResponse.json({ success: true, user: sanitizeUser(updatedUser as User) });
   } catch (error) {
     console.error('Update user error:', error);
     return NextResponse.json({ error: 'Failed to update user' }, { status: 500 });
@@ -318,10 +341,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
 
   try {
     const { searchParams } = new URL(req.url);
@@ -331,10 +352,19 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
     }
 
-    if (id === 'usr_admin_master') {
+    if (id === 'usr_admin_master' || id === auth.user.id) {
       return NextResponse.json(
-        { error: 'The Master Administrator account cannot be deleted.' },
+        { error: 'The Owner / Master Administrator account or active self-session cannot be deleted.' },
         { status: 400 }
+      );
+    }
+
+    const dbCheck = await getDb();
+    const targetCheck = dbCheck.users.find((u) => u.id === id);
+    if (targetCheck?.isSuperAdmin || (targetCheck?.role === 'ADMIN' && !auth.user.isSuperAdmin)) {
+      return NextResponse.json(
+        { error: 'Owner-level Super Admin authority is required to remove Administrator accounts.' },
+        { status: 403 }
       );
     }
 

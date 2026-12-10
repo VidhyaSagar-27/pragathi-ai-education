@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import { getDb, getStudentPhoto, noCacheHeaders } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN'], { skipCsrf: true });
+  if (!auth.ok) return auth.response;
 
   try {
     const db = await getDb();

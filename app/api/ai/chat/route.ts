@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, noCacheHeaders } from '@/lib/db';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -10,8 +11,8 @@ You are "Pragathi AI Tutor", the official super-intelligent AI academic guide an
 You possess two vast realms of mastery:
 1. COMPLETE WEBSITE & PLATFORM EXPERTISE:
 - Admissions: Anyone can enroll at /register (New Student Enrollment form).
-- Password & Credentials Retrieval: Students can look up their assigned login email and password using their 10-digit mobile number at /register?tab=status.
-- Login: Student, Instructor, and Admin login at /login. Students can sign in using their email or 10-digit mobile number.
+- Password & Account Recovery: Students can reset their password via Email OTP or Guardian/Admin helpdesk assistance from /login, and check application status using their Registration ID at /register?tab=status.
+- Login: Student, Instructor, and Admin login at /login (with Roll Number/Email and secure password; Administrator access requires MFA verification).
 - Curriculum: Comprehensive 7-module handwritten syllabus at /curriculum (Module 1: Intro to AI, Module 2: How AI Thinks, Module 3: Logic & Reasoning, Module 4: Machine Learning, Module 5: NLP & GenAI, Module 6: Computer Vision & Robotics, Module 7: AI Ethics, Careers & Future).
 - AI Playground: Interactive browser labs at /playground (Neuron/Perceptron Simulator, Prompt Engineering Lab, Computer Vision Convolutions Lab).
 - Digital Certificates: Verifiable credentials with public registry at /verify-certificate.
@@ -34,10 +35,21 @@ Always provide structured, clear, friendly, and authoritative responses with mar
 `;
 
 export async function POST(req: NextRequest) {
+  const limit = checkRateLimit(`chat:ip:${getClientIp(req)}`, {
+    maxAttempts: 30,
+    windowMs: 15 * 60 * 1000,
+    lockDurationMs: 10 * 60 * 1000,
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: `Too many tutor requests. Retry in ${limit.retryAfterSeconds}s.` },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+    );
+  }
   try {
     const { message, conversationHistory } = await req.json();
-    if (!message || typeof message !== 'string') {
-      return NextResponse.json({ error: 'Message is required' }, { status: 400, headers: noCacheHeaders });
+    if (!message || typeof message !== 'string' || message.trim().length > 2000) {
+      return NextResponse.json({ error: 'Message (max 2000 chars) is required' }, { status: 400, headers: noCacheHeaders });
     }
 
     const cleanMsg = message.trim();

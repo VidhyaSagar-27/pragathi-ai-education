@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import { resetStudentBatchData, peekNextRollNumber, noCacheHeaders } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function POST(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
+  if (!auth.user.isSuperAdmin) {
     return NextResponse.json(
-      { error: 'Unauthorized: Only administrators can reset student data.' },
+      { error: 'Owner-level Super Admin authority is required for batch reset operations.' },
       { status: 403, headers: noCacheHeaders }
     );
   }

@@ -1,6 +1,7 @@
 import { getDb, saveDb } from '@/lib/db';
 import { NotificationLog } from '@/lib/db/types';
 import { sendAutomatedWhatsAppMessage } from './whatsapp';
+import { isOutboundMessagingDisabled, recordBlockedOutboundMessage } from '@/lib/security/stagingGuard';
 
 export { sendAutomatedWhatsAppMessage } from './whatsapp';
 
@@ -35,8 +36,14 @@ export async function dispatchNotification({
   let status: 'SENT' | 'SIMULATED' = 'SIMULATED';
 
   try {
-    // If external SMTP or SMS API keys are present in env, real sending can be attempted
-    if (type === 'EMAIL' && process.env.RESEND_API_KEY) {
+    if (isOutboundMessagingDisabled()) {
+      recordBlockedOutboundMessage({
+        channel: type === 'SMS' ? 'SMS' : 'EMAIL',
+        recipient,
+        subject,
+        body: '[Suppressed by NOTIFICATION_STAGING_GUARD]',
+      });
+    } else if (type === 'EMAIL' && process.env.RESEND_API_KEY) {
       try {
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',

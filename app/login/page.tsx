@@ -59,8 +59,26 @@ function LoginForm() {
       : ''
   );
 
-  // Help / Credential Request Modal State
+  // Help & Email OTP Recovery Modal State
   const [helpModalOpen, setHelpModalOpen] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState<'OTP' | 'HELPDESK'>('OTP');
+  const [otpIdentifier, setOtpIdentifier] = useState('');
+  const [otpStep, setOtpStep] = useState<'REQUEST' | 'VERIFY' | 'RESET' | 'DONE' | 'NO_EMAIL'>('REQUEST');
+  const [otpCode, setOtpCode] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [newResetPassword, setNewResetPassword] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpInfo, setOtpInfo] = useState<string | null>(null);
+  const [otpError, setOtpError] = useState<string | null>(null);
+
+  // Admin MFA Challenge State
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaMethods, setMfaMethods] = useState<string[]>(['TOTP', 'RECOVERY_CODE']);
+  const [mfaMethod, setMfaMethod] = useState<'TOTP' | 'RECOVERY_CODE' | 'EMAIL_OTP'>('TOTP');
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaOtpSent, setMfaOtpSent] = useState(false);
+  const [mfaLoading, setMfaLoading] = useState(false);
+
   const [helpName, setHelpName] = useState('');
   const [helpPhone, setHelpPhone] = useState('');
   const [helpEmail, setHelpEmail] = useState('');
@@ -77,12 +95,97 @@ function LoginForm() {
     setHelpRole(roleTab === 'INSTRUCTOR' ? 'INSTRUCTOR' : 'STUDENT');
     if (identifier.includes('@')) {
       setHelpEmail(identifier);
+      setOtpIdentifier(identifier);
     } else if (identifier.replace(/\D/g, '').length >= 10) {
       setHelpPhone(identifier);
+    } else if (identifier.trim()) {
+      setOtpIdentifier(identifier.trim());
     }
+    setRecoveryMode('OTP');
+    setOtpStep('REQUEST');
+    setOtpCode('');
+    setResetToken('');
+    setNewResetPassword('');
+    setOtpInfo(null);
+    setOtpError(null);
     setHelpSuccess(null);
     setHelpError(null);
     setHelpModalOpen(true);
+  };
+
+  const handleRequestOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOtpBusy(true);
+    setOtpError(null);
+    setOtpInfo(null);
+    try {
+      const res = await fetch('/api/auth/otp/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: otpIdentifier.trim(), purpose: 'PASSWORD_RESET' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not send verification code.');
+      if (data.requiresGuardianOrAdminAssist) {
+        setOtpStep('NO_EMAIL');
+        setOtpInfo(data.message);
+      } else {
+        setOtpStep('VERIFY');
+        setOtpInfo(data.message);
+      }
+    } catch (err: any) {
+      setOtpError(err.message || 'Could not send OTP.');
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOtpBusy(true);
+    setOtpError(null);
+    try {
+      const res = await fetch('/api/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: otpIdentifier.trim(),
+          code: otpCode.trim(),
+          purpose: 'PASSWORD_RESET',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.resetToken) throw new Error(data.error || 'Invalid verification code.');
+      setResetToken(data.resetToken);
+      setOtpStep('RESET');
+    } catch (err: any) {
+      setOtpError(err.message || 'Verification failed.');
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const handleCompleteOtpReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOtpBusy(true);
+    setOtpError(null);
+    try {
+      const res = await fetch('/api/auth/password-reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resetToken, newPassword: newResetPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Password reset failed.');
+      setOtpStep('DONE');
+      setOtpInfo(data.message);
+      setNewResetPassword('');
+      setResetToken('');
+    } catch (err: any) {
+      setOtpError(err.message || 'Password reset failed.');
+    } finally {
+      setOtpBusy(false);
+    }
   };
 
   const handleSubmitHelpRequest = async (e: React.FormEvent) => {
@@ -151,6 +254,25 @@ function LoginForm() {
         throw new Error(data.error || 'Authentication failed');
       }
 
+      if (data.mfaSetupRequired) {
+        setIdentifier('');
+        setPassword('');
+        setLoading(false);
+        window.location.href = data.redirectUrl || '/admin/mfa-setup';
+        return;
+      }
+
+      if (data.mfaRequired) {
+        setPassword('');
+        setMfaRequired(true);
+        setMfaMethods(data.mfaMethods || ['TOTP', 'RECOVERY_CODE']);
+        setMfaMethod('TOTP');
+        setMfaCode('');
+        setMfaOtpSent(false);
+        setLoading(false);
+        return;
+      }
+
       const userRole = data.user.role;
 
       // Wipe credentials from React state immediately upon successful sign in
@@ -186,6 +308,46 @@ function LoginForm() {
       setErrorMessage(err.message || 'Login failed. Please verify credentials.');
       setPassword(''); // Wipe sensitive password field on failure
       setLoading(false);
+    }
+  };
+
+  const handleVerifyMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMfaLoading(true);
+    setErrorMessage('');
+    try {
+      const res = await fetch('/api/auth/mfa/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ method: mfaMethod, action: 'verify', code: mfaCode.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'MFA verification failed.');
+      setMfaCode('');
+      window.location.href = callbackUrl && callbackUrl.startsWith('/admin') ? callbackUrl : '/admin';
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Invalid verification code.');
+      setMfaCode('');
+      setMfaLoading(false);
+    }
+  };
+
+  const handleSendMfaEmailOtp = async () => {
+    setMfaLoading(true);
+    setErrorMessage('');
+    try {
+      const res = await fetch('/api/auth/mfa/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ method: 'EMAIL_OTP', action: 'send' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not send Email OTP.');
+      setMfaOtpSent(true);
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Could not send Email OTP.');
+    } finally {
+      setMfaLoading(false);
     }
   };
 
@@ -263,7 +425,93 @@ function LoginForm() {
             </div>
           )}
 
-          {/* Form - Keyed strictly by roleTab to force a pristine unmount/mount cycle and block browser autofill leakage */}
+          {mfaRequired ? (
+            <form onSubmit={handleVerifyMfa} className="space-y-4">
+              <div className="p-3.5 bg-teal-50 border border-teal-200 rounded-xl text-xs text-teal-900 space-y-1">
+                <p className="font-bold flex items-center space-x-1.5">
+                  <ShieldCheck className="w-4 h-4 text-teal-700" />
+                  <span>Administrator Two-Factor Verification</span>
+                </p>
+                <p className="text-teal-800">
+                  Enter the 6-digit code from your authenticator app, use a backup recovery code, or request an Email OTP.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => { setMfaMethod('TOTP'); setMfaCode(''); }}
+                  className={`py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${mfaMethod === 'TOTP' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
+                >
+                  Authenticator
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMfaMethod('RECOVERY_CODE'); setMfaCode(''); }}
+                  className={`py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${mfaMethod === 'RECOVERY_CODE' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
+                >
+                  Recovery Code
+                </button>
+                {mfaMethods.includes('EMAIL_OTP') && (
+                  <button
+                    type="button"
+                    onClick={() => { setMfaMethod('EMAIL_OTP'); setMfaCode(''); }}
+                    className={`py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${mfaMethod === 'EMAIL_OTP' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
+                  >
+                    Email OTP
+                  </button>
+                )}
+              </div>
+
+              {mfaMethod === 'EMAIL_OTP' && !mfaOtpSent && (
+                <button
+                  type="button"
+                  onClick={handleSendMfaEmailOtp}
+                  disabled={mfaLoading}
+                  className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {mfaLoading ? 'Sending Security Code...' : 'Send 6-Digit Code to Admin Email'}
+                </button>
+              )}
+
+              {(mfaMethod !== 'EMAIL_OTP' || mfaOtpSent) && (
+                <div>
+                  <label htmlFor="mfa-code-input" className="block text-xs font-semibold text-slate-700 mb-1">
+                    {mfaMethod === 'RECOVERY_CODE' ? 'Single-Use Recovery Code' : '6-Digit Verification Code'}
+                  </label>
+                  <input
+                    id="mfa-code-input"
+                    type="text"
+                    required
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value)}
+                    placeholder={mfaMethod === 'RECOVERY_CODE' ? 'XXXXXX-XXXXXX' : '000000'}
+                    className="w-full text-center font-mono text-base tracking-widest px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500"
+                  />
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setMfaRequired(false); setMfaCode(''); setErrorMessage(''); }}
+                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  Back
+                </button>
+                {(mfaMethod !== 'EMAIL_OTP' || mfaOtpSent) && (
+                  <button
+                    type="submit"
+                    disabled={mfaLoading}
+                    className="flex-1 py-2.5 bg-brand-navy hover:bg-slate-900 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {mfaLoading ? 'Verifying...' : 'Verify & Enter Admin Portal'}
+                  </button>
+                )}
+              </div>
+            </form>
+          ) : (
+          /* Form - Keyed strictly by roleTab to force a pristine unmount/mount cycle and block browser autofill leakage */
           <form
             key={roleTab}
             onSubmit={handleLogin}
@@ -372,6 +620,7 @@ function LoginForm() {
               </button>
             </div>
           </form>
+          )}
 
           {/* Role specific helper notes */}
           <div className="mt-6 pt-6 border-t border-slate-100 text-center">
@@ -442,7 +691,128 @@ function LoginForm() {
               </button>
             </div>
 
-            {helpSuccess ? (
+            <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setRecoveryMode('OTP')}
+                className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${recoveryMode === 'OTP' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
+              >
+                Email OTP Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setRecoveryMode('HELPDESK')}
+                className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${recoveryMode === 'HELPDESK' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
+              >
+                Guardian / Admin Assist
+              </button>
+            </div>
+
+            {recoveryMode === 'OTP' ? (
+              <div className="space-y-3.5">
+                {otpError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center space-x-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                    <span>{otpError}</span>
+                  </div>
+                )}
+                {otpInfo && (
+                  <div className="p-3 bg-teal-50 border border-teal-200 text-teal-900 rounded-xl text-xs">
+                    {otpInfo}
+                  </div>
+                )}
+
+                {otpStep === 'REQUEST' && (
+                  <form onSubmit={handleRequestOtp} className="space-y-3">
+                    <p className="text-xs text-slate-500">
+                      Enter your Roll Number or registered Email address to receive a single-use 6-digit password reset code.
+                    </p>
+                    <input
+                      type="text"
+                      required
+                      value={otpIdentifier}
+                      onChange={(e) => setOtpIdentifier(e.target.value)}
+                      placeholder="e.g. PRG001 or name@example.com"
+                      className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                    />
+                    <button
+                      type="submit"
+                      disabled={otpBusy}
+                      className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl cursor-pointer disabled:opacity-50"
+                    >
+                      {otpBusy ? 'Sending Verification Code...' : 'Send Email OTP'}
+                    </button>
+                  </form>
+                )}
+
+                {otpStep === 'VERIFY' && (
+                  <form onSubmit={handleVerifyOtp} className="space-y-3">
+                    <p className="text-xs text-slate-500">Enter the 6-digit OTP code sent to your email:</p>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      required
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="000000"
+                      className="w-full text-center font-mono text-base tracking-widest px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                    />
+                    <button
+                      type="submit"
+                      disabled={otpBusy}
+                      className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl cursor-pointer disabled:opacity-50"
+                    >
+                      {otpBusy ? 'Verifying...' : 'Verify OTP'}
+                    </button>
+                  </form>
+                )}
+
+                {otpStep === 'RESET' && (
+                  <form onSubmit={handleCompleteOtpReset} className="space-y-3">
+                    <p className="text-xs text-slate-500">Set your new personal password (minimum 8 characters):</p>
+                    <input
+                      type="password"
+                      minLength={8}
+                      required
+                      value={newResetPassword}
+                      onChange={(e) => setNewResetPassword(e.target.value)}
+                      placeholder="Enter new password"
+                      className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                    />
+                    <button
+                      type="submit"
+                      disabled={otpBusy}
+                      className="w-full py-2.5 bg-brand-navy hover:bg-slate-900 text-white text-xs font-bold rounded-xl cursor-pointer disabled:opacity-50"
+                    >
+                      {otpBusy ? 'Updating Password...' : 'Save New Password'}
+                    </button>
+                  </form>
+                )}
+
+                {otpStep === 'NO_EMAIL' && (
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => setRecoveryMode('HELPDESK')}
+                      className="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      Switch to Guardian / Admin Assisted Recovery
+                    </button>
+                  </div>
+                )}
+
+                {otpStep === 'DONE' && (
+                  <button
+                    type="button"
+                    onClick={() => setHelpModalOpen(false)}
+                    className="w-full py-2.5 bg-brand-navy text-white text-xs font-bold rounded-xl cursor-pointer"
+                  >
+                    Return to Sign In
+                  </button>
+                )}
+              </div>
+            ) : helpSuccess ? (
               <div className="space-y-4 py-2">
                 <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl space-y-2">
                   <div className="font-bold text-sm flex items-center space-x-1.5">

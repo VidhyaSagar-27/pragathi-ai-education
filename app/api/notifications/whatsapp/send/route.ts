@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import { sendAutomatedWhatsAppMessage } from '@/lib/notifications/whatsapp';
 import { noCacheHeaders } from '@/lib/db';
 
@@ -8,14 +8,8 @@ export const revalidate = 0;
 
 export async function POST(req: NextRequest) {
   try {
-    const session = getSessionFromRequest(req);
-    // Allow admin access or internal authorization
-    if (!session || session.role !== 'ADMIN') {
-      return NextResponse.json(
-        { error: 'Unauthorized. Admin credentials required to trigger automated WhatsApp messages.' },
-        { status: 403, headers: noCacheHeaders }
-      );
-    }
+    const auth = await requireAuth(req, ['ADMIN']);
+    if (!auth.ok) return auth.response;
 
     const body = await req.json();
     const { recipientMobile, message, templateName, mediaUrl } = body;

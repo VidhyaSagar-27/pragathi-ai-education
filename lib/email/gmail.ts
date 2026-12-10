@@ -6,6 +6,7 @@
 
 import { getDb, updateDb } from '@/lib/db';
 import { GmailConfig } from '@/lib/db/types';
+import { isOutboundMessagingDisabled, recordBlockedOutboundMessage } from '@/lib/security/stagingGuard';
 
 export const GMAIL_TARGET_ACCOUNT = 'hello.pragathiai@gmail.com';
 export const PRODUCTION_GOOGLE_REDIRECT_URI =
@@ -97,7 +98,7 @@ export async function getGoogleAuthUrl(origin?: string, stateToken?: string): Pr
     access_type: 'offline', // Required by Google to issue a refresh_token
     prompt: 'consent', // Forces consent screen to guarantee refresh_token is returned
     login_hint: GMAIL_TARGET_ACCOUNT, // Pre-selects official Pragathi AI Gmail
-    state: stateToken || 'pragathi_gmail_oauth_' + Date.now(),
+    state: stateToken || (() => { throw new Error('Signed OAuth stateToken is required'); })(),
   });
 
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
@@ -290,12 +291,28 @@ export async function sendGmailMessage({
   html,
   text,
 }: SendGmailOptions): Promise<SendGmailResult> {
+  const safeTo = to.replace(/[\r\n]/g, '').trim();
+  const safeSubject = subject.replace(/[\r\n]/g, ' ').trim();
+
+  if (isOutboundMessagingDisabled()) {
+    recordBlockedOutboundMessage({
+      channel: 'EMAIL',
+      recipient: safeTo,
+      subject: safeSubject,
+      body: (text || safeSubject).slice(0, 200),
+    });
+    return {
+      success: false,
+      error: 'Outbound email disabled in non-production/staging environment.',
+    };
+  }
+
   try {
     const creds = await getGoogleCredentials();
     const accessToken = await getValidAccessToken();
     const fromEmail = creds.senderEmail || GMAIL_TARGET_ACCOUNT;
 
-    const mimeString = buildMimeMessage({ to, from: fromEmail, subject, html, text });
+    const mimeString = buildMimeMessage({ to: safeTo, from: fromEmail, subject: safeSubject, html, text });
 
     // Base64URL encoding (RFC 4648 §5)
     const raw = Buffer.from(mimeString)

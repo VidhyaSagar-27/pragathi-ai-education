@@ -68,7 +68,7 @@ export default function AdminInstructorsPage() {
     setEditingId(null);
     setName('');
     setEmail('');
-    setPassword('Faculty2026!');
+    setPassword('');
     setPhone('');
     setDesignation('AI Curriculum Faculty');
     setDispatchWaOnCreate(true);
@@ -431,11 +431,12 @@ export default function AdminInstructorsPage() {
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Initial Password *</label>
                   <input
-                    type="text"
+                    type="password"
                     required
+                    minLength={8}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Faculty2026!"
+                    placeholder="Minimum 8 characters"
                     className="w-full text-sm px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono focus:bg-white focus:ring-2 focus:ring-teal-500"
                   />
                 </div>

@@ -570,7 +570,7 @@ function RegisterContent() {
               <form onSubmit={handleLookup} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Registered Mobile Number or Email Address
+                    Registration ID (e.g. REG-2026-0001) or Roll Number
                   </label>
                   <div className="relative">
                     <input
@@ -578,7 +578,7 @@ function RegisterContent() {
                       required
                       value={lookupQuery}
                       onChange={(e) => setLookupQuery(e.target.value)}
-                      placeholder="e.g. 9876543210 or your email"
+                      placeholder="e.g. REG-2026-0001 or PRG001"
                       className="w-full text-sm pl-4 pr-32 py-3 bg-slate-50 border border-slate-300 rounded-xl font-mono focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-teal-500"
                     />
                     <button
@@ -600,338 +600,55 @@ function RegisterContent() {
                   <div className="space-y-1">
                     <p className="font-bold">Record Not Found</p>
                     <p className="text-rose-700 leading-relaxed">{lookupError}</p>
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('register')}
-                        className="text-xs font-bold text-teal-700 underline hover:text-teal-900 cursor-pointer"
-                      >
-                        Click here to submit an enrollment registration
-                      </button>
-                    </div>
                   </div>
                 </div>
               )}
 
-              {/* Result State Rendering with Multi-Child Family Support */}
-              {(() => {
-                const currentStudent =
-                  (lookupResult?.familyStudents && lookupResult.familyStudents[selectedChildIndex]) ||
-                  lookupResult?.student;
-                const currentStatus = currentStudent?.status || lookupResult?.status;
+              {lookupResult && !lookupResult.found && (
+                <div className="p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl text-xs sm:text-sm">
+                  {lookupResult.message}
+                </div>
+              )}
 
-                return (
-                  <>
-                    {/* Family Multi-Child Selector */}
-                    {lookupResult?.familyStudents && lookupResult.familyStudents.length > 1 && (
-                      <div className="bg-slate-100/90 p-3.5 rounded-2xl border border-slate-200 space-y-2 animate-in fade-in">
-                        <div className="flex items-center justify-between px-1">
-                          <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                            Family Portal: {lookupResult.familyStudents.length} Children Registered
-                          </span>
-                          <span className="text-[10px] bg-teal-100 text-teal-800 font-bold px-2.5 py-0.5 rounded-full">
-                            Linked Family Account
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          {lookupResult.familyStudents.map((child: any, idx: number) => {
-                            const isSelected = selectedChildIndex === idx;
-                            return (
-                              <button
-                                key={child.id || idx}
-                                type="button"
-                                onClick={() => setSelectedChildIndex(idx)}
-                                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-2 cursor-pointer shadow-xs ${
-                                  isSelected
-                                    ? 'bg-teal-700 text-white ring-2 ring-teal-500'
-                                    : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200'
-                                }`}
-                              >
-                                <span>{child.name}</span>
-                                <span className="text-[10px] opacity-80">(Grade {child.classGrade})</span>
-                                <span
-                                  className={`text-[9px] font-black uppercase px-1.5 py-0.2 rounded-full ${
-                                    child.status === 'APPROVED'
-                                      ? isSelected
-                                        ? 'bg-white text-emerald-800'
-                                        : 'bg-emerald-100 text-emerald-800'
-                                      : isSelected
-                                      ? 'bg-white text-amber-800'
-                                      : 'bg-amber-100 text-amber-800'
-                                  }`}
-                                >
-                                  {child.status}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
+              {lookupResult?.found && lookupResult?.application && (
+                <div className="bg-white border-2 border-teal-200 rounded-3xl p-6 sm:p-7 space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div>
+                      <span className="text-[11px] font-extrabold uppercase px-2.5 py-0.5 bg-teal-100 text-teal-900 rounded-full tracking-wider">
+                        Status: {lookupResult.application.status}
+                      </span>
+                      <h2 className="text-lg font-bold text-slate-900 mt-1.5">
+                        Applicant: {lookupResult.application.applicantLabel} (Grade {lookupResult.application.classGrade})
+                      </h2>
+                      <p className="text-xs text-slate-500 font-mono mt-0.5">
+                        Reference ID: {lookupResult.application.id}
+                      </p>
+                    </div>
+                  </div>
 
-                    {/* Result State 1: APPROVED (Displays Credentials with Copy & Login button) */}
-                    {lookupResult && currentStatus === 'APPROVED' && (
-                      <div className="bg-emerald-50/60 border-2 border-emerald-400 rounded-3xl p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95">
-                        <div className="flex items-center justify-between border-b border-emerald-200 pb-4">
-                          <div className="flex items-center space-x-3">
-                            <div className="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center font-bold">
-                              <CheckCircle2 className="w-7 h-7" />
-                            </div>
-                            <div>
-                              <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 bg-emerald-200 text-emerald-900 rounded-full tracking-wider">
-                                Application Approved
-                              </span>
-                              <h2 className="text-xl font-black text-slate-900 mt-1">
-                                {currentStudent?.name}
-                              </h2>
-                              <p className="text-xs text-slate-600">
-                                {currentStudent?.schoolName} • Grade {currentStudent?.classGrade}
-                                {currentStudent?.section ? ` • Sec ${currentStudent?.section}` : ''}
-                              </p>
-                              {currentStudent?.studentId && (
-                                <div className="mt-1">
-                                  <span className="text-[11px] font-black font-mono px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-950 border border-emerald-300">
-                                    Student ID: {currentStudent.studentId}
-                                  </span>
-                                </div>
-                              )}
-
-                              {/* Live Attendance & Fee Badges */}
-                              <div className="flex flex-wrap items-center gap-2 mt-2">
-                                {currentStudent?.attendanceRate !== null && currentStudent?.attendanceRate !== undefined ? (
-                                  <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-900 border border-teal-300">
-                                    Attendance: {currentStudent.attendanceRate}% ({currentStudent.totalClasses} classes)
-                                  </span>
-                                ) : (
-                                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                                    Attendance: New Batch
-                                  </span>
-                                )}
-
-                                {currentStudent?.feeStatus && (
-                                  <span className={`text-[11px] font-black px-2.5 py-0.5 rounded-full ${
-                                    currentStudent.feeStatus === 'PAID'
-                                      ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                                      : 'bg-amber-100 text-amber-900 border border-amber-300'
-                                  }`}>
-                                    Fee: {currentStudent.feeStatus} {currentStudent.amountPending > 0 ? `(Pending: ₹${currentStudent.amountPending})` : ''}
-                                  </span>
-                                )}
-
-                                <a
-                                  href={`https://wa.me/919618611522?text=${encodeURIComponent(
-                                    `Hello Pragathi AI Team, I am checking the status of my ward ${currentStudent?.name} (Roll: ${currentStudent?.rollNumber || currentStudent?.studentId}).`
-                                  )}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition inline-flex items-center space-x-1"
-                                >
-                                  <MessageSquare className="w-3 h-3" />
-                                  <span>WhatsApp Support</span>
-                                </a>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Credentials Box */}
-                        <div className="bg-white rounded-2xl p-5 border border-emerald-300 shadow-sm space-y-4">
-                          <p className="text-xs font-bold text-emerald-900 uppercase tracking-wider flex items-center space-x-1.5">
-                            <Key className="w-4 h-4 text-emerald-600" />
-                            <span>Official Login Credentials</span>
-                          </p>
-
-                          {/* Email / ID */}
-                          <div>
-                            <span className="block text-[11px] font-bold text-slate-500 mb-1">
-                              Login Email / Student ID
-                            </span>
-                            <div className="flex items-center space-x-2">
-                              <input
-                                type="text"
-                                readOnly
-                                value={currentStudent?.loginEmail || ''}
-                                className="flex-grow font-mono text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 select-all"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => handleCopy(currentStudent?.loginEmail || '', 'email')}
-                                className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer shrink-0"
-                                title="Copy Email"
-                              >
-                                {copiedEmail ? (
-                                  <>
-                                    <Check className="w-4 h-4 text-emerald-600" />
-                                    <span className="text-emerald-700">Copied</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="w-4 h-4" />
-                                    <span>Copy</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Password */}
-                          <div>
-                            <span className="block text-[11px] font-bold text-slate-500 mb-1">
-                              Password
-                            </span>
-                            <div className="flex items-center space-x-2">
-                              <div className="relative flex-grow">
-                                <input
-                                  type={showPassword ? 'text' : 'password'}
-                                  readOnly
-                                  value={currentStudent?.temporaryPassword || 'Pragathi2026!'}
-                                  className="w-full font-mono text-sm pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 select-all"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => setShowPassword(!showPassword)}
-                                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                                  title={showPassword ? 'Hide password' : 'Show password'}
-                                >
-                                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                                </button>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleCopy(currentStudent?.temporaryPassword || 'Pragathi2026!', 'password')
-                                }
-                                className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer shrink-0"
-                                title="Copy Password"
-                              >
-                                {copiedPassword ? (
-                                  <>
-                                    <Check className="w-4 h-4 text-emerald-600" />
-                                    <span className="text-emerald-700">Copied</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="w-4 h-4" />
-                                    <span>Copy</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                            <p className="text-[11px] text-slate-400 mt-1">
-                              Please save this password securely. You can change it at any time in your student profile settings.
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Notification Alert Info */}
-                        <div className="p-3.5 bg-emerald-100/70 border border-emerald-300 rounded-2xl text-xs text-emerald-900 flex items-start space-x-2">
-                          <MessageSquare className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                          <div>
-                            <p className="font-bold">Notification Dispatched</p>
-                            <p className="text-emerald-800 mt-0.5 leading-relaxed">
-                              Credentials have been dispatched to student WhatsApp & SMS on{' '}
-                              <strong>+91 {currentStudent?.mobileNumber}</strong>.
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Action Buttons */}
-                        <div className="pt-2 flex flex-col sm:flex-row gap-3">
-                          <button
-                            type="button"
-                            onClick={handleInstantAccess}
-                            disabled={autoLoggingIn}
-                            className="flex-1 py-3.5 px-6 bg-gradient-to-r from-emerald-600 via-teal-700 to-brand-navy hover:from-emerald-700 hover:to-slate-900 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-md flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
-                          >
-                            <Sparkles className="w-4 h-4 text-emerald-300" />
-                            <span>{autoLoggingIn ? 'Entering Student Portal...' : `Launch Portal as ${currentStudent?.name}`}</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </button>
-
-                          <Link
-                            href={`/login?email=${encodeURIComponent(currentStudent?.loginEmail || '')}&role=STUDENT`}
-                            className="px-5 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm transition flex items-center justify-center space-x-1.5"
-                          >
-                            <span>Standard Portal Login</span>
-                          </Link>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Result State 2: PENDING (Application under review) */}
-                    {lookupResult && currentStatus === 'PENDING' && (
-                      <div className="bg-amber-50/70 border-2 border-amber-300 rounded-3xl p-6 sm:p-7 space-y-4 animate-in fade-in">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-12 h-12 bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center font-bold">
-                            <Clock className="w-7 h-7" />
-                          </div>
-                          <div>
-                            <span className="text-[11px] font-black uppercase px-2.5 py-0.5 bg-amber-200 text-amber-900 rounded-full tracking-wider">
-                              Under Administrative Review
-                            </span>
-                            <h2 className="text-lg font-bold text-slate-900 mt-1">
-                              {currentStudent?.name}
-                            </h2>
-                            <p className="text-xs text-slate-600">
-                              {currentStudent?.schoolName} • Grade {currentStudent?.classGrade}
-                              {currentStudent?.section ? ` • Sec ${currentStudent?.section}` : ''}
-                            </p>
-                            {currentStudent?.registrationId && (
-                              <div className="mt-1">
-                                <span className="text-[11px] font-black font-mono px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 border border-amber-300">
-                                  Registration ID: {currentStudent.registrationId}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <p className="text-xs sm:text-sm text-amber-950 leading-relaxed bg-white p-4 rounded-2xl border border-amber-200">
-                          {lookupResult.message ||
-                            'Your registration application is currently under review by PRAGATHI AI administrators. Once accepted, your login credentials will be displayed here immediately and sent via WhatsApp/SMS.'}
-                        </p>
-
-                        <div className="text-xs text-slate-500">
-                          Submitted on: {new Date(currentStudent?.createdAt).toLocaleString()}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Result State 3: REJECTED */}
-                    {lookupResult && currentStatus === 'REJECTED' && (
-                      <div className="bg-rose-50/70 border-2 border-rose-300 rounded-3xl p-6 sm:p-7 space-y-4 animate-in fade-in">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-12 h-12 bg-rose-100 text-rose-800 rounded-2xl flex items-center justify-center font-bold">
-                            <AlertCircle className="w-7 h-7" />
-                          </div>
-                          <div>
-                            <span className="text-[11px] font-black uppercase px-2.5 py-0.5 bg-rose-200 text-rose-900 rounded-full tracking-wider">
-                              Application Not Approved
-                            </span>
-                            <h2 className="text-lg font-bold text-slate-900 mt-1">
-                              {currentStudent?.name}
-                            </h2>
-                          </div>
-                        </div>
-
-                        <p className="text-xs sm:text-sm text-rose-950 leading-relaxed bg-white p-4 rounded-2xl border border-rose-200">
-                          {currentStudent?.notes ||
-                            lookupResult.notes ||
-                            'Your registration could not be approved at this time. Please contact school administration or submit a new registration.'}
-                        </p>
-
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('register')}
-                          className="px-5 py-2.5 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-bold transition"
-                        >
-                          Submit New Application
-                        </button>
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
+                  {lookupResult.application.accountActivated ? (
+                    <div className="space-y-3">
+                      <p className="text-xs sm:text-sm text-slate-700">
+                        Your application has been approved and your student portal account is active.
+                        {lookupResult.application.rollNumberHint ? ` Assigned Roll Number hint: ${lookupResult.application.rollNumberHint}.` : ''}
+                      </p>
+                      <Link
+                        href="/login?role=STUDENT"
+                        className="inline-flex items-center space-x-2 px-5 py-3 bg-brand-navy hover:bg-slate-900 text-white rounded-xl text-xs sm:text-sm font-bold transition"
+                      >
+                        <span>Go to Student Sign In</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  ) : (
+                    <p className="text-xs sm:text-sm text-slate-600">
+                      {lookupResult.application.status === 'PENDING'
+                        ? 'Your registration is currently under administrative review. Please check back later or wait for confirmation.'
+                        : 'Please contact admissions on +91 9618611522 or submit a new enrollment application.'}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Quick instructions / Help */}
               <div className="pt-2 border-t border-slate-100 text-center">

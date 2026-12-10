@@ -1,16 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { getSessionFromRequest } from '@/lib/auth/session';
-import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
+import { requireAuth } from '@/lib/auth/session';
+import { getDb, updateDb, noCacheHeaders, recordSecurityAuditLog } from '@/lib/db';
 import { AdminHelpRequest } from '@/lib/db/types';
 import { triggerAutomationEvent } from '@/lib/automation/engine';
 import { normalizePhone, normalizeEmail } from '@/lib/family/normalization';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { verifySameOriginRequest } from '@/lib/security/csrf';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 // POST: Student / Instructor / Applicant submits a credential or help request
 export async function POST(req: NextRequest) {
+  if (!verifySameOriginRequest(req)) {
+    return NextResponse.json({ error: 'Cross-site request rejected.' }, { status: 403 });
+  }
+  const limit = checkRateLimit(`support:ip:${getClientIp(req)}`, {
+    maxAttempts: 10,
+    windowMs: 15 * 60 * 1000,
+    lockDurationMs: 15 * 60 * 1000,
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Retry in ${limit.retryAfterSeconds}s.` },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+    );
+  }
   try {
     const body = await req.json();
     const {
@@ -83,10 +100,8 @@ export async function POST(req: NextRequest) {
 
 // GET: Admin views all help & credential requests
 export async function GET(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN'], { skipCsrf: true });
+  if (!auth.ok) return auth.response;
 
   const db = await getDb();
   const requests = db.helpRequests || [];
@@ -102,10 +117,9 @@ export async function GET(req: NextRequest) {
 
 // PATCH: Admin resolves request (1-click credential dispatch / password reset / reply)
 export async function PATCH(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   try {
     const body = await req.json();
@@ -143,10 +157,9 @@ export async function PATCH(req: NextRequest) {
       return (cleanPhone && rPhone === cleanPhone) || (cleanEmail && rEmail === cleanEmail);
     });
 
-    // 1. ACTION: RESOLVE_WITH_CREDENTIALS
+    // 1. ACTION: RESOLVE_WITH_CREDENTIALS (never send hardcoded fallback password; issue reset if user needs password)
     if (action === 'RESOLVE_WITH_CREDENTIALS') {
-      const loginEmail = targetUser?.email || targetReg?.assignedEmail || helpReq.requesterEmail;
-      const rawPassword = targetReg?.temporaryPassword || 'Pragathi2026!';
+      const loginEmail = targetUser?.rollNumber || targetUser?.email || targetReg?.assignedEmail || helpReq.requesterEmail;
       const studentId = targetUser?.studentDetails?.studentId || targetReg?.studentId;
 
       await triggerAutomationEvent({
@@ -154,14 +167,14 @@ export async function PATCH(req: NextRequest) {
         studentId,
         studentName: helpReq.requesterName,
         recipientMobile: helpReq.requesterPhone,
-        recipientEmail: helpReq.requesterEmail || loginEmail,
+        recipientEmail: helpReq.requesterEmail || targetUser?.email,
         performedBy: session.name || session.email || 'Admin',
         metadata: {
           classGrade: targetUser?.studentDetails?.classGrade || targetReg?.classGrade || '10',
           section: targetUser?.studentDetails?.section || targetReg?.section || 'A',
           parentName: targetUser?.studentDetails?.parentName || targetReg?.parentName || 'Parent',
           loginEmail,
-          temporaryPassword: rawPassword,
+          temporaryPassword: '',
           origin,
         },
       });
@@ -183,7 +196,7 @@ export async function PATCH(req: NextRequest) {
 
     // 2. ACTION: RESOLVE_WITH_RESET
     if (action === 'RESOLVE_WITH_RESET') {
-      const rawPw = `Pragathi${Math.floor(1000 + Math.random() * 9000)}!`;
+      const rawPw = `Pragathi-${crypto.randomBytes(4).toString('hex')}!`;
       const salt = bcrypt.genSaltSync(10);
       const passwordHash = bcrypt.hashSync(rawPw, salt);
 
@@ -192,19 +205,21 @@ export async function PATCH(req: NextRequest) {
           const u = dbState.users.find((user) => user.id === targetUser.id);
           if (u) {
             u.passwordHash = passwordHash;
+            u.sessionVersion = (u.sessionVersion ?? 1) + 1;
+            u.lastPasswordChangedAt = new Date().toISOString();
             u.updatedAt = new Date().toISOString();
           }
         });
       }
 
-      const loginEmail = targetUser?.email || targetReg?.assignedEmail || helpReq.requesterEmail;
+      const loginEmail = targetUser?.rollNumber || targetUser?.email || targetReg?.assignedEmail || helpReq.requesterEmail;
 
       await triggerAutomationEvent({
         event: 'PASSWORD_RESET',
         studentId: targetUser?.studentDetails?.studentId,
         studentName: helpReq.requesterName,
         recipientMobile: helpReq.requesterPhone,
-        recipientEmail: helpReq.requesterEmail || loginEmail,
+        recipientEmail: helpReq.requesterEmail || targetUser?.email,
         performedBy: session.name || session.email || 'Admin',
         metadata: {
           loginEmail,
@@ -217,14 +232,21 @@ export async function PATCH(req: NextRequest) {
         const item = (dbState.helpRequests || []).find((r) => r.id === requestId);
         if (item) {
           item.status = 'RESOLVED';
-          item.adminNotes = adminNotes || `Password reset to ${rawPw} and dispatched.`;
+          item.adminNotes = adminNotes || 'Temporary password generated and dispatched securely.';
           item.resolvedAt = new Date().toISOString();
         }
       });
 
+      await recordSecurityAuditLog({
+        action: 'HELPDESK_PASSWORD_RESET',
+        performedBy: session.name || session.email || 'Admin',
+        targetId: targetUser?.id || requestId,
+        targetType: 'AUTH',
+      });
+
       return NextResponse.json({
         success: true,
-        message: `Password reset to ${rawPw} and dispatched to ${helpReq.requesterName}.`,
+        message: `A secure temporary password reset has been dispatched to ${helpReq.requesterName}.`,
       });
     }
 

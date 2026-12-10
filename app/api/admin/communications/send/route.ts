@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { getSessionFromRequest } from '@/lib/auth/session';
-import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
+import { requireAuth } from '@/lib/auth/session';
+import { getDb, updateDb, noCacheHeaders, recordSecurityAuditLog } from '@/lib/db';
 import { triggerAutomationEvent } from '@/lib/automation/engine';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function POST(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || (session.role !== 'ADMIN' && session.role !== 'INSTRUCTOR')) {
-    return NextResponse.json({ error: 'Unauthorized. Requires Admin or Instructor session.' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN', 'INSTRUCTOR']);
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   try {
     const body = await req.json();
@@ -42,9 +42,16 @@ export async function POST(req: NextRequest) {
     const db = await getDb();
     const origin = req.nextUrl?.origin || 'https://pragathi-learnspaces.vercel.app';
 
-    // Instructors can only broadcast to students; only admins can broadcast to faculty
+    // Instructors can only send custom messages to students; credential dispatches and password resets require ADMIN
     const effectiveBroadcastRole =
       session.role === 'ADMIN' && targetRole === 'INSTRUCTOR' ? 'INSTRUCTOR' : 'STUDENT';
+
+    if (session.role !== 'ADMIN' && (actionType === 'RESET_PASSWORD' || actionType === 'SEND_CREDENTIALS')) {
+      return NextResponse.json(
+        { error: 'Forbidden: Only administrators can dispatch credentials or reset user passwords.' },
+        { status: 403 }
+      );
+    }
 
     // =========================================================================
     // 1. BROADCAST / SELECTED BATCH DISPATCH
@@ -102,7 +109,7 @@ export async function POST(req: NextRequest) {
             section: u.studentDetails?.section || 'A',
             parentName: u.studentDetails?.parentName || 'Parent',
             loginEmail: u.email,
-            temporaryPassword: effectiveBroadcastRole === 'INSTRUCTOR' ? 'Faculty2026!' : 'Pragathi2026!',
+            temporaryPassword: '',
             origin,
           },
         });
@@ -185,12 +192,7 @@ export async function POST(req: NextRequest) {
     // -------------------------------------------------------------------------
     if (actionType === 'SEND_CREDENTIALS') {
       const loginEmail = userRecord?.email || registration?.assignedEmail || targetEmail;
-      const rawPassword =
-        effectiveRole === 'INSTRUCTOR'
-          ? newPassword || 'Faculty2026!'
-          : userRecord
-          ? 'Pragathi2026!'
-          : registration?.temporaryPassword || 'Pragathi2026!';
+      const rawPassword = '';
 
       const automationResult = await triggerAutomationEvent({
         event: 'CREDENTIALS_DISPATCH',
@@ -264,8 +266,8 @@ export async function POST(req: NextRequest) {
     // 2B. ACTION: RESET_PASSWORD
     // -------------------------------------------------------------------------
     if (actionType === 'RESET_PASSWORD') {
-      const defaultPw = effectiveRole === 'INSTRUCTOR' ? 'Faculty2026!' : `Pragathi${Math.floor(1000 + Math.random() * 9000)}!`;
-      const rawPw = newPassword || defaultPw;
+      const generatedPw = `Pragathi-${crypto.randomBytes(4).toString('hex')}!`;
+      const rawPw = newPassword && String(newPassword).trim().length >= 8 ? String(newPassword).trim() : generatedPw;
       const salt = bcrypt.genSaltSync(10);
       const passwordHash = bcrypt.hashSync(rawPw, salt);
 
@@ -274,17 +276,20 @@ export async function POST(req: NextRequest) {
           const u = dbState.users.find((user) => user.id === userRecord.id);
           if (u) {
             u.passwordHash = passwordHash;
+            u.sessionVersion = (u.sessionVersion ?? 1) + 1;
+            u.lastPasswordChangedAt = new Date().toISOString();
             u.updatedAt = new Date().toISOString();
           }
         });
-      } else if (registration) {
-        await updateDb((dbState) => {
-          const r = dbState.registrations.find((reg) => reg.id === registration.id);
-          if (r) {
-            r.temporaryPassword = rawPw;
-          }
-        });
       }
+
+      await recordSecurityAuditLog({
+        action: 'ADMIN_PASSWORD_RESET_DISPATCHED',
+        performedBy: session.name || session.email || 'Admin',
+        targetId: userRecord?.id || targetId || 'UNKNOWN',
+        targetType: 'AUTH',
+        details: { role: effectiveRole },
+      });
 
       const automationResult = await triggerAutomationEvent({
         event: 'PASSWORD_RESET',

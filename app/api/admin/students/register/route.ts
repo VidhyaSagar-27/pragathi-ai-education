@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import {
   getDb,
   updateDb,
@@ -19,10 +19,8 @@ export const revalidate = 0;
 
 // GET: Return comprehensive roll number status (recommended, next sequential, vacant numbers)
 export async function GET(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || (session.role !== 'ADMIN' && session.role !== 'INSTRUCTOR')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN', 'INSTRUCTOR'], { skipCsrf: true });
+  if (!auth.ok) return auth.response;
 
   try {
     const status = await getRollNumberStatus();
@@ -37,10 +35,9 @@ export async function GET(req: NextRequest) {
 
 // POST: Register a new student with auto-incrementing or admin-chosen roll number
 export async function POST(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || (session.role !== 'ADMIN' && session.role !== 'INSTRUCTOR')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN', 'INSTRUCTOR']);
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   try {
     const body = await req.json();

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
 import { FeePaymentStatus, StudentFeeRecord, User } from '@/lib/db/types';
 
@@ -9,10 +9,8 @@ export const revalidate = 0;
 const DEFAULT_PROGRAM_FEE = 1350;
 
 export async function GET(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || (session.role !== 'ADMIN' && session.role !== 'INSTRUCTOR')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN'], { skipCsrf: true });
+  if (!auth.ok) return auth.response;
 
   const db = await getDb();
   const students = (db.users || []).filter((u: User) => u.role === 'STUDENT' && u.status === 'ACTIVE');
@@ -95,10 +93,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized: Admin role required' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
 
   try {
     const body = await req.json();

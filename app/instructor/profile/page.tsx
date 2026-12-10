@@ -7,6 +7,7 @@ export default function InstructorProfilePage() {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pwStatus, setPwStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -24,8 +25,13 @@ export default function InstructorProfilePage() {
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 6) {
-      setPwError('Password must be at least 6 characters');
+    if (!currentPassword) {
+      setPwError('Please enter your current password');
+      setPwStatus('error');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPwError('New password must be at least 8 characters');
       setPwStatus('error');
       return;
     }
@@ -39,15 +45,17 @@ export default function InstructorProfilePage() {
     setPwError('');
 
     try {
-      const res = await fetch('/api/admin/users', {
+      const res = await fetch('/api/auth/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: profile.id, password: newPassword }),
+        body: JSON.stringify({ currentPassword, newPassword }),
       });
 
-      if (!res.ok) throw new Error('Failed to update password');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to update password');
 
       setPwStatus('success');
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: any) {
@@ -131,12 +139,24 @@ export default function InstructorProfilePage() {
 
             <form onSubmit={handleUpdatePassword} className="space-y-3">
               <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Current Password</label>
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full text-sm px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white"
+                />
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
                 <input
                   type="password"
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Minimum 8 characters"
                   className="w-full text-sm px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white"
                 />
               </div>

@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import { getDb, noCacheHeaders } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || (session.role !== 'ADMIN' && session.role !== 'INSTRUCTOR')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN', 'INSTRUCTOR'], { skipCsrf: true });
+  if (!auth.ok) return auth.response;
 
   const db = await getDb();
   const students = (db.users || []).filter((u) => u.role === 'STUDENT');

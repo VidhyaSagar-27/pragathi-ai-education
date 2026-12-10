@@ -130,12 +130,6 @@ export default function AdminAutomationPage() {
         channels,
         customSubject: dispatchSubject,
         customMessage: dispatchMessage,
-        newPassword:
-          dispatchAction === 'SEND_CREDENTIALS'
-            ? dispatchTargetRole === 'INSTRUCTOR'
-              ? 'Faculty2026!'
-              : 'Pragathi2026!'
-            : undefined,
       };
 
       if (dispatchScope === 'INDIVIDUAL') {

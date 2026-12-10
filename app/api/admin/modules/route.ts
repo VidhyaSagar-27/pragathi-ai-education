@@ -1,5 +1,5 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireAuth } from '@/lib/auth/session';
 import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
 import { ModuleItem } from '@/lib/db/types';
 
@@ -7,20 +7,16 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || (session.role !== 'ADMIN' && session.role !== 'INSTRUCTOR')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN', 'INSTRUCTOR'], { skipCsrf: true });
+  if (!auth.ok) return auth.response;
 
   const db = await getDb();
   return NextResponse.json({ modules: db.modules || [] }, { headers: noCacheHeaders });
 }
 
 export async function POST(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Only admins can add or modify the curriculum syllabus' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
 
   try {
     const body = await req.json();
@@ -55,10 +51,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Only admins can modify the curriculum syllabus' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
 
   try {
     const body = await req.json();
@@ -101,10 +95,8 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Only admins can delete syllabus modules' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
 
   try {
     const { searchParams } = new URL(req.url);

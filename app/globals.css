@@ -6,10 +6,12 @@
   html {
     scroll-behavior: smooth;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: clip;
   }
 
   body {
     @apply bg-slate-50 text-slate-900 antialiased selection:bg-teal-100 selection:text-teal-900;
+    overflow-x: clip;
   }
 
   /* Suppress accidental text-editor blinking carets when clicking static text */

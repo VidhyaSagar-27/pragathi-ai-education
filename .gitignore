@@ -6,3 +6,6 @@ node_modules/
 data/db.json
 *.tsbuildinfo
 scratch/
+
+playwright-report/
+test-results/

@@ -1,15 +1,14 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireAuth } from '@/lib/auth/session';
 import { getDb, updateDb } from '@/lib/db';
 import { QuizSubmission, QuestionResultDetail } from '@/lib/db/types';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'STUDENT') {
-    return NextResponse.json({ error: 'Only authenticated students can submit quizzes' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['STUDENT']);
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   try {
     const body = await req.json();

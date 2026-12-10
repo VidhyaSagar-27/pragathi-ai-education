@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import { getDb, noCacheHeaders } from '@/lib/db';
 import { User } from '@/lib/db/types';
 
@@ -7,17 +7,29 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN', 'INSTRUCTOR', 'STUDENT'], { skipCsrf: true });
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   const { searchParams } = new URL(req.url);
-  // Allow admins to view any student, but students can ONLY view their own records
+  const requestedId = searchParams.get('studentId');
+  // Allow admins/instructors to view any student; students can ONLY view their own records
   let studentId = session.userId;
+  if (session.role === 'STUDENT' && requestedId) {
+    const allowedSelf = [
+      auth.user.id,
+      auth.user.studentDetails?.studentId,
+      auth.user.rollNumber,
+    ].filter(Boolean);
+    if (!allowedSelf.includes(requestedId)) {
+      return NextResponse.json(
+        { error: 'Forbidden: students cannot access another student’s academic or fee records.' },
+        { status: 403, headers: noCacheHeaders }
+      );
+    }
+  }
   if (session.role === 'ADMIN' || session.role === 'INSTRUCTOR') {
-    const targetStudentId = searchParams.get('studentId');
-    if (targetStudentId) studentId = targetStudentId;
+    if (requestedId) studentId = requestedId;
   }
 
   const db = await getDb();

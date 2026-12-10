@@ -9,6 +9,7 @@
 
 import { getDb, saveDb } from '@/lib/db';
 import { NotificationLog } from '@/lib/db/types';
+import { isOutboundMessagingDisabled, recordBlockedOutboundMessage } from '@/lib/security/stagingGuard';
 
 export interface AutomatedWhatsAppOptions {
   recipientMobile: string;
@@ -58,6 +59,35 @@ export async function sendAutomatedWhatsAppMessage({
   let errorMsg: string | undefined;
 
   try {
+    if (isOutboundMessagingDisabled()) {
+      recordBlockedOutboundMessage({
+        channel: 'WHATSAPP',
+        recipient: normalizedPhone,
+        subject: templateName,
+        body: '[Suppressed by WHATSAPP_STAGING_GUARD]',
+      });
+      const db = await getDb();
+      if (!db.notifications) db.notifications = [];
+      db.notifications.unshift({
+        id: messageId,
+        type: 'WHATSAPP',
+        recipient: normalizedPhone,
+        subject: templateName || 'PRAGATHI LEARNSPACES WhatsApp (Staging Blocked)',
+        message: '[Suppressed by non-production outbound messaging guard]',
+        status: 'SIMULATED',
+        timestamp: new Date().toISOString(),
+      });
+      if (db.notifications.length > 500) db.notifications = db.notifications.slice(0, 500);
+      await saveDb(db);
+      return {
+        success: true,
+        messageId,
+        provider: 'SIMULATED_ENGINE',
+        status: 'SIMULATED',
+        error: 'Blocked by outbound messaging staging guard.',
+      };
+    }
+
     const db = await getDb();
     const waConfig = db?.settings?.whatsappConfig;
     const waProvider = waConfig?.provider || 'META';

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import {
   getDb,
   updateDb,
@@ -18,13 +18,11 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN'], { skipCsrf: true });
+  if (!auth.ok) return auth.response;
 
   const db = await getDb();
-  const registrations = (db.registrations || []).map((reg) => {
+  const registrations = (db.registrations || []).map(({ temporaryPassword: _tp, faceDescriptor: _fd, ...reg }: any) => {
     // Dynamically calculate or enrich duplicateMatches if not present
     let duplicates = reg.duplicateMatches || [];
     if (duplicates.length === 0) {
@@ -87,10 +85,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   try {
     const body = await req.json();
@@ -191,14 +188,14 @@ export async function PATCH(req: NextRequest) {
         updatedAt: new Date().toISOString(),
       };
 
-      // 5. Update Registration Record
+      // 5. Update Registration Record (do not persist plaintext temporaryPassword)
       await updateDb((dbState) => {
         const item = dbState.registrations.find((r) => r.id === id);
         if (item) {
           item.status = 'ACCEPTED';
           item.studentId = studentId;
           item.assignedEmail = studentEmail;
-          item.temporaryPassword = rawPassword;
+          delete (item as any).temporaryPassword;
           item.approvedAt = new Date().toISOString();
           if (notes) item.notes = notes;
         }
@@ -262,7 +259,6 @@ export async function PATCH(req: NextRequest) {
         studentId,
         createdStudent: {
           email: studentEmail,
-          temporaryPassword: rawPassword,
           studentId,
           name: reg.studentName,
           phone: reg.mobileNumber,
@@ -363,10 +359,9 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403, headers: noCacheHeaders });
-  }
+  const auth = await requireAuth(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
+  const session = auth.session;
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');

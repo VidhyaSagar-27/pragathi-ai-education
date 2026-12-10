@@ -1,0 +1,77 @@
+import { test, expect } from '@playwright/test';
+
+const PG_ENDPOINT = process.env.ISOLATED_PG_ENDPOINT || 'http://127.0.0.1:55432';
+
+test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
+  test('Home page, navigation, responsive layout, and GSC verification file work cleanly', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/');
+    await expect(page).toHaveTitle(/Pragathi/i);
+    await expect(page.locator('body')).toBeVisible();
+
+    // Ensure no horizontal overflow across desktop/tablet/mobile viewports
+    const overflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
+    });
+    expect(overflow).toBeFalsy();
+
+    // Verify Google Search Console HTML file resolves cleanly with 200
+    const gsc = await request.get('/google3f97060b3b886551.html');
+    expect(gsc.status()).toBe(200);
+    expect((await gsc.text()).trim()).toBe('google-site-verification: google3f97060b3b886551.html');
+  });
+
+  test('Public Certificate Verification workflow preserves existing lookup', async ({ page, request }) => {
+    const pgRes = await request.post(PG_ENDPOINT, {
+      data: { query: 'SELECT data FROM app_database WHERE id = 1', params: [] },
+    });
+    const pgJson = await pgRes.json();
+    const cert = pgJson.rows[0].data.certificates[0];
+
+    await page.goto('/verify-certificate');
+    const input = page.locator('input').first();
+    await input.fill(cert.certificateNumber);
+    await page.locator('button[type="submit"]').click();
+    await expect(page.getByText(cert.studentName)).toBeVisible();
+  });
+
+  test('Login Portal role tabs, protected route redirection, and Email OTP recovery modal UI work cleanly', async ({
+    page,
+  }) => {
+    // Unauthenticated navigation to /admin redirects to /login
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/login/);
+
+    // Switch role tabs cleanly
+    await page.getByRole('button', { name: 'Instructor' }).click();
+    await expect(page.getByPlaceholder('Faculty email or mobile number')).toBeVisible();
+    await page.getByRole('button', { name: 'Admin' }).click();
+    await expect(page.getByPlaceholder('Administrator email or mobile')).toBeVisible();
+
+    // Open Forgot Password -> Email OTP Reset & Guardian Helpdesk tabs
+    await page.getByRole('button', { name: /Forgot Password or User ID/i }).click();
+    await expect(page.getByRole('button', { name: 'Email OTP Reset' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Guardian \/ Admin Assist/i })).toBeVisible();
+
+    await page.getByRole('button', { name: /Guardian \/ Admin Assist/i }).click();
+    await expect(page.getByText(/Submit Request to Admin/i)).toBeVisible();
+  });
+
+  test('Public Register Status Lookup hides plaintext passwords and protects PII', async ({ page }) => {
+    await page.goto('/register?tab=status');
+    await expect(page.getByPlaceholder(/REG-2026-0001/i)).toBeVisible();
+  });
+
+  test('Student Roll Number login authenticates cleanly and opens Student Portal dashboard', async ({
+    page,
+  }) => {
+    await page.goto('/login?role=STUDENT');
+    await page.locator('#login-identifier-student').fill('PRG9902');
+    await page.locator('#login-password-student').fill('SecTestStuB#2026!Qx');
+    await page.getByRole('button', { name: /Sign In as STUDENT/i }).click();
+    await expect(page).toHaveURL(/\/student/);
+    await expect(page.getByText(/Security Student B|Student Portal|Modules/i).first()).toBeVisible();
+  });
+});

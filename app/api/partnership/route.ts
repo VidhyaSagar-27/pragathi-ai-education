@@ -1,8 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { updateDb } from '@/lib/db';
 import { SchoolPartnership } from '@/lib/db/types';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { verifySameOriginRequest } from '@/lib/security/csrf';
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOriginRequest(req)) {
+    return NextResponse.json({ error: 'Cross-site request rejected.' }, { status: 403 });
+  }
+  const limit = checkRateLimit(`partnership:ip:${getClientIp(req)}`, {
+    maxAttempts: 10,
+    windowMs: 15 * 60 * 1000,
+    lockDurationMs: 15 * 60 * 1000,
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Retry in ${limit.retryAfterSeconds}s.` },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+    );
+  }
   try {
     const body = await req.json();
     const {

@@ -1,4 +1,5 @@
 import { neon } from '@neondatabase/serverless';
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import {
   DatabaseSchema,
@@ -195,22 +196,65 @@ export const noCacheHeaders = {
   'Expires': '0',
 };
 
-function getSqlClient() {
+type SqlExecutor = ((strings: TemplateStringsArray, ...values: any[]) => Promise<any[]>) & {
+  query?: (text: string, params?: any[]) => Promise<any[]>;
+};
+
+function buildParameterizedSql(strings: TemplateStringsArray, values: any[]) {
+  let text = strings[0];
+  for (let i = 0; i < values.length; i++) {
+    text += `$${i + 1}${strings[i + 1]}`;
+  }
+  return { text, params: values };
+}
+
+function getSqlClient(): SqlExecutor {
+  // Isolated local PostgreSQL HTTP bridge (used strictly in automated test / isolated staging harness)
+  const isolatedEndpoint = process.env.ISOLATED_PG_ENDPOINT;
+  if (isolatedEndpoint) {
+    const exec = async (strings: TemplateStringsArray, ...values: any[]) => {
+      const { text, params } = buildParameterizedSql(strings, values);
+      const res = await fetch(isolatedEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: text, params }),
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        throw new Error(`Isolated PG HTTP ${res.status}: ${errBody}`);
+      }
+      const json = await res.json();
+      return json.rows || [];
+    };
+    exec.query = async (text: string, params: any[] = []) => {
+      const res = await fetch(isolatedEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: text, params }),
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        throw new Error(`Isolated PG HTTP ${res.status}: ${errBody}`);
+      }
+      const json = await res.json();
+      return json.rows || [];
+    };
+    return exec;
+  }
+
   const databaseUrl = getDatabaseUrl();
   if (!databaseUrl) {
     throw new Error(
       'DATABASE_URL environment variable is not configured. Please define DATABASE_URL in your environment variables.'
     );
   }
-  // Enable system CA fallback for local Windows development environments
-  if (process.env.VERCEL !== '1' && (process.env.NODE_ENV !== 'production' || process.platform === 'win32')) {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-  }
   return neon(databaseUrl, {
     fetchOptions: {
       cache: 'no-store',
     },
-  });
+  }) as unknown as SqlExecutor;
 }
 
 function getInitialDatabase(): DatabaseSchema {
@@ -218,7 +262,7 @@ function getInitialDatabase(): DatabaseSchema {
     process.env.ADMIN_INITIAL_PASSWORD ||
     process.env.admin_initial_password ||
     process.env.ADMIN_PASSWORD ||
-    'PragathiAdmin2026!';
+    crypto.randomBytes(24).toString('hex');
 
   const adminSalt = bcrypt.genSaltSync(10);
   const adminPasswordHash = bcrypt.hashSync(initialPassword, adminSalt);
@@ -230,6 +274,8 @@ function getInitialDatabase(): DatabaseSchema {
     passwordHash: adminPasswordHash,
     role: 'ADMIN',
     status: 'ACTIVE',
+    isSuperAdmin: true,
+    sessionVersion: 1,
     phone: '+91 9618611522',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -394,7 +440,66 @@ export async function updateDb(
 }
 
 export async function saveDb(db: DatabaseSchema): Promise<void> {
-  await saveDatabase(db);
+  writeQueue = writeQueue.then(() => saveDatabase(db), () => saveDatabase(db));
+  return writeQueue;
+}
+
+const SENSITIVE_AUDIT_KEYS = new Set([
+  'password',
+  'passwordhash',
+  'temporarypassword',
+  'token',
+  'accesstoken',
+  'refreshtoken',
+  'secret',
+  'clientsecret',
+  'otp',
+  'code',
+  'secretencrypted',
+]);
+
+function scrubAuditDetails(obj: Record<string, any>): Record<string, any> {
+  const cleaned: Record<string, any> = {};
+  for (const [k, v] of Object.entries(obj || {})) {
+    if (SENSITIVE_AUDIT_KEYS.has(k.toLowerCase())) {
+      cleaned[k] = '[REDACTED]';
+    } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+      cleaned[k] = scrubAuditDetails(v);
+    } else {
+      cleaned[k] = v;
+    }
+  }
+  return cleaned;
+}
+
+export async function recordSecurityAuditLog(entry: {
+  action: string;
+  performedBy: string;
+  targetId: string;
+  targetType?: string;
+  targetEntity?: string;
+  details?: Record<string, any>;
+}): Promise<void> {
+  try {
+    await updateDb((db) => {
+      if (!db.auditLogs) db.auditLogs = [];
+      db.auditLogs.unshift({
+        id: `audit_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        action: entry.action,
+        performedBy: entry.performedBy,
+        targetId: entry.targetId,
+        targetType: entry.targetType || 'SECURITY',
+        targetEntity: entry.targetEntity,
+        details: scrubAuditDetails(entry.details || {}),
+        timestamp: new Date().toISOString(),
+      });
+      if (db.auditLogs.length > 500) {
+        db.auditLogs = db.auditLogs.slice(0, 500);
+      }
+    });
+  } catch (err) {
+    console.warn('Failed to write security audit log:', err);
+  }
 }
 
 export function getFallbackPublicData() {

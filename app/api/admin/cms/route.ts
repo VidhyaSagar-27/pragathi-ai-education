@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
-import { ActivityItem, GalleryItem, AchievementItem, TestimonialItem } from '@/lib/db/types';
+import { sanitizeExternalOrRelativeUrl } from '@/lib/security/sanitize';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuth(req, ['ADMIN', 'INSTRUCTOR'], { skipCsrf: true });
+  if (!auth.ok) return auth.response;
+
   const db = await getDb();
   return NextResponse.json(
     {
@@ -20,10 +22,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || (session.role !== 'ADMIN' && session.role !== 'INSTRUCTOR')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN', 'INSTRUCTOR']);
+  if (!auth.ok) return auth.response;
 
   try {
     const body = await req.json();
@@ -33,13 +33,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Type and data are required' }, { status: 400 });
     }
 
+    if (auth.user.role !== 'ADMIN' && type !== 'activity') {
+      return NextResponse.json({ error: 'Forbidden: Admin access required.' }, { status: 403 });
+    }
+
     if (type === 'activity') {
-      const newActivity: ActivityItem = {
-        id: `act_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        title: String(data.title).trim(),
-        category: data.category || 'AI Awareness',
-        description: String(data.description).trim(),
-        learningOutcomes: String(data.learningOutcomes || '').trim(),
+      const newActivity = {
+        id: 'act_' + Date.now(),
+        title: String(data.title || '').trim(),
+        category: String(data.category || 'Workshop'),
+        description: String(data.description || ''),
+        learningOutcomes: String(data.learningOutcomes || ''),
         isPublished: data.isPublished !== undefined ? Boolean(data.isPublished) : true,
         createdAt: new Date().toISOString(),
       };
@@ -50,13 +54,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (type === 'gallery') {
-      const newGalleryItem: GalleryItem = {
-        id: `gal_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        title: String(data.title).trim(),
-        category: data.category || 'Classroom',
-        mediaType: data.mediaType || 'IMAGE',
-        url: String(data.url).trim(),
-        caption: String(data.caption || '').trim(),
+      const safeMediaUrl = sanitizeExternalOrRelativeUrl(data.url || data.imageUrl);
+      const newGalleryItem = {
+        id: 'gal_' + Date.now(),
+        title: String(data.title || '').trim(),
+        category: String(data.category || 'Campus'),
+        mediaType: (data.mediaType === 'VIDEO' ? 'VIDEO' : 'IMAGE') as 'IMAGE' | 'VIDEO',
+        url: safeMediaUrl,
+        caption: String(data.caption || ''),
         isPublished: data.isPublished !== undefined ? Boolean(data.isPublished) : true,
         createdAt: new Date().toISOString(),
       };
@@ -67,11 +72,11 @@ export async function POST(req: NextRequest) {
     }
 
     if (type === 'achievement') {
-      const newAchievement: AchievementItem = {
-        id: `ach_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        title: String(data.title).trim(),
-        category: data.category || 'Student Recognition',
-        description: String(data.description).trim(),
+      const newAchievement = {
+        id: 'ach_' + Date.now(),
+        title: String(data.title || '').trim(),
+        category: String(data.category || 'Excellence'),
+        description: String(data.description || ''),
         date: String(data.date || new Date().toISOString().split('T')[0]),
         isPublished: data.isPublished !== undefined ? Boolean(data.isPublished) : true,
         createdAt: new Date().toISOString(),
@@ -83,12 +88,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (type === 'testimonial') {
-      const newTestimonial: TestimonialItem = {
-        id: `test_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        authorName: String(data.authorName).trim(),
-        authorRole: String(data.authorRole || 'Parent').trim(),
-        schoolOrOrg: String(data.schoolOrOrg || '').trim(),
-        content: String(data.content).trim(),
+      const newTestimonial = {
+        id: 'test_' + Date.now(),
+        authorName: String(data.authorName || '').trim(),
+        authorRole: String(data.authorRole || ''),
+        schoolOrOrg: String(data.schoolOrOrg || data.schoolName || ''),
+        content: String(data.content || data.quote || ''),
         isPublished: data.isPublished !== undefined ? Boolean(data.isPublished) : true,
         createdAt: new Date().toISOString(),
       };
@@ -105,10 +110,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-  }
+  const auth = await requireAuth(req, ['ADMIN', 'INSTRUCTOR']);
+  if (!auth.ok) return auth.response;
 
   const { searchParams } = new URL(req.url);
   const type = searchParams.get('type');
@@ -116,6 +119,10 @@ export async function DELETE(req: NextRequest) {
 
   if (!type || !id) {
     return NextResponse.json({ error: 'Type and ID required' }, { status: 400 });
+  }
+
+  if (auth.user.role !== 'ADMIN' && type !== 'activity') {
+    return NextResponse.json({ error: 'Forbidden: Admin access required.' }, { status: 403 });
   }
 
   await updateDb((dbState) => {

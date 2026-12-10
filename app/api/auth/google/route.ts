@@ -1,26 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/auth/session';
-import { getGoogleAuthUrl, getRedirectUri } from '@/lib/email/gmail';
+import { getGoogleAuthUrl } from '@/lib/email/gmail';
+import { requireAuth, isSecureRequest } from '@/lib/auth/session';
+import { getJwtSecret } from '@/lib/auth/jwt';
+import { createSignedOAuthState, OAUTH_STATE_COOKIE } from '@/lib/security/csrf';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  // Ensure only authenticated administrator can trigger Google OAuth authorization
-  const session = getSessionFromRequest(req);
-  if (!session || session.role !== 'ADMIN') {
-    const loginUrl = new URL('/login?callbackUrl=/admin/settings', req.url);
-    return NextResponse.redirect(loginUrl);
+  const auth = await requireAuth(req, ['ADMIN'], { skipCsrf: true });
+  if (!auth.ok) {
+    return NextResponse.redirect(new URL('/login?role=admin&error=unauthorized_admin', req.url));
   }
 
   try {
     const origin = req.nextUrl.origin;
-    const stateToken = `admin_${session.userId}_${Date.now()}`;
-    const authUrl = await getGoogleAuthUrl(origin, stateToken);
+    const { state, signedCookieValue } = createSignedOAuthState(auth.user.id, getJwtSecret());
+    const authUrl = await getGoogleAuthUrl(origin, state);
 
-    return NextResponse.redirect(authUrl);
+    const response = NextResponse.redirect(authUrl);
+    response.cookies.set({
+      name: OAUTH_STATE_COOKIE,
+      value: signedCookieValue,
+      httpOnly: true,
+      secure: isSecureRequest(req),
+      sameSite: 'lax',
+      path: '/api/auth/google/callback',
+      maxAge: 600,
+    });
+    return response;
   } catch (err: any) {
-    console.error('Google OAuth init error:', err);
-    const errorUrl = new URL(`/admin/settings?gmail_error=${encodeURIComponent(err.message)}`, req.url);
-    return NextResponse.redirect(errorUrl);
+    console.error('[Google OAuth Initiation Error]:', err.message);
+    return NextResponse.redirect(
+      new URL(`/admin/settings?gmail_error=${encodeURIComponent(err.message)}`, req.url)
+    );
   }
 }

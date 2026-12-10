@@ -1,10 +1,22 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
+  const limit = checkRateLimit(`cert:ip:${getClientIp(req)}`, {
+    maxAttempts: 40,
+    windowMs: 15 * 60 * 1000,
+    lockDurationMs: 10 * 60 * 1000,
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: `Rate limit exceeded. Retry in ${limit.retryAfterSeconds}s.` },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+    );
+  }
   const { searchParams } = new URL(req.url);
   const certId = (searchParams.get('id') || '').trim();
 

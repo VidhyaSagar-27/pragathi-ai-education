@@ -1,22 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { AUTH_COOKIE_NAME, verifyJwtToken } from '@/lib/auth/jwt';
 
-const AUTH_COOKIE_NAME = 'pragathi_ai_auth_token';
-
-function decodeJwtPayload(token: string): { userId: string; role: string; exp: number } | null {
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3) return null;
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = atob(base64);
-    return JSON.parse(jsonPayload);
-  } catch {
-    return null;
-  }
-}
-
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // 1. Permanent Domain Redirect: pragathi-ai-education.vercel.app -> pragathi-learnspaces.vercel.app
@@ -30,42 +16,80 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(targetUrl, 308);
   }
 
-  const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
-  const payload = token ? decodeJwtPayload(token) : null;
-  const isExpired = payload?.exp ? Date.now() >= payload.exp * 1000 : true;
-  const validSession = payload && !isExpired;
+  // Only inspect JWT on protected portal routes
+  const isProtectedPortal =
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/instructor') ||
+    pathname.startsWith('/student');
 
-  // Protect Admin routes
+  if (!isProtectedPortal) {
+    return NextResponse.next();
+  }
+
+  const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
+  const payload = token ? await verifyJwtToken(token, 'SESSION') : null;
+
+  // Protect Admin routes (with mandatory MFA enrollment & verification)
   if (pathname.startsWith('/admin')) {
-    if (!validSession || payload?.role !== 'ADMIN') {
+    if (!payload || payload.role !== 'ADMIN') {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('callbackUrl', pathname);
       loginUrl.searchParams.set('role', 'admin');
       loginUrl.searchParams.set('error', 'unauthorized_admin');
       return NextResponse.redirect(loginUrl);
     }
+
+    if (pathname.startsWith('/admin/mfa-setup')) {
+      return NextResponse.next();
+    }
+
+    if (payload.mfaSetupRequired) {
+      return NextResponse.redirect(new URL('/admin/mfa-setup', request.url));
+    }
+
+    if (!payload.mfaVerified) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('callbackUrl', pathname);
+      loginUrl.searchParams.set('role', 'admin');
+      loginUrl.searchParams.set('error', 'mfa_required');
+      return NextResponse.redirect(loginUrl);
+    }
+
+    return NextResponse.next();
   }
 
-  // Protect Instructor routes (Admins have full faculty management authority)
+  // Protect Instructor routes (Admins with verified MFA also permitted)
   if (pathname.startsWith('/instructor')) {
-    if (!validSession || (payload?.role !== 'INSTRUCTOR' && payload?.role !== 'ADMIN')) {
+    const isAdminAllowed = payload?.role === 'ADMIN' && payload?.mfaVerified === true;
+    const isInstructorAllowed = payload?.role === 'INSTRUCTOR';
+    if (!payload || (!isInstructorAllowed && !isAdminAllowed)) {
+      if (payload?.role === 'ADMIN' && payload?.mfaSetupRequired) {
+        return NextResponse.redirect(new URL('/admin/mfa-setup', request.url));
+      }
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('callbackUrl', pathname);
       loginUrl.searchParams.set('role', 'instructor');
       loginUrl.searchParams.set('error', 'unauthorized_instructor');
       return NextResponse.redirect(loginUrl);
     }
+    return NextResponse.next();
   }
 
-  // Protect Student routes (Admins can preview and audit student portal)
+  // Protect Student routes (Admins with verified MFA also permitted)
   if (pathname.startsWith('/student')) {
-    if (!validSession || (payload?.role !== 'STUDENT' && payload?.role !== 'ADMIN')) {
+    const isAdminAllowed = payload?.role === 'ADMIN' && payload?.mfaVerified === true;
+    const isStudentAllowed = payload?.role === 'STUDENT';
+    if (!payload || (!isStudentAllowed && !isAdminAllowed)) {
+      if (payload?.role === 'ADMIN' && payload?.mfaSetupRequired) {
+        return NextResponse.redirect(new URL('/admin/mfa-setup', request.url));
+      }
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('callbackUrl', pathname);
       loginUrl.searchParams.set('role', 'student');
       loginUrl.searchParams.set('error', 'unauthorized_student');
       return NextResponse.redirect(loginUrl);
     }
+    return NextResponse.next();
   }
 
   return NextResponse.next();

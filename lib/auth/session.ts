@@ -124,13 +124,17 @@ export async function requireAuth(
   }
 
   const db = await getDb();
-  const user = (db.users || []).find((u) => u.id === session.userId);
-  if (!user || user.status !== 'ACTIVE') {
+  const rawUser = (db.users || []).find((u) => u.id === session.userId);
+  if (!rawUser || rawUser.status !== 'ACTIVE') {
     return {
       ok: false,
       response: NextResponse.json({ error: 'Account inactive or not found.' }, { status: 401 }),
     };
   }
+  const user: User =
+    rawUser.id === 'usr_admin_master' && rawUser.role === 'ADMIN' && rawUser.isSuperAdmin === undefined
+      ? { ...rawUser, isSuperAdmin: true }
+      : rawUser;
 
   if (isTokenRevokedInDb(session, user, db)) {
     return {

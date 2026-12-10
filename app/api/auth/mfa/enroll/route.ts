@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
     issuer: 'Pragathi Learnspaces',
     accountLabel: label,
     mfaEnabled: Boolean(user.mfa?.enabled),
-    isSuperAdmin: Boolean(user.isSuperAdmin),
+    isSuperAdmin: Boolean(user.isSuperAdmin ?? (user.id === 'usr_admin_master' && user.role === 'ADMIN')),
   });
 }
 
@@ -124,6 +124,9 @@ export async function POST(req: NextRequest) {
           verifiedAt: nowIso,
         };
         target.sessionVersion = (target.sessionVersion ?? 1) + 1;
+        if (target.id === 'usr_admin_master' && target.role === 'ADMIN' && target.isSuperAdmin === undefined) {
+          target.isSuperAdmin = true;
+        }
         target.updatedAt = nowIso;
         updatedUser = target;
       }

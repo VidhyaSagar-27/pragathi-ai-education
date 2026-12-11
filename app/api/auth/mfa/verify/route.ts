@@ -5,7 +5,7 @@ import { isTokenRevokedInDb, isSecureRequest } from '@/lib/auth/session';
 import { getDb, updateDb, recordSecurityAuditLog } from '@/lib/db';
 import { decryptSensitiveString, verifyTotpCode, verifyAndConsumeRecoveryCode } from '@/lib/security/crypto';
 import { issueEmailOtp, verifyEmailOtp } from '@/lib/auth/otp';
-import { checkRateLimit, getClientIp, resetRateLimitKey } from '@/lib/security/rateLimit';
+import { checkRateLimitDistributed, getClientIp, resetRateLimitKey } from '@/lib/security/rateLimit';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 import { sanitizeUser } from '@/lib/security/sanitize';
 
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
   const clientIp = getClientIp(req);
   const rateKey = `mfa:verify:${challenge.userId}`;
-  const limit = checkRateLimit(rateKey, {
+  const limit = await checkRateLimitDistributed(rateKey, {
     maxAttempts: 8,
     windowMs: 15 * 60 * 1000,
     lockDurationMs: 15 * 60 * 1000,

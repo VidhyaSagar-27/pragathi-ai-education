@@ -71,7 +71,7 @@ export default function ContactSection({ settings }: ContactSectionProps) {
             Reach Out
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 tracking-tight">
-            Get in Touch with PRAGATHI AI
+            Get in Touch with Pragathi Learnspaces
           </h2>
           <p className="text-lg text-slate-600 mt-3 leading-relaxed">
             Have questions about the Foundation Program, enrollment, or institutional schedules? Our education coordinators are here to assist.
@@ -87,7 +87,7 @@ export default function ContactSection({ settings }: ContactSectionProps) {
                 Official Channels
               </h3>
               <p className="text-sm text-slate-300 mb-8 leading-relaxed">
-                Connect directly with PRAGATHI AI through our verified contact numbers and official electronic mail.
+                Connect directly with Pragathi Learnspaces through our verified contact numbers and official electronic mail.
               </p>
 
               <div className="space-y-6">

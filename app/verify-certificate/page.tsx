@@ -58,7 +58,7 @@ function VerifyCertificateContent() {
             Official Credential Verification
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-            Verify the authenticity of digital certificates issued by PRAGATHI AI & Robotics Institute. Enter the unique 8-character verification ID printed on the credential.
+            Verify the authenticity of digital certificates issued by Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED). Enter the verification code printed on the credential.
           </p>
 
           <form
@@ -139,7 +139,7 @@ function VerifyCertificateContent() {
 
               <div className="flex items-center justify-between p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
                 <span className="text-slate-500 font-medium">Authorized Issuer:</span>
-                <span className="font-bold text-slate-800">{result.issuer || 'PRAGATHI AI & Robotics Institute'}</span>
+                <span className="font-bold text-slate-800">{result.issuer || 'Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED)'}</span>
               </div>
             </div>
 

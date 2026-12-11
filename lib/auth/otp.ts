@@ -93,7 +93,7 @@ async function sendOtpEmailDirect(
       const from =
         process.env.NOTIFICATION_FROM_EMAIL ||
         db?.settings?.emailConfig?.fromEmail ||
-        'Pragathi Learnspaces <admissions@pragathiai.com>';
+        'Pragathi Learnspaces <hello.pragathiai@gmail.com>';
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {

@@ -73,7 +73,7 @@ export default function WhyPragathiSection() {
             The Foundation Advantage
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 tracking-tight">
-            Why Choose PRAGATHI AI?
+            Why Choose Pragathi Learnspaces?
           </h2>
           <p className="text-lg text-slate-600 mt-3 leading-relaxed">
             A comprehensive, student-centric framework engineered to transition curious learners into confident digital architects.

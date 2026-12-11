@@ -26,7 +26,7 @@ export default async function GalleryPage() {
               <span>Campus & Classroom Highlights</span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white max-w-3xl mx-auto leading-tight">
-              PRAGATHI AI Media Gallery
+              Pragathi Learnspaces Media Gallery
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
               Explore photo captures and video highlights from our interactive AI classroom workshops, robotics prototyping sessions, and certification ceremonies.

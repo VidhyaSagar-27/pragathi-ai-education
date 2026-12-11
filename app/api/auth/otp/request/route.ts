@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb, recordSecurityAuditLog } from '@/lib/db';
 import { issueEmailOtp } from '@/lib/auth/otp';
-import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { checkRateLimitDistributed, getClientIp } from '@/lib/security/rateLimit';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 
 const RequestOtpSchema = z.object({
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   }
 
   const clientIp = getClientIp(req);
-  const ipLimit = checkRateLimit(`otp:req:ip:${clientIp}`, {
+  const ipLimit = await checkRateLimitDistributed(`otp:req:ip:${clientIp}`, {
     maxAttempts: 15,
     windowMs: 15 * 60 * 1000,
     lockDurationMs: 15 * 60 * 1000,

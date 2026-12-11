@@ -101,6 +101,36 @@ async function main() {
       return;
     }
 
+    if (req.method === 'POST' && req.url === '/transaction') {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const queries = Array.isArray(body.queries) ? body.queries : [];
+
+      queue = queue
+        .then(async () => {
+          const results = [];
+          await pg.exec('BEGIN');
+          try {
+            for (const q of queries) {
+              const resItem = await pg.query(q.query, q.params || []);
+              results.push({ rows: resItem.rows || [] });
+            }
+            await pg.exec('COMMIT');
+          } catch (txErr) {
+            await pg.exec('ROLLBACK').catch(() => {});
+            throw txErr;
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ results }));
+        })
+        .catch((err) => {
+          res.writeHead(500, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: err.message }));
+        });
+      return;
+    }
+
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -108,7 +138,17 @@ async function main() {
     // Serialize writes & reads deterministically against WASM PGlite instance
     queue = queue
       .then(async () => {
-        const result = await pg.query(body.query, body.params || []);
+        const params = body.params || [];
+        if (params.length === 0 && typeof body.query === 'string' && body.query.includes(';')) {
+          const execResults = await pg.exec(body.query);
+          const last = Array.isArray(execResults) && execResults.length > 0
+            ? execResults[execResults.length - 1]
+            : { rows: [] };
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ rows: last.rows || [] }));
+          return;
+        }
+        const result = await pg.query(body.query, params);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ rows: result.rows || [] }));
       })

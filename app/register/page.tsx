@@ -10,29 +10,41 @@ import {
   CheckCircle2,
   AlertCircle,
   Send,
-  UserCheck,
-  School,
-  Phone,
   Mail,
-  MapPin,
   ArrowRight,
   ShieldCheck,
-  Award,
   Search,
   Key,
   Copy,
-  Check,
-  Eye,
-  EyeOff,
-  Clock,
-  MessageSquare,
+  UserPlus,
+  Lock,
 } from 'lucide-react';
 
 function RegisterContent() {
   const searchParams = useSearchParams();
-  const initialTab = searchParams?.get('tab') === 'status' ? 'status' : 'register';
+  const rawTab = searchParams?.get('tab');
+  const initialTab: 'signup' | 'register' | 'status' =
+    rawTab === 'status' ? 'status' : rawTab === 'signup' ? 'signup' : 'register';
 
-  const [activeTab, setActiveTab] = useState<'register' | 'status'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'signup' | 'register' | 'status'>(initialTab);
+
+  // Public Self-Registration + Email OTP State
+  const [signupForm, setSignupForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    classGrade: '',
+    schoolName: '',
+    location: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [signupStep, setSignupStep] = useState<'details' | 'otp' | 'activated'>('details');
+  const [signupOtpCode, setSignupOtpCode] = useState('');
+  const [signupLoading, setSignupLoading] = useState(false);
+  const [signupError, setSignupError] = useState('');
+  const [signupMessage, setSignupMessage] = useState('');
+  const [activatedRoll, setActivatedRoll] = useState('');
 
   // Registration Form State
   const [formData, setFormData] = useState({
@@ -140,7 +152,7 @@ function RegisterContent() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || 'No application found for this mobile number or email.');
+        throw new Error(data.error || 'No application found for this reference ID or roll number.');
       }
 
       setLookupResult(data);
@@ -152,40 +164,73 @@ function RegisterContent() {
     }
   };
 
-  const handleCopy = (text: string, type: 'email' | 'password') => {
-    navigator.clipboard.writeText(text);
-    if (type === 'email') {
-      setCopiedEmail(true);
-      setTimeout(() => setCopiedEmail(false), 2000);
-    } else {
-      setCopiedPassword(true);
-      setTimeout(() => setCopiedPassword(false), 2000);
-    }
-  };
+  const handleRequestSignupOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSignupError('');
+    setSignupMessage('');
 
-  const handleInstantAccess = async () => {
-    const currentStudent =
-      (lookupResult?.familyStudents && lookupResult.familyStudents[selectedChildIndex]) ||
-      lookupResult?.student;
-    if (!currentStudent) return;
-    setAutoLoggingIn(true);
+    if (signupForm.password !== signupForm.confirmPassword) {
+      setSignupError('Password and Confirm Password do not match.');
+      return;
+    }
+
+    setSignupLoading(true);
     try {
-      const res = await fetch('/api/student/auto-login', {
+      const res = await fetch('/api/auth/register-account', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          identifier: currentStudent.mobileNumber || currentStudent.loginEmail,
-          password: currentStudent.temporaryPassword,
+          step: 'request-otp',
+          name: signupForm.name,
+          email: signupForm.email,
+          password: signupForm.password,
+          phone: signupForm.phone,
+          classGrade: signupForm.classGrade,
+          schoolName: signupForm.schoolName,
+          location: signupForm.location,
         }),
       });
       const data = await res.json();
-      if (res.ok && data.success) {
+      if (!res.ok) throw new Error(data.error || 'Could not initiate verification.');
+
+      setSignupMessage(
+        data.message || 'Verification code dispatched. Enter the 6-digit code sent to your email.'
+      );
+      setSignupStep('otp');
+    } catch (err: any) {
+      setSignupError(err.message || 'Failed to request verification code.');
+    } finally {
+      setSignupLoading(false);
+    }
+  };
+
+  const handleVerifySignupOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSignupError('');
+    setSignupLoading(true);
+    try {
+      const res = await fetch('/api/auth/register-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          step: 'verify-otp',
+          email: signupForm.email,
+          code: signupOtpCode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Verification failed.');
+
+      setActivatedRoll(data.rollNumber || '');
+      setSignupMessage(data.message || 'Account verified and activated!');
+      setSignupStep('activated');
+      setTimeout(() => {
         window.location.href = data.redirectUrl || '/student';
-      } else {
-        window.location.href = `/login?email=${encodeURIComponent(currentStudent.loginEmail || '')}&role=STUDENT`;
-      }
-    } catch {
-      window.location.href = `/login?email=${encodeURIComponent(currentStudent.loginEmail || '')}&role=STUDENT`;
+      }, 900);
+    } catch (err: any) {
+      setSignupError(err.message || 'Verification failed.');
+    } finally {
+      setSignupLoading(false);
     }
   };
 
@@ -194,34 +239,237 @@ function RegisterContent() {
       <Navbar />
 
       <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 w-full">
-        {/* Navigation Tabs between Enrollment and Status Lookup */}
-        <div className="flex rounded-2xl bg-slate-200/80 p-1.5 max-w-xl mx-auto mb-8 shadow-inner border border-slate-300/60">
+        {/* Navigation Tabs: Self-Registration, Batch Admissions, Status Lookup */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/80 p-1.5 max-w-3xl mx-auto mb-8 shadow-inner border border-slate-300/60">
           <button
             type="button"
             onClick={() => setActiveTab('register')}
-            className={`flex-1 flex items-center justify-center space-x-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            className={`flex items-center justify-center space-x-2 py-3 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'register'
                 ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Sparkles className="w-4 h-4 text-teal-600" />
-            <span>New Student Enrollment</span>
+            <span>Batch Enrollment</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('signup')}
+            className={`flex items-center justify-center space-x-2 py-3 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeTab === 'signup'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <UserPlus className="w-4 h-4 text-teal-600" />
+            <span>Create Account (OTP)</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('status')}
-            className={`flex-1 flex items-center justify-center space-x-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            className={`flex items-center justify-center space-x-2 py-3 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'status'
                 ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Key className="w-4 h-4 text-teal-600" />
-            <span>Check Status & Get Password</span>
+            <span>Application Status</span>
           </button>
         </div>
+
+        {/* TAB 0: PUBLIC SELF-SERVICE ACCOUNT CREATION WITH EMAIL OTP */}
+        {activeTab === 'signup' && (
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden max-w-2xl mx-auto mb-6">
+            <div className="bg-gradient-to-r from-brand-navy via-slate-900 to-teal-900 text-white p-6 sm:p-8">
+              <div className="flex items-center space-x-2 text-xs font-bold text-teal-300 uppercase tracking-wider mb-1">
+                <Mail className="w-4 h-4 text-teal-300" />
+                <span>Verified Self-Service Onboarding</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                Create Your Pragathi Learnspaces Account
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                Register directly with Email OTP verification to receive your personalized Roll Number and access the Pragathi Learnspaces learning portal immediately.
+              </p>
+            </div>
+
+            <div className="p-6 sm:p-8 space-y-5">
+              {signupError && (
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-start space-x-2.5">
+                  <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{signupError}</span>
+                </div>
+              )}
+
+              {signupStep === 'activated' ? (
+                <div className="text-center py-6 space-y-4">
+                  <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto border border-emerald-200">
+                    <CheckCircle2 className="w-9 h-9" />
+                  </div>
+                  <h2 className="text-xl font-black text-slate-900">Account Activated!</h2>
+                  <p className="text-sm text-slate-600">
+                    {signupMessage} {activatedRoll ? `Assigned Student ID: ${activatedRoll}` : ''}
+                  </p>
+                  <p className="text-xs text-teal-700 font-semibold">Redirecting to your student workspace...</p>
+                </div>
+              ) : signupStep === 'otp' ? (
+                <form onSubmit={handleVerifySignupOtp} className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900">
+                    {signupMessage}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      6-Digit Email Verification Code *
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      maxLength={6}
+                      value={signupOtpCode}
+                      onChange={(e) => setSignupOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="123456"
+                      className="w-full text-center tracking-[0.4em] font-mono font-black text-xl py-3 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                    />
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      type="submit"
+                      disabled={signupLoading || signupOtpCode.length !== 6}
+                      className="flex-1 py-3 px-5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold transition disabled:opacity-50 cursor-pointer"
+                    >
+                      {signupLoading ? 'Verifying & Activating...' : 'Verify OTP & Activate Account'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSignupStep('details');
+                        setSignupOtpCode('');
+                      }}
+                      className="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                    >
+                      Edit Details
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleRequestSignupOtp} className="space-y-4">
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={signupForm.name}
+                        onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })}
+                        placeholder="e.g. Ananya Reddy"
+                        className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
+                      <input
+                        type="email"
+                        required
+                        value={signupForm.email}
+                        onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })}
+                        placeholder="learner@example.com"
+                        className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Mobile (Optional)</label>
+                      <input
+                        type="tel"
+                        maxLength={10}
+                        value={signupForm.phone}
+                        onChange={(e) => setSignupForm({ ...signupForm, phone: e.target.value })}
+                        placeholder="9876543210"
+                        className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Grade / Track</label>
+                      <select
+                        value={signupForm.classGrade}
+                        onChange={(e) => setSignupForm({ ...signupForm, classGrade: e.target.value })}
+                        className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                      >
+                        <option value="">Select Track</option>
+                        <option value="6">Grade 6</option>
+                        <option value="7">Grade 7</option>
+                        <option value="8">Grade 8</option>
+                        <option value="9">Grade 9</option>
+                        <option value="10">Grade 10</option>
+                        <option value="11">Grade 11</option>
+                        <option value="12">Grade 12</option>
+                        <option value="Corporate / Higher Ed">Corporate / Higher Ed</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">City</label>
+                      <input
+                        type="text"
+                        value={signupForm.location}
+                        onChange={(e) => setSignupForm({ ...signupForm, location: e.target.value })}
+                        placeholder="Hyderabad"
+                        className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Create Password *</label>
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        value={signupForm.password}
+                        onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })}
+                        placeholder="Min 8 chars, letters + numbers"
+                        className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Confirm Password *</label>
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        value={signupForm.confirmPassword}
+                        onChange={(e) => setSignupForm({ ...signupForm, confirmPassword: e.target.value })}
+                        placeholder="Re-enter password"
+                        className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center space-x-2">
+                    <Lock className="w-4 h-4 text-teal-600 shrink-0" />
+                    <span>Protected by encrypted HMAC-SHA256 Email OTP verification and rate limiting.</span>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={signupLoading}
+                    className="w-full py-3.5 px-6 rounded-xl text-white text-sm font-bold bg-gradient-to-r from-brand-navy to-teal-700 hover:from-slate-900 hover:to-teal-800 transition shadow-md flex items-center justify-center space-x-2 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Mail className="w-4 h-4" />
+                    <span>{signupLoading ? 'Sending Verification OTP...' : 'Send Email Verification Code'}</span>
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* TAB 1: NEW STUDENT ENROLLMENT */}
         {activeTab === 'register' && (
@@ -250,7 +498,7 @@ function RegisterContent() {
                     <span>No need to submit duplicate applications:</span>
                   </p>
                   <p className="leading-relaxed">
-                    PRAGATHI AI protects your existing submission and keeps your place in the verification queue. You can check approval progress and retrieve your login credentials right now below.
+                    Pragathi Learnspaces protects your existing submission and keeps your place in the verification queue. You can check your approval status anytime in the Application Status tab.
                   </p>
                 </div>
 
@@ -376,10 +624,10 @@ function RegisterContent() {
                     <span>Official Student Registration</span>
                   </div>
                   <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                    Enroll in PRAGATHI AI
+                    Enroll in Pragathi Learnspaces
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
-                    Join India&apos;s premier school AI education platform. Fill out the application below to begin your journey through all 7 curriculum modules, hands-on labs, and certification.
+                    PRAGATHI LEARNSPACES PRIVATE LIMITED • Fill out the admissions application below to join our 7-module AI, Technology, and Applied Engineering curriculum.
                   </p>
                 </div>
 
@@ -558,10 +806,10 @@ function RegisterContent() {
                 <span>Self-Service Student Lookup</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                Check Status & Get Password
+                Check Application Status
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
-                Registered for PRAGATHI AI? Enter your 10-digit mobile number or email below to check your approval status and retrieve your login credentials immediately.
+                Submitted a Pragathi Learnspaces enrollment? Enter your Registration ID or Student Roll Number below to track approval status safely.
               </p>
             </div>
 
@@ -653,9 +901,9 @@ function RegisterContent() {
               {/* Quick instructions / Help */}
               <div className="pt-2 border-t border-slate-100 text-center">
                 <p className="text-xs text-slate-500">
-                  Need help? Contact support at{' '}
-                  <a href="mailto:support@pragathiai.com" className="font-semibold text-teal-700 underline">
-                    support@pragathiai.com
+                  Need help? Contact admissions at{' '}
+                  <a href="mailto:hello.pragathiai@gmail.com" className="font-semibold text-teal-700 underline">
+                    hello.pragathiai@gmail.com
                   </a>{' '}
                   or call +91 9618611522 / +91 6281738986.
                 </p>

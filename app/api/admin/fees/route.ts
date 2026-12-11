@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth/session';
 import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
+import { upsertFeeProfileNormalized } from '@/lib/db/normalized';
 import { FeePaymentStatus, StudentFeeRecord, User } from '@/lib/db/types';
 
 export const dynamic = 'force-dynamic';
@@ -104,7 +105,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'studentId is required' }, { status: 400 });
     }
 
-    await updateDb((db) => {
+    const now = new Date().toISOString();
+    const handled = await upsertFeeProfileNormalized({
+      studentId,
+      totalFee,
+      concessionAmount,
+      concessionReason,
+      feeNotes,
+      now,
+    });
+
+    if (!handled) {
+      await updateDb((db) => {
       const studentIndex = (db.users || []).findIndex((u) => u.id === studentId);
       if (studentIndex === -1) throw new Error('Student not found');
 
@@ -156,6 +168,7 @@ export async function POST(req: NextRequest) {
       };
       student.updatedAt = new Date().toISOString();
     });
+    }
 
     return NextResponse.json({ success: true, message: 'Fee settings and concessions updated successfully.' });
   } catch (err: any) {

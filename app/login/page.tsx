@@ -326,7 +326,12 @@ function LoginForm() {
         body: JSON.stringify({ method: mfaMethod, action: 'verify', code: mfaCode.trim() }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'MFA verification failed.');
+      if (!res.ok) {
+        if (data?.code === 'MFA_KEY_MISMATCH' && mfaMethods.includes('EMAIL_OTP')) {
+          setMfaMethod('EMAIL_OTP');
+        }
+        throw new Error(data.error || 'MFA verification failed.');
+      }
       setMfaCode('');
       window.location.href = callbackUrl && callbackUrl.startsWith('/admin') ? callbackUrl : '/admin';
     } catch (err: any) {

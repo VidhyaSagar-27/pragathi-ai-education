@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { checkRateLimitNormalized } from '@/lib/db/normalized';
+import { checkRateLimitNormalized, resetRateLimitNormalized } from '@/lib/db/normalized';
 
 interface RateBucket {
   count: number;
@@ -99,6 +99,15 @@ export function checkRateLimit(
 
 export function resetRateLimitKey(key: string): void {
   getStore().delete(key);
+}
+
+export async function resetRateLimitDistributed(key: string): Promise<void> {
+  resetRateLimitKey(key);
+  try {
+    await resetRateLimitNormalized(key);
+  } catch (err) {
+    console.warn('Distributed rate limit reset error:', err);
+  }
 }
 
 /**

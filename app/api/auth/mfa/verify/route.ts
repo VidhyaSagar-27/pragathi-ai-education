@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { verifyJwtToken, signJwtToken, getJwtSecret, AUTH_COOKIE_NAME } from '@/lib/auth/jwt';
 import { isTokenRevokedInDb, isSecureRequest } from '@/lib/auth/session';
 import { getDb, updateDb, recordSecurityAuditLog } from '@/lib/db';
-import { decryptSensitiveString, verifyTotpCode, verifyAndConsumeRecoveryCode } from '@/lib/security/crypto';
+import { decryptSensitiveStringWithKeyRotation, verifyTotpCode, verifyAndConsumeRecoveryCode } from '@/lib/security/crypto';
 import { issueEmailOtp, verifyEmailOtp } from '@/lib/auth/otp';
-import { checkRateLimitDistributed, getClientIp, resetRateLimitKey } from '@/lib/security/rateLimit';
+import { checkRateLimitDistributed, getClientIp, resetRateLimitDistributed } from '@/lib/security/rateLimit';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 import { sanitizeUser } from '@/lib/security/sanitize';
 
@@ -40,18 +40,6 @@ export async function POST(req: NextRequest) {
 
   const clientIp = getClientIp(req);
   const rateKey = `mfa:verify:${challenge.userId}`;
-  const limit = await checkRateLimitDistributed(rateKey, {
-    maxAttempts: 8,
-    windowMs: 15 * 60 * 1000,
-    lockDurationMs: 15 * 60 * 1000,
-  });
-
-  if (!limit.allowed) {
-    return NextResponse.json(
-      { error: `Too many failed MFA attempts. Retry in ${limit.retryAfterSeconds}s.` },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
-    );
-  }
 
   try {
     const body = await req.json();
@@ -63,6 +51,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const { method, action, code } = parsed.data;
+
+    // Only enforce verification attempt bucket on actual verification submits, not EMAIL_OTP send trigger
+    if (!(method === 'EMAIL_OTP' && action === 'send')) {
+      const limit = await checkRateLimitDistributed(rateKey, {
+        maxAttempts: 8,
+        windowMs: 15 * 60 * 1000,
+        lockDurationMs: 15 * 60 * 1000,
+      });
+
+      if (!limit.allowed) {
+        return NextResponse.json(
+          { error: `Too many failed MFA attempts. Retry in ${limit.retryAfterSeconds}s.` },
+          { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+        );
+      }
+    }
+
     const db = await getDb();
     const adminUser = (db.users || []).find(
       (u) => u.id === challenge.userId && u.role === 'ADMIN' && u.status === 'ACTIVE'
@@ -71,8 +77,6 @@ export async function POST(req: NextRequest) {
     if (!adminUser || !adminUser.mfa?.enabled || isTokenRevokedInDb(challenge, adminUser, db)) {
       return NextResponse.json({ error: 'Administrator session is invalid or revoked.' }, { status: 401 });
     }
-
-    const { method, action, code } = parsed.data;
 
     // Optional fallback: issue Email OTP to registered administrator email
     if (method === 'EMAIL_OTP' && action === 'send') {
@@ -114,13 +118,36 @@ export async function POST(req: NextRequest) {
     }
 
     let verified = false;
+    let rotatedSecretPayload: string | undefined;
 
     if (method === 'TOTP') {
       if (!adminUser.mfa.secretEncrypted) {
         return NextResponse.json({ error: 'Authenticator TOTP is not configured.' }, { status: 400 });
       }
-      const secret = decryptSensitiveString(adminUser.mfa.secretEncrypted, getJwtSecret());
-      verified = verifyTotpCode(secret, code);
+      try {
+        const decrypted = decryptSensitiveStringWithKeyRotation(
+          adminUser.mfa.secretEncrypted,
+          getJwtSecret()
+        );
+        verified = verifyTotpCode(decrypted.plaintext, code);
+        rotatedSecretPayload = decrypted.rotatedPayload;
+      } catch (decryptErr: any) {
+        await recordSecurityAuditLog({
+          action: 'ADMIN_MFA_KEY_MISMATCH',
+          performedBy: adminUser.name,
+          targetId: adminUser.id,
+          targetType: 'AUTH',
+          details: { reason: 'Encryption key mismatch on stored TOTP secret', clientIp },
+        });
+        return NextResponse.json(
+          {
+            code: 'MFA_KEY_MISMATCH',
+            error:
+              'Authenticator secret could not be decrypted under the active deployment key (JWT_SECRET / MFA_ENCRYPTION_KEY mismatch). Use a Recovery Code or Email OTP to sign in immediately, then re-bind your Authenticator in /admin/mfa-setup (or add JWT_SECRET_PREVIOUS in Vercel).',
+          },
+          { status: 409 }
+        );
+      }
     } else if (method === 'RECOVERY_CODE') {
       const recoveryCheck = verifyAndConsumeRecoveryCode(code, adminUser.mfa.recoveryCodeHashes || []);
       if (recoveryCheck.matched) {
@@ -158,12 +185,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid verification code.' }, { status: 401 });
     }
 
-    resetRateLimitKey(rateKey);
+    await resetRateLimitDistributed(rateKey);
 
     await updateDb((dbState) => {
       const target = dbState.users.find((u) => u.id === adminUser.id);
       if (target?.mfa) {
         target.mfa.verifiedAt = new Date().toISOString();
+        if (rotatedSecretPayload) {
+          target.mfa.secretEncrypted = rotatedSecretPayload;
+        }
       }
     });
 

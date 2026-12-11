@@ -491,6 +491,9 @@ export default function AdminOverviewPage() {
               <strong className={`mt-1 block ${data.securityOverview.adminMfaEnabled ? 'text-emerald-700' : 'text-amber-700'}`}>
                 {data.securityOverview.adminMfaEnabled ? 'Active (TOTP + Recovery)' : 'Setup Recommended'}
               </strong>
+              <Link href="/admin/mfa-setup" className="text-[11px] font-bold text-teal-700 hover:underline mt-1 inline-block">
+                Re-bind / Manage Authenticator →
+              </Link>
             </div>
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
               <span className="text-slate-500 font-semibold block">Security Audit Events</span>

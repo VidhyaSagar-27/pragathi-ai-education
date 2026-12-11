@@ -4,8 +4,24 @@ import bcrypt from 'bcryptjs';
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 function deriveEncryptionKey(secret: string): Buffer {
-  const material = process.env.MFA_ENCRYPTION_KEY || secret;
+  const material = (process.env.MFA_ENCRYPTION_KEY || secret).trim();
   return crypto.createHash('sha256').update(`mfa-key:${material}`).digest();
+}
+
+function decryptWithMaterial(payload: string, material: string): string {
+  const parts = payload.split('.');
+  if (parts.length !== 3) {
+    throw new Error('Invalid encrypted payload format.');
+  }
+  const [ivB64, tagB64, ctB64] = parts;
+  const key = crypto.createHash('sha256').update(`mfa-key:${material.trim()}`).digest();
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivB64, 'base64'));
+  decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
+  const decrypted = Buffer.concat([
+    decipher.update(Buffer.from(ctB64, 'base64')),
+    decipher.final(),
+  ]);
+  return decrypted.toString('utf8');
 }
 
 export function encryptSensitiveString(plaintext: string, secret: string): string {
@@ -18,19 +34,47 @@ export function encryptSensitiveString(plaintext: string, secret: string): strin
 }
 
 export function decryptSensitiveString(payload: string, secret: string): string {
-  const parts = payload.split('.');
-  if (parts.length !== 3) {
-    throw new Error('Invalid encrypted payload format.');
+  const material = (process.env.MFA_ENCRYPTION_KEY || secret).trim();
+  return decryptWithMaterial(payload, material);
+}
+
+/**
+ * Attempts decryption using active MFA encryption material first, then configured
+ * rotation fallbacks (MFA_ENCRYPTION_KEY_PREVIOUS, JWT_SECRET_PREVIOUS, or JWT_SECRET if MFA_ENCRYPTION_KEY was added later).
+ * Returns rotatedPayload encrypted under the current active key whenever a fallback key matched.
+ */
+export function decryptSensitiveStringWithKeyRotation(
+  payload: string,
+  activeJwtSecret: string
+): { plaintext: string; rotatedPayload?: string } {
+  const primaryMaterial = (process.env.MFA_ENCRYPTION_KEY || activeJwtSecret).trim();
+  try {
+    return { plaintext: decryptWithMaterial(payload, primaryMaterial) };
+  } catch {
+    // Try previous keys cleanly without failing if key rotation was recently performed
   }
-  const [ivB64, tagB64, ctB64] = parts;
-  const key = deriveEncryptionKey(secret);
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivB64, 'base64'));
-  decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
-  const decrypted = Buffer.concat([
-    decipher.update(Buffer.from(ctB64, 'base64')),
-    decipher.final(),
-  ]);
-  return decrypted.toString('utf8');
+
+  const fallbackRaw = [
+    process.env.MFA_ENCRYPTION_KEY ? activeJwtSecret : '',
+    ...(process.env.MFA_ENCRYPTION_KEY_PREVIOUS || '').split(','),
+    ...(process.env.JWT_SECRET_PREVIOUS || '').split(','),
+  ]
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 16 && s !== primaryMaterial);
+
+  for (const candidate of fallbackRaw) {
+    try {
+      const plaintext = decryptWithMaterial(payload, candidate);
+      return {
+        plaintext,
+        rotatedPayload: encryptSensitiveString(plaintext, activeJwtSecret),
+      };
+    } catch {
+      // Continue trying remaining fallback candidates
+    }
+  }
+
+  throw new Error('MFA_SECRET_DECRYPT_MISMATCH');
 }
 
 export function generateBase32Secret(byteLength = 20): string {

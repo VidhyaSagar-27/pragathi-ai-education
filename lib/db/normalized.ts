@@ -916,6 +916,13 @@ export async function checkRateLimitNormalized(
   };
 }
 
+export async function resetRateLimitNormalized(key: string): Promise<boolean> {
+  if (!(await hasNormalizedTables())) return false;
+  const sql = getSqlClient();
+  await sql`DELETE FROM rate_limit_buckets WHERE key = ${key}`;
+  return true;
+}
+
 /**
  * Transactional Attendance Upsert (Phase 2).
  * Atomically upserts all student attendance rows for a date + appends audit log entry.

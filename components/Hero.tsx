@@ -32,11 +32,11 @@ export default function Hero({ onOpenRegister, settings }: HeroProps) {
         <div className="text-center max-w-4xl mx-auto">
           
           {/* Program Pill */}
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200/80 text-teal-800 text-xs sm:text-sm font-medium mb-6 shadow-sm">
-            <span className="flex h-2 w-2 rounded-full bg-teal-600 animate-ping mr-1" />
-            <span>Pragathi Learnspaces Foundation Program</span>
-            <span className="text-slate-300">•</span>
-            <span className="text-slate-600 font-normal">Next-Generation School Curriculum</span>
+          <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-1.5 rounded-full bg-teal-50/90 border border-teal-200/80 text-teal-800 text-xs sm:text-sm font-semibold mb-6 shadow-sm">
+            <span className="flex h-2 w-2 rounded-full bg-teal-600 animate-ping mr-0.5" />
+            <span>PRAGATHI LEARNSPACES PRIVATE LIMITED</span>
+            <span className="text-slate-300 hidden sm:inline">•</span>
+            <span className="text-slate-600 font-normal">Enterprise & School AI Education Platform</span>
           </div>
 
           {/* Main Heading */}
@@ -61,6 +61,13 @@ export default function Hero({ onOpenRegister, settings }: HeroProps) {
               <span>Join Pragathi Learnspaces</span>
               <ArrowRight className="ml-2.5 w-5 h-5" />
             </button>
+
+            <a
+              href="/register?tab=signup"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-4 text-base font-semibold text-teal-800 hover:text-teal-950 bg-teal-50/80 hover:bg-teal-100 border border-teal-200 rounded-xl shadow-subtle transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+            >
+              <span>Create Student Account</span>
+            </a>
 
             <a
               href="#syllabus"

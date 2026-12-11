@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyJwtToken, TokenPayload } from './jwt';
 import { getDb, updateDb } from '../db';
+import { revokeTokenNormalized } from '../db/normalized';
 import { User, UserRole } from '../db/types';
 import { verifySameOriginRequest } from '../security/csrf';
 
@@ -74,6 +75,8 @@ export async function revokeTokenJti(jti: string, exp?: number): Promise<void> {
   if (!jti) return;
   const nowSec = Math.floor(Date.now() / 1000);
   const expiry = exp || nowSec + 7 * 24 * 3600;
+  const handled = await revokeTokenNormalized({ jti, exp: expiry }).catch(() => false);
+  if (handled) return;
   await updateDb((db) => {
     const active = (db.revokedTokens || []).filter((t) => t.exp >= nowSec && t.jti !== jti);
     active.push({ jti, exp: expiry });

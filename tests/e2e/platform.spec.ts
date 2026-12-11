@@ -10,6 +10,7 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     await page.goto('/');
     await expect(page).toHaveTitle(/Pragathi/i);
     await expect(page.locator('body')).toBeVisible();
+    await expect(page.getByText(/PRAGATHI LEARNSPACES PRIVATE LIMITED/i).first()).toBeVisible();
 
     // Ensure no horizontal overflow across desktop/tablet/mobile viewports
     const overflow = await page.evaluate(() => {
@@ -59,12 +60,21 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     await expect(page.getByText(/Submit Request to Admin/i)).toBeVisible();
   });
 
-  test('Public Register Status Lookup hides plaintext passwords and protects PII', async ({ page }) => {
+  test('Public Register Status Lookup & Self-Service Email OTP Signup Tab work cleanly', async ({ page }) => {
     await page.goto('/register?tab=status');
     await expect(page.getByPlaceholder(/REG-2026-0001/i)).toBeVisible();
+
+    await page.getByRole('button', { name: /Create Account \(OTP\)/i }).click();
+    await expect(page.getByText(/Create Your Pragathi Learnspaces Account/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Send Email Verification Code/i })).toBeVisible();
+
+    const overflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
+    });
+    expect(overflow).toBeFalsy();
   });
 
-  test('Student Roll Number login authenticates cleanly and opens Student Portal dashboard', async ({
+  test('Student Roll Number login authenticates cleanly and opens personalized Student Portal dashboard', async ({
     page,
   }) => {
     const studentCred = process.env.E2E_TEST_STUDENT_CRED || '';
@@ -75,5 +85,6 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     await page.getByRole('button', { name: /Sign In as STUDENT/i }).click();
     await expect(page).toHaveURL(/\/student/);
     await expect(page.getByText(/Security Student B|Student Portal|Modules/i).first()).toBeVisible();
+    await expect(page.getByText(/Recommended Next Step/i)).toBeVisible();
   });
 });

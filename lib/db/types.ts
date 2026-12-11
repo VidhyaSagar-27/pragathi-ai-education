@@ -524,6 +524,20 @@ export interface RateLimitDbBucket {
   lockedUntil?: number;
 }
 
+export interface PendingSignupRecord {
+  id: string;
+  email: string;
+  name: string;
+  phone?: string;
+  classGrade?: string;
+  schoolName?: string;
+  parentName?: string;
+  location?: string;
+  passwordHash: string;
+  expiresAt: number;
+  createdAt: number;
+}
+
 export interface DatabaseSchema {
   settings: WebsiteSettings;
   users: User[];
@@ -557,6 +571,7 @@ export interface DatabaseSchema {
   globalRevocationEpoch?: number;
   otpChallenges?: OtpChallengeRecord[];
   rateLimitBuckets?: Record<string, RateLimitDbBucket>;
+  pendingSignups?: PendingSignupRecord[];
 }
 
 export type FeePaymentStatus = 'PAID' | 'PARTIALLY_PAID' | 'PENDING' | 'OVERDUE';

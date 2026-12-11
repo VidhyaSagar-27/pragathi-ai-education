@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { spawn } from 'node:child_process';
 
 const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3100';
 const PG_ENDPOINT = process.env.ISOLATED_PG_ENDPOINT || 'http://127.0.0.1:55432';
@@ -712,4 +713,177 @@ test('8. Attendance, fee payment integrity, public registration workflow, and /a
     headers: { Cookie: adminCookie },
   });
   assert.equal(postRevCheck.status, 401);
+});
+
+test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Email OTP Account Activation, and Security Overview', async () => {
+  // Run full normalized schema + backfill script against the live isolated PG server
+  await new Promise((resolve, reject) => {
+    const mig = spawn(process.execPath, ['scripts/migrate-to-normalized.mjs', '--endpoint'], {
+      cwd: process.cwd(),
+      env: { ...process.env, ISOLATED_PG_ENDPOINT: PG_ENDPOINT },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let out = '';
+    let err = '';
+    mig.stdout.on('data', (d) => (out += d.toString()));
+    mig.stderr.on('data', (d) => (err += d.toString()));
+    mig.on('exit', (code) => {
+      if (code !== 0) return reject(new Error(`Migration exited ${code}: ${err}\n${out}`));
+      const parsed = JSON.parse(out);
+      assert.equal(parsed.success, true, `Migration parity errors: ${JSON.stringify(parsed.mismatches)}`);
+      resolve();
+    });
+  });
+
+  // Wait > 1.2s so negative cache expires and server auto-switches to Normalized PostgreSQL
+  await new Promise((r) => setTimeout(r, 1300));
+
+  // Admin re-authenticates on normalized PostgreSQL tables
+  const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: TEST_ADMIN_EMAIL, password: TEST_ADMIN_CRED, roleTab: 'ADMIN' }),
+  });
+  assert.equal(loginRes.status, 200);
+  const chalCookie = cookieHeader(extractCookies(loginRes));
+
+  const userRows = await pgQuery("SELECT mfa FROM users WHERE id = 'usr_sec_admin' LIMIT 1");
+  const encParts = userRows[0].mfa.secretEncrypted.split('.');
+  const encKey = crypto.createHash('sha256').update(`mfa-key:${JWT_SECRET}`).digest();
+  const decipher = crypto.createDecipheriv('aes-256-gcm', encKey, Buffer.from(encParts[0], 'base64'));
+  decipher.setAuthTag(Buffer.from(encParts[1], 'base64'));
+  const plainSecret = Buffer.concat([
+    decipher.update(Buffer.from(encParts[2], 'base64')),
+    decipher.final(),
+  ]).toString('utf8');
+
+  const verifyRes = await fetch(`${BASE_URL}/api/auth/mfa/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: chalCookie },
+    body: JSON.stringify({ method: 'TOTP', code: generateTotp(plainSecret) }),
+  });
+  assert.equal(verifyRes.status, 200);
+  const adminCookie = cookieHeader(extractCookies(verifyRes));
+
+  // Overview reflects live Normalized PostgreSQL engine & Admin MFA protection
+  const ovRes = await fetch(`${BASE_URL}/api/admin/overview`, {
+    headers: { Cookie: adminCookie },
+  });
+  assert.equal(ovRes.status, 200);
+  const ovJson = await ovRes.json();
+  assert.equal(ovJson.securityOverview?.normalizedActive, true);
+  assert.equal(ovJson.securityOverview?.storageEngine, 'Normalized PostgreSQL');
+  assert.equal(ovJson.securityOverview?.adminMfaEnabled, true);
+
+  // Transactional Attendance POST & DELETE directly against normalized tables
+  const attRes = await fetch(`${BASE_URL}/api/admin/attendance`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      date: '2099-12-30',
+      records: [{ studentId: 'usr_sec_stu_a', status: 'LATE', remarks: 'Normalized TX' }],
+    }),
+  });
+  assert.equal(attRes.status, 200);
+  const attRow = await pgQuery("SELECT status FROM attendance_records WHERE attendance_date = '2099-12-30' AND student_id = 'usr_sec_stu_a'");
+  assert.equal(attRow[0]?.status, 'LATE');
+
+  const attDel = await fetch(`${BASE_URL}/api/admin/attendance?date=2099-12-30`, {
+    method: 'DELETE',
+    headers: { Cookie: adminCookie },
+  });
+  assert.equal(attDel.status, 200);
+
+  // Transactional Payment POST recalculates fee_profiles atomically, then DELETE restores balance
+  const payRes = await fetch(`${BASE_URL}/api/admin/fees/payments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      studentId: 'usr_sec_stu_a',
+      amount: 600,
+      paymentDate: '2099-12-30',
+      paymentMethod: 'UPI',
+      transactionId: 'TXN-NORM-001',
+    }),
+  });
+  assert.equal(payRes.status, 200);
+  const payJson = await payRes.json();
+  assert.equal(payJson.studentSummary?.totalPaid, 600);
+  const fpRow = await pgQuery("SELECT amount_paid, status FROM fee_profiles WHERE student_id = 'usr_sec_stu_a'");
+  assert.equal(Number(fpRow[0]?.amount_paid), 600);
+
+  const payDelRes = await fetch(`${BASE_URL}/api/admin/fees/payments?id=${encodeURIComponent(payJson.payment.id)}`, {
+    method: 'DELETE',
+    headers: { Cookie: adminCookie },
+  });
+  assert.equal(payDelRes.status, 200);
+
+  // Public Self-Service Account Registration with Email OTP on Normalized PostgreSQL
+  const publicEmail = 'new.public.learner@example.com';
+  const weakPwdRes = await fetch(`${BASE_URL}/api/auth/register-account`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      step: 'request-otp',
+      name: 'Public Learner',
+      email: publicEmail,
+      password: 'weak',
+    }),
+  });
+  assert.equal(weakPwdRes.status, 400);
+
+  const signupPass = 'StrongLearner#2026!';
+  const reqSignupRes = await fetch(`${BASE_URL}/api/auth/register-account`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      step: 'request-otp',
+      name: 'Public Learner',
+      email: publicEmail,
+      phone: '9000088888',
+      classGrade: '9',
+      location: 'Hyderabad',
+      password: signupPass,
+    }),
+  });
+  assert.equal(reqSignupRes.status, 200);
+  const reqSignupJson = await reqSignupRes.json();
+  assert.equal(reqSignupJson.deliveryStatus, 'STAGING_BLOCKED');
+
+  // Set deterministic test code hash in normalized otp_challenges table
+  const activationCode = '847291';
+  const otpRows = await pgQuery(
+    "SELECT id, salt FROM otp_challenges WHERE LOWER(email) = $1 AND purpose = 'ACCOUNT_ACTIVATION' AND used = false LIMIT 1",
+    [publicEmail]
+  );
+  assert.ok(otpRows.length === 1);
+  const codeHash = crypto.createHmac('sha256', JWT_SECRET).update(`${otpRows[0].salt}:${activationCode}`).digest('hex');
+  await pgQuery('UPDATE otp_challenges SET code_hash = $1 WHERE id = $2', [codeHash, otpRows[0].id]);
+
+  // Verify OTP & activate public student account
+  const verifySignupRes = await fetch(`${BASE_URL}/api/auth/register-account`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      step: 'verify-otp',
+      email: publicEmail,
+      code: activationCode,
+    }),
+  });
+  assert.equal(verifySignupRes.status, 200);
+  const verifySignupJson = await verifySignupRes.json();
+  assert.ok(verifySignupJson.rollNumber?.startsWith('PRG'));
+  assert.equal(verifySignupJson.user?.emailVerified, true);
+  assert.equal(verifySignupJson.user?.passwordHash, undefined);
+  const pubCookies = extractCookies(verifySignupRes);
+  assert.ok(pubCookies.pragathi_ai_auth_token);
+
+  // Activated student can access own /api/auth/me & /api/student/records immediately
+  const meRes = await fetch(`${BASE_URL}/api/auth/me`, {
+    headers: { Cookie: cookieHeader(pubCookies) },
+  });
+  assert.equal(meRes.status, 200);
+  const meJson = await meRes.json();
+  assert.equal(meJson.user?.emailVerified, true);
+  assert.equal(meJson.user?.role, 'STUDENT');
 });

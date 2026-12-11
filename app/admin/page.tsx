@@ -36,6 +36,16 @@ export default function AdminOverviewPage() {
     recentRegistrations: any[];
     recentPartnerships: any[];
     recentMessages: any[];
+    securityOverview?: {
+      storageEngine: string;
+      normalizedActive: boolean;
+      adminMfaEnabled: boolean;
+      isSuperAdmin: boolean;
+      auditLogCount: number;
+      verifiedEmailStudents: number;
+      legacyBiometricCount: number;
+      recentSecurityLogs: any[];
+    };
   }>({
     stats: {
       totalStudents: 0,
@@ -126,7 +136,7 @@ export default function AdminOverviewPage() {
             <span>Highest Authority Level</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            PRAGATHI AI Control Centre
+            Pragathi Learnspaces Executive Control Centre
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Real-time platform metrics, enrollment moderation, school partnerships, and curriculum control.
@@ -436,6 +446,79 @@ export default function AdminOverviewPage() {
         </div>
 
       </div>
+
+      {/* Enterprise Security & Storage Governance Panel (Phase 2/4) */}
+      {data.securityOverview && (
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-subtle space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <div className="flex items-center space-x-2 text-xs font-bold text-teal-700 uppercase tracking-wider">
+                <ShieldCheck className="w-4 h-4" />
+                <span>Platform Security & Database Governance</span>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                PRAGATHI LEARNSPACES PRIVATE LIMITED • Live runtime posture, MFA, and recent audit activity
+              </p>
+            </div>
+            {data.securityOverview.isSuperAdmin && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!confirm('Revoke all existing sessions across every account? You will need to sign in again.')) return;
+                  const res = await fetch('/api/auth/revoke-sessions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ scope: 'global' }),
+                  });
+                  const r = await res.json();
+                  alert(r.message || r.error || 'Session revocation completed.');
+                  window.location.href = '/login';
+                }}
+                className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition cursor-pointer shrink-0"
+              >
+                Global Session Revocation
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+              <span className="text-slate-500 font-semibold block">Database Engine</span>
+              <strong className="text-slate-900 mt-1 block">{data.securityOverview.storageEngine}</strong>
+            </div>
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+              <span className="text-slate-500 font-semibold block">Admin MFA Guard</span>
+              <strong className={`mt-1 block ${data.securityOverview.adminMfaEnabled ? 'text-emerald-700' : 'text-amber-700'}`}>
+                {data.securityOverview.adminMfaEnabled ? 'Active (TOTP + Recovery)' : 'Setup Recommended'}
+              </strong>
+            </div>
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+              <span className="text-slate-500 font-semibold block">Security Audit Events</span>
+              <strong className="text-slate-900 mt-1 block">{data.securityOverview.auditLogCount} Recorded</strong>
+            </div>
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+              <span className="text-slate-500 font-semibold block">Verified Email Learners</span>
+              <strong className="text-teal-700 mt-1 block">{data.securityOverview.verifiedEmailStudents} Accounts</strong>
+            </div>
+          </div>
+
+          {data.securityOverview.recentSecurityLogs?.length > 0 && (
+            <div className="space-y-1.5 pt-1">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                Recent Audit Trail
+              </span>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {data.securityOverview.recentSecurityLogs.slice(0, 4).map((log: any) => (
+                  <div key={log.id} className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between text-[11px]">
+                    <span className="font-mono font-bold text-slate-800 truncate">{log.action}</span>
+                    <span className="text-slate-500 shrink-0 ml-2">{log.performedBy}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
     </div>
   );

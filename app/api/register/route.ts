@@ -3,14 +3,14 @@ import { getDb, updateDb, generateRegistrationId } from '@/lib/db';
 import { StudentRegistration, DuplicateMatchInfo } from '@/lib/db/types';
 import { normalizePhone, normalizeEmail, normalizeStudentName } from '@/lib/family/normalization';
 import { triggerAutomationEvent } from '@/lib/automation/engine';
-import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { checkRateLimitDistributed, getClientIp } from '@/lib/security/rateLimit';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 
 export async function POST(req: NextRequest) {
   if (!verifySameOriginRequest(req)) {
     return NextResponse.json({ error: 'Cross-site request rejected.' }, { status: 403 });
   }
-  const limit = checkRateLimit(`register:ip:${getClientIp(req)}`, {
+  const limit = await checkRateLimitDistributed(`register:ip:${getClientIp(req)}`, {
     maxAttempts: 15,
     windowMs: 15 * 60 * 1000,
     lockDurationMs: 15 * 60 * 1000,

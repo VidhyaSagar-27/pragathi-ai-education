@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth/session';
 import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
+import { recordPaymentTransactional, deletePaymentTransactional } from '@/lib/db/normalized';
 import { PaymentRecord, PaymentMethod, FeePaymentStatus } from '@/lib/db/types';
 
 export const dynamic = 'force-dynamic';
@@ -61,7 +62,23 @@ export async function POST(req: NextRequest) {
     let createdPayment: PaymentRecord | null = null;
     let studentSummary: any = null;
 
-    await updateDb((db) => {
+    const txRes = await recordPaymentTransactional({
+      studentId,
+      amount: numAmount,
+      paymentDate,
+      paymentMethod: paymentMethod as PaymentMethod,
+      transactionId,
+      notes,
+      recordedBy: session.userId,
+      recordedByName: recordedName,
+      now,
+    });
+
+    if (txRes.handled) {
+      createdPayment = txRes.payment || null;
+      studentSummary = txRes.studentSummary || null;
+    } else {
+      await updateDb((db) => {
       const studentIndex = (db.users || []).findIndex((u) => u.id === studentId);
       if (studentIndex === -1) {
         throw new Error('Student not found');
@@ -161,6 +178,7 @@ export async function POST(req: NextRequest) {
         timestamp: now,
       });
     });
+    }
 
     return NextResponse.json({
       success: true,
@@ -193,7 +211,17 @@ export async function DELETE(req: NextRequest) {
   let studentSummary: any = null;
 
   try {
-    await updateDb((db) => {
+    const txDel = await deletePaymentTransactional({
+      paymentId,
+      performedBy: performerName,
+      now,
+    });
+
+    if (txDel.handled) {
+      deletedPayment = txDel.deletedPayment || null;
+      studentSummary = txDel.studentSummary || null;
+    } else {
+      await updateDb((db) => {
       if (!db.payments) db.payments = [];
       const paymentIndex = db.payments.findIndex(
         (p) => p.id === paymentId || p.receiptNumber === paymentId
@@ -282,6 +310,7 @@ export async function DELETE(req: NextRequest) {
         timestamp: now,
       });
     });
+    }
 
     return NextResponse.json({
       success: true,

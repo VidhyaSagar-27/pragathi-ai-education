@@ -62,7 +62,7 @@ export default function SchoolPartnershipSection() {
               Institutional Collaboration
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-              Bring PRAGATHI AI to Your School
+              Bring Pragathi Learnspaces to Your School
             </h2>
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
               Equip your institution with a turnkey Artificial Intelligence education initiative. We provide structured curriculum, trained faculty assistance, student learning access, and practical project guidance.

@@ -62,7 +62,7 @@ export default async function AboutPage() {
           <WhyLearnAISection />
         </div>
 
-        {/* Why Choose PRAGATHI AI (8 Cards) */}
+        {/* Why Choose Pragathi Learnspaces (8 Cards) */}
         <div className="py-4">
           <WhyPragathiSection />
         </div>

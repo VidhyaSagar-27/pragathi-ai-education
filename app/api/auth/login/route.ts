@@ -6,7 +6,7 @@ import { User, UserRole } from '@/lib/db/types';
 import { signJwtToken, AUTH_COOKIE_NAME } from '@/lib/auth/jwt';
 import { isSecureRequest } from '@/lib/auth/session';
 import { sanitizeUser } from '@/lib/security/sanitize';
-import { checkRateLimit, getClientIp, resetRateLimitKey } from '@/lib/security/rateLimit';
+import { checkRateLimitDistributed, getClientIp, resetRateLimitKey } from '@/lib/security/rateLimit';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 
 const MFA_CHALLENGE_COOKIE = 'pragathi_mfa_challenge';
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
   }
 
   const clientIp = getClientIp(req);
-  const ipLimit = checkRateLimit(`login:ip:${clientIp}`, {
+  const ipLimit = await checkRateLimitDistributed(`login:ip:${clientIp}`, {
     maxAttempts: 25,
     windowMs: 15 * 60 * 1000,
     lockDurationMs: 15 * 60 * 1000,
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     }
 
     const idRateKey = `login:id:${rawIdentifier.toLowerCase()}`;
-    const idLimit = checkRateLimit(idRateKey, {
+    const idLimit = await checkRateLimitDistributed(idRateKey, {
       maxAttempts: 8,
       windowMs: 15 * 60 * 1000,
       lockDurationMs: 15 * 60 * 1000,

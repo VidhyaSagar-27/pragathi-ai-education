@@ -196,9 +196,52 @@ export const noCacheHeaders = {
   'Expires': '0',
 };
 
-type SqlExecutor = ((strings: TemplateStringsArray, ...values: any[]) => Promise<any[]>) & {
+export type SqlExecutor = ((strings: TemplateStringsArray, ...values: any[]) => Promise<any[]>) & {
   query?: (text: string, params?: any[]) => Promise<any[]>;
+  transaction?: (queriesOrFn: any) => Promise<any[]>;
 };
+
+export interface SqlStatementSpec {
+  text: string;
+  params?: any[];
+}
+
+export async function runSqlTransaction(
+  statements: SqlStatementSpec[]
+): Promise<Array<any[]>> {
+  if (statements.length === 0) return [];
+  const isolatedEndpoint = process.env.ISOLATED_PG_ENDPOINT;
+  if (isolatedEndpoint) {
+    const response = await fetch(`${isolatedEndpoint.replace(/\/+$/, '')}/transaction`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        queries: statements.map((s) => ({ query: s.text, params: s.params || [] })),
+      }),
+      cache: 'no-store',
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload?.error || `Isolated PostgreSQL transaction HTTP ${response.status}`);
+    }
+    return (payload.results || []).map((r: any) => r.rows || []);
+  }
+
+  const sql = getSqlClient();
+  if (typeof sql.transaction === 'function') {
+    return await sql.transaction((txn: any) =>
+      statements.map((s) => txn.query(s.text, s.params || []))
+    );
+  }
+
+  const out: Array<any[]> = [];
+  for (const s of statements) {
+    if (sql.query) {
+      out.push(await sql.query(s.text, s.params || []));
+    }
+  }
+  return out;
+}
 
 function buildParameterizedSql(strings: TemplateStringsArray, values: any[]) {
   let text = strings[0];
@@ -208,7 +251,7 @@ function buildParameterizedSql(strings: TemplateStringsArray, values: any[]) {
   return { text, params: values };
 }
 
-function getSqlClient(): SqlExecutor {
+export function getSqlClient(): SqlExecutor {
   // Isolated local PostgreSQL HTTP bridge (used strictly in automated test / isolated staging harness)
   const isolatedEndpoint = process.env.ISOLATED_PG_ENDPOINT;
   if (isolatedEndpoint) {
@@ -313,6 +356,12 @@ let memoryCache: { data: DatabaseSchema; timestamp: number } | null = null;
 const CACHE_TTL_MS = 3000; // 3 seconds TTL (drastically reduces Neon queries during traffic spikes)
 let writeQueue: Promise<any> = Promise.resolve();
 
+import {
+  hasNormalizedTables,
+  loadNormalizedDatabase,
+  syncNormalizedDatabase,
+} from './normalized';
+
 export function invalidateDbCache() {
   memoryCache = null;
 }
@@ -327,12 +376,21 @@ async function saveDatabase(data: DatabaseSchema): Promise<void> {
     ON CONFLICT (id) DO UPDATE
     SET data = EXCLUDED.data, updated_at = NOW()
   `;
+  if (await hasNormalizedTables()) {
+    await syncNormalizedDatabase(data);
+  }
 }
 
 export async function getDb(forceFresh = false): Promise<DatabaseSchema> {
   const now = Date.now();
   if (!forceFresh && memoryCache && (now - memoryCache.timestamp < CACHE_TTL_MS)) {
     return memoryCache.data;
+  }
+
+  const normalizedDb = await loadNormalizedDatabase();
+  if (normalizedDb) {
+    memoryCache = { data: normalizedDb, timestamp: Date.now() };
+    return normalizedDb;
   }
 
   const sql = getSqlClient();

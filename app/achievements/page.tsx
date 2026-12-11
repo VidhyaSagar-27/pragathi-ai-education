@@ -29,7 +29,7 @@ export default async function AchievementsPage() {
               Student Achievements & Honors
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Celebrating the breakthrough innovations, competition laureates, and academic milestones achieved by our PRAGATHI AI students across India.
+              Celebrating the breakthrough innovations, competition laureates, and academic milestones achieved by our Pragathi Learnspaces students across India.
             </p>
 
             <div className="mt-8 flex justify-center gap-4">
@@ -63,7 +63,7 @@ export default async function AchievementsPage() {
                 href="/register"
                 className="inline-flex items-center space-x-2 px-6 py-3 bg-teal-500 hover:bg-teal-600 text-brand-navy font-bold rounded-xl text-sm transition"
               >
-                <span>Enroll in PRAGATHI AI</span>
+                <span>Enroll in Pragathi Learnspaces</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

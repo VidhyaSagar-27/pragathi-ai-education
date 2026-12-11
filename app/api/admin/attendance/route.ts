@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth/session';
 import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
+import { upsertAttendanceTransactional, deleteAttendanceDateTransactional } from '@/lib/db/normalized';
 import { AttendanceRecord, AttendanceStatus, User } from '@/lib/db/types';
 
 export const dynamic = 'force-dynamic';
@@ -180,7 +181,16 @@ export async function POST(req: NextRequest) {
     const now = new Date().toISOString();
     const markerName = session.name || (session.role === 'ADMIN' ? 'Administrator' : 'Instructor');
 
-    await updateDb((db) => {
+    const normalizedDone = await upsertAttendanceTransactional({
+      date,
+      records,
+      markedBy: session.userId,
+      markedByName: markerName,
+      now,
+    });
+
+    if (!normalizedDone) {
+      await updateDb((db) => {
       if (!db.attendance) db.attendance = [];
       const studentMap = new Map<string, User>();
       (db.users || []).forEach((u) => {
@@ -247,6 +257,7 @@ export async function POST(req: NextRequest) {
         timestamp: now,
       });
     });
+    }
 
     return NextResponse.json({
       success: true,
@@ -277,7 +288,15 @@ export async function DELETE(req: NextRequest) {
 
   let removedCount = 0;
   try {
-    await updateDb((db) => {
+    const txRes = await deleteAttendanceDateTransactional({
+      date,
+      deletedBy: markerName,
+      now,
+    });
+    if (txRes.handled) {
+      removedCount = txRes.removedCount;
+    } else {
+      await updateDb((db) => {
       if (!db.attendance) db.attendance = [];
       const beforeCount = db.attendance.length;
       db.attendance = db.attendance.filter((a) => a.date !== date);
@@ -295,6 +314,7 @@ export async function DELETE(req: NextRequest) {
         timestamp: now,
       });
     });
+    }
 
     return NextResponse.json({
       success: true,

@@ -54,7 +54,7 @@ export default async function ActivitiesPage() {
           <div className="max-w-6xl mx-auto space-y-8">
             <div className="text-center max-w-2xl mx-auto">
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-                Why Activities are Core to PRAGATHI AI
+                Why Activities are Core to Pragathi Learnspaces
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-2">
                 We believe true AI literacy happens when students experiment, fail, iterate, and build real systems.

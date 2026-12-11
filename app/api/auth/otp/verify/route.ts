@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getDb, recordSecurityAuditLog } from '@/lib/db';
 import { verifyEmailOtp } from '@/lib/auth/otp';
 import { signJwtToken } from '@/lib/auth/jwt';
-import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { checkRateLimitDistributed, getClientIp } from '@/lib/security/rateLimit';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 
 const VerifyOtpSchema = z.object({
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   }
 
   const clientIp = getClientIp(req);
-  const ipLimit = checkRateLimit(`otp:verify:ip:${clientIp}`, {
+  const ipLimit = await checkRateLimitDistributed(`otp:verify:ip:${clientIp}`, {
     maxAttempts: 20,
     windowMs: 15 * 60 * 1000,
     lockDurationMs: 15 * 60 * 1000,

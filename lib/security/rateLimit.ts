@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { checkRateLimitNormalized } from '@/lib/db/normalized';
 
 interface RateBucket {
   count: number;
@@ -98,4 +99,21 @@ export function checkRateLimit(
 
 export function resetRateLimitKey(key: string): void {
   getStore().delete(key);
+}
+
+/**
+ * Distributed PostgreSQL-backed rate limiter when normalized tables are enabled,
+ * seamlessly falling back to the fast in-memory window otherwise.
+ */
+export async function checkRateLimitDistributed(
+  key: string,
+  options: { maxAttempts: number; windowMs: number; lockDurationMs?: number }
+): Promise<RateLimitCheckResult> {
+  try {
+    const dbResult = await checkRateLimitNormalized(key, options);
+    if (dbResult) return dbResult;
+  } catch (err) {
+    console.warn('Distributed rate limit query error, falling back to local memory window:', err);
+  }
+  return checkRateLimit(key, options);
 }

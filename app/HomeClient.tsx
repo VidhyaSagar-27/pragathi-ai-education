@@ -231,7 +231,7 @@ export default function HomeClient({ initialData }: HomeClientProps) {
                 Empowering India&apos;s School Students with AI Literacy
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                PRAGATHI AI is an educational movement designed to introduce artificial intelligence in a simple, practical, engaging, and understandable way. We bridge the gap between abstract academic theory and hands-on technological creation.
+                Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED) is an educational technology initiative designed to introduce artificial intelligence in a simple, practical, engaging, and understandable way. We bridge the gap between abstract academic theory and hands-on technological creation.
               </p>
 
               <div className="space-y-3 pt-1">
@@ -265,7 +265,7 @@ export default function HomeClient({ initialData }: HomeClientProps) {
                   href="/about"
                   className="inline-flex items-center space-x-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-sm"
                 >
-                  <span>Learn More About PRAGATHI AI</span>
+                  <span>Learn More About Pragathi Learnspaces</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -338,7 +338,7 @@ export default function HomeClient({ initialData }: HomeClientProps) {
                     Student Achievements & Honors
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Celebrating outstanding accomplishments, National AI Olympiad laureates, and creative capstone prototypes created by PRAGATHI AI learners.
+                    Celebrating outstanding accomplishments, National AI Olympiad laureates, and creative capstone prototypes created by Pragathi Learnspaces learners.
                   </p>
                 </div>
                 <Link
@@ -353,15 +353,15 @@ export default function HomeClient({ initialData }: HomeClientProps) {
           </div>
         </section>
 
-        {/* 7. Bring PRAGATHI AI to Your School Banner */}
+        {/* 7. Bring Pragathi Learnspaces to Your School Banner */}
         <section className="py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-brand-navy to-indigo-950 text-white">
           <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-8">
             <div className="space-y-3 max-w-xl">
               <span className="px-3 py-1 rounded-full bg-teal-500/20 text-teal-400 text-xs font-bold uppercase tracking-wider">
-                For School Principals & Trustees
+                For School Principals & Institutions
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-white leading-tight">
-                Bring PRAGATHI AI to Your School Campus
+                Bring Pragathi Learnspaces to Your School Campus
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                 Empower your students with a turnkey AI curriculum, teacher training certification, and interactive cloud labs aligned with national curriculum guidelines.

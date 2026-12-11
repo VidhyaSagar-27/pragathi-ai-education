@@ -25,6 +25,8 @@ export const COMPANY_IDENTITY = {
   additionalPhones: ['+91 9618611522', '+91 6281738986'] as string[],
   websiteUrl: 'https://pragathi-learnspaces.vercel.app',
   logoUrl: '/images/logo.png',
+  symbolUrl: '/images/logo-symbol.png',
+  symbolDarkUrl: '/images/logo-symbol-dark.png',
   programName: 'Pragathi AI Foundation Program',
 } as const;
 
@@ -1217,7 +1219,7 @@ export function resolveCompanySettings(raw?: Partial<WebsiteSettings> | null): W
       Array.isArray(s.additionalPhones) && s.additionalPhones.length > 0
         ? s.additionalPhones
         : [...COMPANY_IDENTITY.additionalPhones],
-    showAdditionalContacts: Boolean(s.showAdditionalContacts),
+    showAdditionalContacts: s.showAdditionalContacts !== false,
     email: resolvedEmail,
     instagramHandle: s.instagramHandle && s.instagramHandle !== '@pragathi_ai' ? s.instagramHandle : '',
     instagramUrl: s.instagramUrl && !s.instagramUrl.includes('pragathi_ai') ? s.instagramUrl : '',

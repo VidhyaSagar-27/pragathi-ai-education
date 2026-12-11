@@ -18,7 +18,6 @@ import {
   Lightbulb,
   Palette,
   ShieldCheck,
-  Sparkles,
   Target,
   User,
 } from 'lucide-react';
@@ -52,10 +51,10 @@ interface HomeClientProps {
 }
 
 const DIVISION_ICONS: Record<string, React.ReactNode> = {
-  'education-training': <BookOpen className="w-6 h-6 text-teal-700" />,
-  'software-technology': <Code2 className="w-6 h-6 text-teal-700" />,
-  'digital-creative': <Palette className="w-6 h-6 text-teal-700" />,
-  'research-innovation': <Lightbulb className="w-6 h-6 text-teal-700" />,
+  'education-training': <BookOpen className="w-5 h-5 text-teal-700" />,
+  'software-technology': <Code2 className="w-5 h-5 text-teal-700" />,
+  'digital-creative': <Palette className="w-5 h-5 text-teal-700" />,
+  'research-innovation': <Lightbulb className="w-5 h-5 text-teal-700" />,
 };
 
 export default function HomeClient({
@@ -70,7 +69,6 @@ export default function HomeClient({
   const tagline = settings.tagline || COMPANY_IDENTITY.tagline;
   const heroHeading = settings.heroHeading || COMPANY_IDENTITY.heroHeading;
   const heroDescription = settings.heroDescription || COMPANY_IDENTITY.heroDescription;
-  const logoUrl = settings.logoUrl || COMPANY_IDENTITY.logoUrl;
 
   const whoWeAre = settings.whoWeAre || WHO_WE_ARE_TEXT;
   const mission = settings.missionStatement || MISSION_TEXT;
@@ -96,64 +94,77 @@ export default function HomeClient({
     publishedProjects.length > 0 || publishedActivities.length > 0 || publishedGallery.length > 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-white text-slate-900">
       {/* 1. Corporate Navigation */}
       <Navbar />
 
       <main className="flex-1 pt-16">
-        {/* 2. Corporate Hero */}
-        <section className="relative bg-gradient-to-br from-[#0a2540] via-[#0e3256] to-[#0c4a56] text-white overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(20,184,166,0.18),transparent_48%)] pointer-events-none" />
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-22 relative z-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-8 space-y-6">
-                <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-teal-300">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{tagline}</span>
-                </div>
+        {/* 2. Redesigned Corporate Hero (Restrained Editorial Hierarchy, No White Box Card, No Heavy Gradients) */}
+        <section className="bg-[#0a2540] text-white border-b border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+              <div className="lg:col-span-7 space-y-6">
+                <p className="text-xs font-medium tracking-[0.2em] uppercase text-teal-300">
+                  {tagline}
+                </p>
 
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12] text-white">
+                <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-tight leading-[1.16] text-white">
                   {heroHeading}
                 </h1>
 
-                <p className="text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
+                <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed font-normal">
                   {heroDescription}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-4 pt-2">
+                <div className="flex flex-wrap items-center gap-3.5 pt-2">
                   <Link
                     href="/services"
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-[#0a2540] text-sm font-bold shadow-lg transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition-colors"
                   >
                     <span>Explore Our Services</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                   <a
                     href="#contact"
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/25 transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-transparent hover:bg-white/10 text-white text-sm font-medium border border-white/25 transition-colors"
                   >
                     <span>Connect With Us</span>
                   </a>
                 </div>
               </div>
 
-              <div className="lg:col-span-4 flex justify-center lg:justify-end">
-                <div className="rounded-3xl bg-white p-7 sm:p-8 shadow-2xl border border-slate-200/80 max-w-xs w-full text-center space-y-4">
-                  <div className="w-36 h-36 mx-auto flex items-center justify-center">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={logoUrl}
-                      alt={`${brandName} Official Logo`}
-                      className="w-full h-full object-contain"
-                    />
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-6 sm:p-7 space-y-4">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                    <span className="text-xs font-medium tracking-wider uppercase text-teal-300">
+                      Business Divisions
+                    </span>
+                    <Link
+                      href="/services"
+                      className="text-xs text-slate-300 hover:text-white transition-colors"
+                    >
+                      All Services →
+                    </Link>
                   </div>
-                  <div className="border-t border-slate-100 pt-3">
-                    <div className="text-xs font-extrabold tracking-wide text-[#0a2540]">
-                      {legalName}
-                    </div>
-                    <div className="text-[11px] font-semibold tracking-widest text-teal-700 uppercase mt-1">
-                      {tagline}
-                    </div>
+
+                  <div className="divide-y divide-white/10">
+                    {divisions.map((div) => (
+                      <Link
+                        key={div.id}
+                        href={`/services/${div.slug}`}
+                        className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1 group"
+                      >
+                        <div>
+                          <div className="text-sm font-medium text-white group-hover:text-teal-300 transition-colors">
+                            {div.name}
+                          </div>
+                          <div className="text-xs text-slate-400 line-clamp-1 mt-0.5">
+                            {div.shortLabel}
+                          </div>
+                        </div>
+                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-teal-300 shrink-0 transition-colors" />
+                      </Link>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -162,35 +173,35 @@ export default function HomeClient({
         </section>
 
         {/* 3. Who We Are */}
-        <section className="py-16 bg-white border-b border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-8 space-y-4">
-              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-700">
+              <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-teal-700">
                 <Building2 className="w-4 h-4" />
                 <span>Who We Are</span>
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540]">
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540]">
                 Connecting Learning, Technology, Creativity &amp; Innovation
               </h2>
-              <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line max-w-3xl">
                 {whoWeAre}
               </p>
               <div className="pt-2">
                 <Link
                   href="/about"
-                  className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:text-teal-900"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-teal-700 hover:text-[#0a2540] transition-colors"
                 >
-                  <span>Read more about {brandName}</span>
+                  <span>About {brandName}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </div>
 
             <div className="lg:col-span-4 rounded-2xl bg-slate-50 border border-slate-200 p-6 space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#0a2540]">
-                Corporate Identity
+              <div className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                Registered Corporate Details
               </div>
-              <div className="text-sm font-extrabold text-[#0a2540]">{legalName}</div>
+              <div className="text-sm font-semibold text-[#0a2540]">{legalName}</div>
               <div className="text-xs font-mono text-teal-800">
                 CIN: {settings.cin || COMPANY_IDENTITY.cin}
               </div>
@@ -205,26 +216,26 @@ export default function HomeClient({
         </section>
 
         {/* 4. Our Services & Solutions — Four Divisions */}
-        <section className="py-16 bg-slate-50 border-b border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+                <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
                   Our Services &amp; Solutions
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540] mt-1">
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
                   Four Core Business Divisions
                 </h2>
                 <p className="text-sm text-slate-600 mt-1.5 max-w-2xl">
-                  Explore our four divisions to view detailed service focus areas, intended
-                  audiences, and submit dedicated requirements.
+                  Explore our four divisions to review individual service scope, focus areas, and
+                  submit structured enquiries.
                 </p>
               </div>
               <Link
                 href="/services"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0a2540] hover:bg-[#113961] text-white text-xs font-bold shrink-0 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0a2540] hover:bg-[#113961] text-white text-xs font-medium shrink-0 transition-colors"
               >
-                <span>View All Services Directory</span>
+                <span>View All Services</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -234,25 +245,25 @@ export default function HomeClient({
                 <Link
                   key={div.id}
                   href={`/services/${div.slug}`}
-                  className="group rounded-2xl bg-white border border-slate-200 p-6 sm:p-7 shadow-sm hover:border-teal-400 hover:shadow-md transition-all flex flex-col justify-between"
+                  className="group rounded-2xl bg-white border border-slate-200 p-6 sm:p-7 hover:border-teal-500/60 transition-colors flex flex-col justify-between"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
-                      <div className="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center">
                         {DIVISION_ICONS[div.id] || <BookOpen className="w-5 h-5 text-teal-700" />}
                       </div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-3 py-1 rounded-full">
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                         {div.shortLabel}
                       </span>
                     </div>
-                    <h3 className="text-xl font-bold text-[#0a2540] group-hover:text-teal-700 transition-colors">
+                    <h3 className="text-lg font-semibold text-[#0a2540] group-hover:text-teal-700 transition-colors">
                       {div.name}
                     </h3>
                     <p className="text-sm text-slate-600 leading-relaxed">{div.introduction}</p>
                   </div>
-                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-teal-700">
-                    <span>Explore Division &amp; Services</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-medium text-teal-700">
+                    <span>Explore Division</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </Link>
               ))}
@@ -261,35 +272,35 @@ export default function HomeClient({
         </section>
 
         {/* 5. Mission & Vision */}
-        <section className="py-16 bg-white border-b border-slate-200">
+        <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="rounded-3xl bg-slate-50 border border-slate-200 p-7 sm:p-8 space-y-3">
-              <div className="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-7 sm:p-8 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-teal-700">
                 <Target className="w-5 h-5" />
               </div>
-              <h2 className="text-2xl font-extrabold text-[#0a2540]">Our Mission</h2>
-              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{mission}</p>
+              <h2 className="text-xl font-semibold text-[#0a2540]">Our Mission</h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{mission}</p>
             </div>
 
-            <div className="rounded-3xl bg-slate-50 border border-slate-200 p-7 sm:p-8 space-y-3">
-              <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0a2540]">
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-7 sm:p-8 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0a2540]">
                 <Compass className="w-5 h-5" />
               </div>
-              <h2 className="text-2xl font-extrabold text-[#0a2540]">Our Vision</h2>
-              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{vision}</p>
+              <h2 className="text-xl font-semibold text-[#0a2540]">Our Vision</h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{vision}</p>
             </div>
           </div>
         </section>
 
         {/* 6. Our Core Values */}
-        <section className="py-16 bg-slate-50 border-b border-slate-200">
+        <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div>
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-700">
+              <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-teal-700">
                 <HeartHandshake className="w-4 h-4" />
                 <span>Our Core Values</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540] mt-1">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
                 Guided by Purpose and Responsibility
               </h2>
             </div>
@@ -298,9 +309,9 @@ export default function HomeClient({
               {coreValues.map((val) => (
                 <div
                   key={val.id}
-                  className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs space-y-2"
+                  className="rounded-xl bg-white border border-slate-200 p-5 space-y-1.5"
                 >
-                  <div className="flex items-center gap-2 font-bold text-sm text-[#0a2540]">
+                  <div className="flex items-center gap-2 font-semibold text-sm text-[#0a2540]">
                     <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" />
                     <span>{val.title}</span>
                   </div>
@@ -312,41 +323,41 @@ export default function HomeClient({
         </section>
 
         {/* 7. Learn • Explore • Create Approach */}
-        <section className="py-16 bg-white border-b border-slate-200">
+        <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="max-w-2xl">
-              <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+              <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
                 Our Approach
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540] mt-1">
-                Learn • Explore • Create
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
+                {tagline}
               </h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-2">
-                <span className="text-xs font-extrabold tracking-widest text-teal-700 uppercase">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-6 space-y-2">
+                <span className="text-xs font-semibold tracking-widest text-teal-700 uppercase">
                   LEARN
                 </span>
-                <p className="text-sm text-slate-700 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Build knowledge through understanding, structured education and continuous
                   development.
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-2">
-                <span className="text-xs font-extrabold tracking-widest text-teal-700 uppercase">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-6 space-y-2">
+                <span className="text-xs font-semibold tracking-widest text-teal-700 uppercase">
                   EXPLORE
                 </span>
-                <p className="text-sm text-slate-700 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Discover possibilities through curiosity, creativity, experimentation and emerging
                   technologies.
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-2">
-                <span className="text-xs font-extrabold tracking-widest text-teal-700 uppercase">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-6 space-y-2">
+                <span className="text-xs font-semibold tracking-widest text-teal-700 uppercase">
                   CREATE
                 </span>
-                <p className="text-sm text-slate-700 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Transform knowledge and ideas into practical applications, innovative solutions
                   and meaningful outcomes.
                 </p>
@@ -356,24 +367,24 @@ export default function HomeClient({
         </section>
 
         {/* 8. Innovation & Technology */}
-        <section className="py-14 bg-[#0a2540] text-white">
+        <section className="py-14 sm:py-16 bg-[#0a2540] text-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-300">
+              <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-teal-300">
                 <Cpu className="w-4 h-4" />
                 <span>Innovation &amp; Technology</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
                 Practical &amp; Responsible Technology Application
               </h2>
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">{innovation}</p>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{innovation}</p>
             </div>
             <div className="lg:col-span-4 flex lg:justify-end">
               <Link
                 href="/services/research-innovation"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-[#0a2540] text-sm font-bold transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition-colors"
               >
-                <span>Explore Research &amp; Innovation</span>
+                <span>Research &amp; Innovation</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -381,21 +392,21 @@ export default function HomeClient({
         </section>
 
         {/* 9. Our Initiatives */}
-        <section className="py-16 bg-slate-50 border-b border-slate-200">
+        <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+              <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
                 Our Initiatives
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540] mt-1">
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
                 Educational Programs &amp; Platforms
               </h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
+              <div className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between space-y-4">
                 <div>
-                  <h3 className="text-lg font-bold text-[#0a2540]">
+                  <h3 className="text-base font-semibold text-[#0a2540]">
                     Pragathi AI Foundation Program
                   </h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
@@ -407,22 +418,22 @@ export default function HomeClient({
                 <div className="flex flex-wrap gap-3 pt-2 border-t border-slate-100">
                   <Link
                     href="/curriculum"
-                    className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-900"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-[#0a2540]"
                   >
                     Explore Program <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <Link
                     href="/register"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#0a2540]"
+                    className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-[#0a2540]"
                   >
-                    Admissions Registration
+                    Admissions
                   </Link>
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
+              <div className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between space-y-4">
                 <div>
-                  <h3 className="text-lg font-bold text-[#0a2540]">
+                  <h3 className="text-base font-semibold text-[#0a2540]">
                     Pragathi Digital Learning Platform
                   </h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
@@ -434,22 +445,22 @@ export default function HomeClient({
                 <div className="flex flex-wrap gap-3 pt-2 border-t border-slate-100">
                   <Link
                     href="/login"
-                    className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-900"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-[#0a2540]"
                   >
-                    Access Portal Login <ArrowRight className="w-3.5 h-3.5" />
+                    Portal Login <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <Link
                     href="/verify-certificate"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#0a2540]"
+                    className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-[#0a2540]"
                   >
                     Verify Certificate
                   </Link>
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
+              <div className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between space-y-4">
                 <div>
-                  <h3 className="text-lg font-bold text-[#0a2540]">
+                  <h3 className="text-base font-semibold text-[#0a2540]">
                     Student Projects &amp; Practical Innovation
                   </h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
@@ -460,13 +471,13 @@ export default function HomeClient({
                 <div className="flex flex-wrap gap-3 pt-2 border-t border-slate-100">
                   <Link
                     href="/projects"
-                    className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-900"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-[#0a2540]"
                   >
-                    View Approved Projects <ArrowRight className="w-3.5 h-3.5" />
+                    Student Projects <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <Link
                     href="/playground"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#0a2540]"
+                    className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-[#0a2540]"
                   >
                     AI Playground
                   </Link>
@@ -476,16 +487,16 @@ export default function HomeClient({
           </div>
         </section>
 
-        {/* 10. Genuine Achievements & Activities (Hidden when empty) */}
+        {/* 10. Genuine Achievements & Activities (Hidden completely when empty) */}
         {hasGenuineHighlights && (
-          <section className="py-16 bg-white border-b border-slate-200">
+          <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+                  <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
                     Our Achievements &amp; Activities
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540] mt-1">
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
                     Turning Ideas into Meaningful Progress
                   </h2>
                   <p className="text-sm text-slate-600 mt-1.5 max-w-2xl">
@@ -493,7 +504,7 @@ export default function HomeClient({
                     development, creativity and continuous improvement.
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-3 text-xs font-bold">
+                <div className="flex flex-wrap gap-3 text-xs font-medium">
                   {publishedActivities.length > 0 && (
                     <Link href="/activities" className="text-teal-700 hover:underline">
                       Activities →
@@ -511,13 +522,13 @@ export default function HomeClient({
                 {publishedProjects.slice(0, 3).map((proj) => (
                   <div
                     key={proj.id}
-                    className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-2"
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 space-y-2"
                   >
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-teal-700">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-700">
                       <FolderKanban className="w-3.5 h-3.5" />
                       <span>{proj.category}</span>
                     </div>
-                    <h3 className="text-base font-bold text-[#0a2540]">{proj.title}</h3>
+                    <h3 className="text-base font-semibold text-[#0a2540]">{proj.title}</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{proj.summary}</p>
                   </div>
                 ))}
@@ -525,13 +536,13 @@ export default function HomeClient({
                 {publishedActivities.slice(0, 3).map((act) => (
                   <div
                     key={act.id}
-                    className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-2"
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 space-y-2"
                   >
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0a2540]">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0a2540]">
                       <Award className="w-3.5 h-3.5 text-teal-700" />
                       <span>{act.category}</span>
                     </div>
-                    <h3 className="text-base font-bold text-[#0a2540]">{act.title}</h3>
+                    <h3 className="text-base font-semibold text-[#0a2540]">{act.title}</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{act.description}</p>
                   </div>
                 ))}
@@ -541,13 +552,13 @@ export default function HomeClient({
         )}
 
         {/* 11. Founders & Leadership */}
-        <section className="py-16 bg-slate-50 border-b border-slate-200">
+        <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="max-w-3xl">
-              <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+              <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
                 Founders &amp; Leadership
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540] mt-1">
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
                 The People Behind Pragathi Learnspaces
               </h2>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
@@ -562,9 +573,9 @@ export default function HomeClient({
               {directors.map((director) => (
                 <div
                   key={director.id}
-                  className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex items-start gap-4"
+                  className="rounded-xl bg-white border border-slate-200 p-6 flex items-start gap-4"
                 >
-                  <div className="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                  <div className="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
                     {director.photoUrl ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
@@ -573,17 +584,17 @@ export default function HomeClient({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <User className="w-7 h-7 text-slate-500" />
+                      <User className="w-6 h-6 text-slate-500" />
                     )}
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="text-base font-extrabold text-[#0a2540]">{director.name}</h3>
-                    <div className="text-xs font-semibold text-teal-700">{director.role}</div>
+                    <h3 className="text-base font-semibold text-[#0a2540]">{director.name}</h3>
+                    <div className="text-xs font-medium text-teal-700">{director.role}</div>
                     {director.bio && (
                       <p className="text-xs text-slate-600 leading-relaxed pt-1">{director.bio}</p>
                     )}
                     {director.message && (
-                      <p className="text-xs italic text-slate-600 border-l-2 border-teal-400 pl-3 mt-1.5">
+                      <p className="text-xs italic text-slate-600 border-l-2 border-teal-500 pl-3 mt-1.5">
                         &ldquo;{director.message}&rdquo;
                       </p>
                     )}
@@ -592,7 +603,7 @@ export default function HomeClient({
                         href={director.linkedinUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline pt-1"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline pt-1"
                       >
                         <span>Profile</span>
                         <ExternalLink className="w-3 h-3" />
@@ -606,13 +617,13 @@ export default function HomeClient({
         </section>
 
         {/* 12. Company Journey */}
-        <section className="py-16 bg-white border-b border-slate-200">
+        <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+              <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
                 Milestones
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540] mt-1">
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
                 Our Company Journey
               </h2>
             </div>
@@ -621,13 +632,13 @@ export default function HomeClient({
               {journey.map((step) => (
                 <div
                   key={step.id}
-                  className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-2.5"
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 space-y-2"
                 >
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full">
-                    <Calendar className="w-3 h-3" />
+                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-800">
+                    <Calendar className="w-3.5 h-3.5 text-teal-700" />
                     <span>{step.date}</span>
                   </div>
-                  <h3 className="text-sm font-bold text-[#0a2540]">{step.title}</h3>
+                  <h3 className="text-sm font-semibold text-[#0a2540]">{step.title}</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">{step.description}</p>
                 </div>
               ))}
@@ -636,18 +647,18 @@ export default function HomeClient({
         </section>
 
         {/* 13. Partnerships & Collaboration */}
-        <section className="py-16 bg-slate-50 border-b border-slate-200">
+        <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="rounded-3xl bg-gradient-to-r from-[#0a2540] to-[#0f4859] text-white p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
+            <div className="rounded-2xl bg-[#0a2540] text-white p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="space-y-3 max-w-3xl">
-                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-300">
+                <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-teal-300">
                   <Handshake className="w-4 h-4" />
                   <span>Partnerships &amp; Collaboration</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
                   Growing Through Collaboration
                 </h2>
-                <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
                   We believe meaningful collaboration creates opportunities for shared learning,
                   technological development and innovation. Pragathi Learnspaces welcomes
                   discussions with schools, colleges, educational institutions, businesses,
@@ -658,7 +669,7 @@ export default function HomeClient({
               <div className="shrink-0">
                 <Link
                   href="/partnerships"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-[#0a2540] text-sm font-bold shadow-md transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition-colors"
                 >
                   <span>Connect for Collaboration</span>
                   <ArrowRight className="w-4 h-4" />

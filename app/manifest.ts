@@ -2,23 +2,32 @@ import { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Pragathi Learnspaces - AI Education & Learning Platform',
+    name: 'PRAGATHI LEARNSPACES PRIVATE LIMITED',
     short_name: 'Pragathi Learnspaces',
-    description: 'Empowering Young Minds with School AI Education, Multi-Mode Exams, and Hands-on Innovation - Pragathi Learnspaces.',
+    description:
+      'Empowering Education. Enabling Technology. Driving Innovation. Learn • Explore • Create.',
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',
-    theme_color: '#0f766e',
+    theme_color: '#0a2540',
     icons: [
       {
-        src: '/images/logo.png',
+        src: '/icon-192x192.png',
         sizes: '192x192',
         type: 'image/png',
+        purpose: 'any',
       },
       {
-        src: '/images/logo.png',
+        src: '/icon-512x512.png',
         sizes: '512x512',
         type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: '/icon-maskable-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
       },
     ],
   };

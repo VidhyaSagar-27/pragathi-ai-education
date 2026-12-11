@@ -60,6 +60,10 @@ export default async function DivisionDetailPage({ params }: DivisionPageProps) 
 
   const primaryCta = division.ctaOptions?.[0] || 'Submit Enquiry';
   const whatsappHref = getWhatsAppServiceHref(division.name, settings.phonePrimary);
+  const additionalPhones =
+    settings.showAdditionalContacts !== false
+      ? settings.additionalPhones || COMPANY_IDENTITY.additionalPhones
+      : [];
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -76,20 +80,20 @@ export default async function DivisionDetailPage({ params }: DivisionPageProps) 
           />
 
           {/* Division Hero */}
-          <header className="rounded-3xl bg-gradient-to-br from-[#0a2540] via-[#0f3459] to-[#0d4f5c] text-white p-8 sm:p-10 shadow-sm">
-            <span className="inline-block text-xs font-bold uppercase tracking-widest text-teal-300">
-              {division.shortLabel} · {settings.brandName}
+          <header className="rounded-2xl bg-[#0a2540] text-white p-7 sm:p-10 border border-slate-800">
+            <span className="inline-block text-xs font-medium uppercase tracking-widest text-teal-300">
+              {division.shortLabel}
             </span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight">
+            <h1 className="text-2xl sm:text-4xl font-semibold mt-2 tracking-tight">
               {division.name}
             </h1>
-            <p className="mt-3 text-slate-200 max-w-3xl text-sm sm:text-base leading-relaxed">
+            <p className="mt-3 text-slate-300 max-w-3xl text-sm sm:text-base leading-relaxed">
               {division.introduction}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a
                 href="#division-enquiry"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-[#0a2540] text-sm font-bold transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition-colors"
               >
                 {primaryCta} <ArrowRight className="w-4 h-4" />
               </a>
@@ -97,7 +101,7 @@ export default async function DivisionDetailPage({ params }: DivisionPageProps) 
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/20 transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-transparent hover:bg-white/10 text-white text-sm font-medium border border-white/25 transition-colors"
               >
                 <MessageSquare className="w-4 h-4" /> WhatsApp Enquiry
               </a>
@@ -187,22 +191,32 @@ export default async function DivisionDetailPage({ params }: DivisionPageProps) 
               />
             </div>
 
-            <aside className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+            <aside className="rounded-2xl border border-slate-200 bg-white p-6 space-y-5">
               <div>
-                <h3 className="text-base font-bold text-[#0a2540]">Official Company Contact</h3>
+                <h3 className="text-base font-semibold text-[#0a2540]">Official Contact Details</h3>
                 <p className="text-xs text-slate-600 mt-1">{settings.legalName}</p>
               </div>
-              <div className="space-y-3 text-sm">
+              <div className="space-y-2.5 text-sm">
                 <a
                   href={`tel:${settings.phonePrimary.replace(/\s+/g, '')}`}
-                  className="flex items-center gap-2.5 text-slate-800 hover:text-teal-700 font-medium"
+                  className="flex items-center gap-2.5 text-[#0a2540] hover:text-teal-700 font-semibold"
                 >
                   <Phone className="w-4 h-4 text-teal-700 shrink-0" />
-                  <span>{settings.phonePrimary}</span>
+                  <span>Primary Office: {settings.phonePrimary}</span>
                 </a>
+                {additionalPhones.map((extra) => (
+                  <a
+                    key={extra}
+                    href={`tel:${extra.replace(/\s+/g, '')}`}
+                    className="flex items-center gap-2.5 text-slate-700 hover:text-teal-700 text-xs font-medium"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>Additional Contact: {extra}</span>
+                  </a>
+                ))}
                 <a
                   href={`mailto:${settings.email}`}
-                  className="flex items-center gap-2.5 text-slate-800 hover:text-teal-700 font-medium break-all"
+                  className="flex items-center gap-2.5 text-slate-800 hover:text-teal-700 font-medium break-all pt-1"
                 >
                   <Mail className="w-4 h-4 text-teal-700 shrink-0" />
                   <span>{settings.email}</span>
@@ -211,7 +225,7 @@ export default async function DivisionDetailPage({ params }: DivisionPageProps) 
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-colors"
+                  className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-medium transition-colors mt-2"
                 >
                   <MessageSquare className="w-4 h-4" /> Enquire on WhatsApp
                 </a>

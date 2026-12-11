@@ -18,10 +18,12 @@ import {
   LogIn,
   Menu,
   Palette,
+  Phone,
   Sparkles,
   UserCheck,
   X,
 } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 import { COMPANY_IDENTITY, DEFAULT_DIVISIONS } from '@/lib/company/identity';
 
 const DIVISION_LINKS = DEFAULT_DIVISIONS.map((d) => ({
@@ -50,9 +52,7 @@ export default function Navbar() {
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
   const [mobileInitiativesOpen, setMobileInitiativesOpen] = useState(false);
 
-  const [logoUrl, setLogoUrl] = useState(COMPANY_IDENTITY.logoUrl);
-  const [brandName, setBrandName] = useState(COMPANY_IDENTITY.brandName);
-  const [tagline, setTagline] = useState(COMPANY_IDENTITY.tagline);
+  const [phonePrimary, setPhonePrimary] = useState(COMPANY_IDENTITY.officialPhone);
   const [portalHref, setPortalHref] = useState<string>('/login');
   const [portalLabel, setPortalLabel] = useState<string>('Portal Login');
 
@@ -68,9 +68,7 @@ export default function Navbar() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!active || !d?.settings) return;
-        if (d.settings.logoUrl) setLogoUrl(d.settings.logoUrl);
-        if (d.settings.brandName) setBrandName(d.settings.brandName);
-        if (d.settings.tagline) setTagline(d.settings.tagline);
+        if (d.settings.phonePrimary) setPhonePrimary(d.settings.phonePrimary);
       })
       .catch(() => null);
 
@@ -111,26 +109,11 @@ export default function Navbar() {
   };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
-        {/* Approved Company Logo & Brand Identity */}
-        <Link href="/" className="flex items-center gap-3 shrink-0 group">
-          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-xs overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={logoUrl}
-              alt={`${brandName} Logo`}
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div className="leading-tight">
-            <div className="text-sm sm:text-base font-extrabold tracking-tight text-[#0a2540] group-hover:text-teal-700 transition-colors">
-              {brandName}
-            </div>
-            <div className="text-[10px] sm:text-[11px] font-semibold tracking-wider text-teal-700 uppercase">
-              {tagline}
-            </div>
-          </div>
+    <header className="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        {/* Horizontal Corporate Lockup (Extracted P Symbol + Company Typography) */}
+        <Link href="/" className="shrink-0 focus:outline-none">
+          <BrandLogo variant="light" />
         </Link>
 
         {/* Corporate Desktop Navigation */}
@@ -269,10 +252,17 @@ export default function Navbar() {
         </nav>
 
         {/* Right Actions */}
-        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+        <div className="hidden lg:flex items-center gap-3 shrink-0">
+          <a
+            href={`tel:${phonePrimary.replace(/\s+/g, '')}`}
+            className="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-[#0a2540] transition-colors"
+          >
+            <Phone className="w-3.5 h-3.5 text-teal-700" />
+            <span>{phonePrimary}</span>
+          </a>
           <Link
             href={portalHref}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0a2540] hover:bg-[#113961] text-white text-xs font-bold shadow-sm transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0a2540] hover:bg-[#113961] text-white text-xs font-semibold transition-colors"
           >
             <LogIn className="w-3.5 h-3.5 text-teal-300" />
             <span>{portalLabel}</span>
@@ -377,10 +367,17 @@ export default function Navbar() {
             Contact
           </Link>
 
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-slate-100 space-y-2">
+            <a
+              href={`tel:${phonePrimary.replace(/\s+/g, '')}`}
+              className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg border border-slate-200 text-slate-700 text-xs font-medium"
+            >
+              <Phone className="w-3.5 h-3.5 text-teal-700" />
+              <span>Office: {phonePrimary}</span>
+            </a>
             <Link
               href={portalHref}
-              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-[#0a2540] text-white text-sm font-bold"
+              className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg bg-[#0a2540] text-white text-sm font-semibold"
             >
               <Compass className="w-4 h-4 text-teal-300" />
               <span>{portalLabel}</span>

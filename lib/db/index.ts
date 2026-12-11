@@ -170,6 +170,8 @@ const INITIAL_SETTINGS: WebsiteSettings = {
     'Discover Artificial Intelligence through structured learning, interactive activities, practical clarity, creativity, and future-ready skills.',
   phonePrimary: COMPANY_IDENTITY.officialPhone,
   phoneSecondary: '',
+  additionalPhones: [...COMPANY_IDENTITY.additionalPhones],
+  showAdditionalContacts: true,
   email: COMPANY_IDENTITY.officialEmail,
   instagramHandle: '',
   instagramUrl: '',

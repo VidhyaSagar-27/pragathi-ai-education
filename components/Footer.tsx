@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Building2, Mail, MapPin, MessageSquare, Phone } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 import {
   COMPANY_IDENTITY,
   DEFAULT_DIVISIONS,
@@ -47,10 +48,13 @@ export default function Footer({ settings }: FooterProps) {
     Array.isArray(live.corporateDivisions) && live.corporateDivisions.length > 0
       ? live.corporateDivisions.filter((d) => d.isPublished !== false && !d.archived)
       : DEFAULT_DIVISIONS;
-  const showAdditionalContacts = Boolean(live.showAdditionalContacts);
-  const additionalPhones = showAdditionalContacts && Array.isArray(live.additionalPhones)
-    ? live.additionalPhones
-    : [];
+  const showAdditionalContacts = live.showAdditionalContacts !== false;
+  const additionalPhones =
+    showAdditionalContacts && Array.isArray(live.additionalPhones) && live.additionalPhones.length > 0
+      ? live.additionalPhones
+      : showAdditionalContacts
+      ? [...COMPANY_IDENTITY.additionalPhones]
+      : [];
 
   return (
     <footer className="bg-[#0a2540] text-slate-300 border-t border-slate-800">
@@ -58,27 +62,9 @@ export default function Footer({ settings }: FooterProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
           {/* Corporate Identity Column */}
           <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={logoUrl}
-                  alt={`${brandName} Logo`}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div>
-                <div className="text-sm font-extrabold text-white tracking-tight">
-                  {brandName}
-                </div>
-                <div className="text-[11px] font-semibold text-teal-300 tracking-wider uppercase">
-                  {tagline}
-                </div>
-              </div>
-            </div>
+            <BrandLogo variant="dark" showTagline />
 
-            <p className="text-xs font-semibold text-white">{legalName}</p>
-            <p className="text-xs text-slate-300 leading-relaxed">{heroHeading}</p>
+            <p className="text-xs text-slate-300 leading-relaxed pt-1">{heroHeading}</p>
 
             <div className="text-[11px] text-slate-300 space-y-1.5 pt-1 border-t border-slate-700/80">
               <div className="flex items-center gap-1.5 font-mono text-teal-300">
@@ -169,10 +155,10 @@ export default function Footer({ settings }: FooterProps) {
               <li>
                 <a
                   href={`tel:${phonePrimary.replace(/\s+/g, '')}`}
-                  className="inline-flex items-center gap-2 hover:text-teal-300 transition-colors font-medium"
+                  className="inline-flex items-center gap-2 hover:text-teal-300 transition-colors font-medium text-white"
                 >
                   <Phone className="w-3.5 h-3.5 text-teal-300 shrink-0" />
-                  <span>Office: {phonePrimary}</span>
+                  <span>Primary Office: {phonePrimary}</span>
                 </a>
               </li>
               {additionalPhones.map((extra) => (
@@ -182,7 +168,7 @@ export default function Footer({ settings }: FooterProps) {
                     className="inline-flex items-center gap-2 hover:text-teal-300 transition-colors"
                   >
                     <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>{extra}</span>
+                    <span>Additional Contact: {extra}</span>
                   </a>
                 </li>
               ))}

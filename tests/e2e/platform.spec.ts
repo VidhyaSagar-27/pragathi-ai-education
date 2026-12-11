@@ -10,15 +10,19 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     await page.goto('/');
     await expect(page).toHaveTitle(/Pragathi/i);
     await expect(page.locator('body')).toBeVisible();
-    await expect(page.getByText(/PRAGATHI LEARNSPACES PRIVATE LIMITED/i).first()).toBeVisible();
-    await expect(page.getByText(/Learn • Explore • Create/i).first()).toBeVisible();
-    await expect(page.getByText(/\+91 9347758057/).first()).toBeVisible();
-    await expect(page.getByText(/pragathilearnspaces@gmail\.com/i).first()).toBeVisible();
+    await expect(page.locator('header').getByText('PRAGATHI LEARNSPACES')).toBeVisible();
+    await expect(page.locator('header').getByText('PRIVATE LIMITED')).toBeVisible();
+    await expect(page.locator('footer')).toContainText('PRAGATHI LEARNSPACES PRIVATE LIMITED');
+    await expect(page.locator('main').getByText(/Learn • Explore • Create/i).first()).toBeVisible();
+    await expect(page.locator('footer a[href="tel:+919347758057"]')).toBeVisible();
+    await expect(page.locator('footer a[href="tel:+919618611522"]')).toBeVisible();
+    await expect(page.locator('footer a[href="tel:+916281738986"]')).toBeVisible();
+    await expect(page.locator('footer').getByText(/pragathilearnspaces@gmail\.com/i)).toBeVisible();
 
-    // Ensure official logo image loads cleanly with preserved proportions
-    const logoLoaded = await page.locator('header img[src="/images/logo.png"]').first().evaluate((img) => {
+    // Ensure extracted P symbol image in horizontal header lockup loads cleanly
+    const logoLoaded = await page.locator('header img[src="/images/logo-symbol.png"]').first().evaluate((img) => {
       const el = img as HTMLImageElement;
-      return el.complete && el.naturalWidth > 100 && el.naturalHeight > 100;
+      return el.complete && el.naturalWidth >= 400 && el.naturalHeight >= 400;
     });
     expect(logoLoaded).toBeTruthy();
 
@@ -33,12 +37,29 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     await expect(page.getByText(/Research & Innovation/i).first()).toBeVisible();
     await expect(page.getByText(/The People Behind Pragathi Learnspaces/i)).toBeVisible();
 
-    // Ensure zero old placeholder contacts or PRAGATHI AI UI branding on homepage
+    // Ensure zero old placeholder emails or unapproved availability tags on homepage
     const bodyText = await page.locator('body').innerText();
     expect(bodyText).not.toContain('hello.pragathiai@gmail.com');
-    expect(bodyText).not.toContain('9618611522');
     expect(bodyText).not.toContain('Coming Soon');
     expect(bodyText).not.toContain('Under Development');
+
+    // Verify all favicon and PWA app icon assets resolve cleanly
+    for (const asset of [
+      '/favicon.ico',
+      '/favicon-16x16.png',
+      '/favicon-32x32.png',
+      '/favicon-48x48.png',
+      '/apple-touch-icon.png',
+      '/icon-192x192.png',
+      '/icon-512x512.png',
+      '/icon-maskable-512x512.png',
+      '/manifest.webmanifest',
+      '/images/logo-symbol.png',
+      '/images/logo-symbol-dark.png',
+    ]) {
+      const assetRes = await request.get(asset);
+      expect(assetRes.status(), `Failed loading asset ${asset}`).toBe(200);
+    }
 
     // Ensure no horizontal overflow across desktop/tablet/mobile viewports
     const overflow = await page.evaluate(() => {
@@ -66,9 +87,11 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     await expect(page.getByRole('link', { name: 'Home', exact: true }).first()).toBeVisible();
 
     await page.goto('/contact');
-    await expect(page.getByText(/\+91 9347758057/).first()).toBeVisible();
-    await expect(page.getByText(/pragathilearnspaces@gmail\.com/).first()).toBeVisible();
-    await expect(page.getByText(/18-3415, Railway Station Road, Mudigubba/i).first()).toBeVisible();
+    await expect(page.locator('main a[href="tel:+919347758057"]').first()).toBeVisible();
+    await expect(page.locator('main a[href="tel:+919618611522"]').first()).toBeVisible();
+    await expect(page.locator('main a[href="tel:+916281738986"]').first()).toBeVisible();
+    await expect(page.locator('main').getByText(/pragathilearnspaces@gmail\.com/).first()).toBeVisible();
+    await expect(page.locator('main').getByText(/18-3415, Railway Station Road, Mudigubba/i).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /Back/i }).first()).toBeVisible();
   });
 

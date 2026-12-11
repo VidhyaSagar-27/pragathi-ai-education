@@ -47,12 +47,12 @@ export default function AboutSection({ settings }: AboutSectionProps) {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Who We Are & Official Corporate Profile */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2 rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-700">
+        <div className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 space-y-4">
+          <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-teal-700">
             <Building2 className="w-4 h-4" />
             <span>Who We Are</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540]">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540]">
             {legalName}
           </h2>
           <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
@@ -164,15 +164,15 @@ export default function AboutSection({ settings }: AboutSectionProps) {
             <HeartHandshake className="w-4 h-4" />
             <span>Principles We Uphold</span>
           </div>
-          <h3 className="text-2xl font-extrabold text-[#0a2540] mt-1">Our Core Values</h3>
+          <h3 className="text-2xl font-semibold tracking-tight text-[#0a2540] mt-1">Our Core Values</h3>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {coreValues.map((val) => (
             <div
               key={val.id}
-              className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs space-y-1.5"
+              className="rounded-xl bg-white border border-slate-200 p-5 space-y-1.5"
             >
-              <div className="flex items-center gap-2 font-bold text-sm text-[#0a2540]">
+              <div className="flex items-center gap-2 font-semibold text-sm text-[#0a2540]">
                 <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" />
                 <span>{val.title}</span>
               </div>
@@ -188,7 +188,7 @@ export default function AboutSection({ settings }: AboutSectionProps) {
           <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
             Founders &amp; Leadership
           </span>
-          <h3 className="text-2xl font-extrabold text-[#0a2540] mt-1">
+          <h3 className="text-2xl font-semibold tracking-tight text-[#0a2540] mt-1">
             The People Behind Pragathi Learnspaces
           </h3>
           <p className="text-sm text-slate-600 mt-1.5 max-w-3xl">
@@ -251,7 +251,7 @@ export default function AboutSection({ settings }: AboutSectionProps) {
           <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
             Milestones
           </span>
-          <h3 className="text-2xl font-extrabold text-[#0a2540] mt-1">Our Company Journey</h3>
+          <h3 className="text-2xl font-semibold tracking-tight text-[#0a2540] mt-1">Our Company Journey</h3>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {journey.map((step) => (

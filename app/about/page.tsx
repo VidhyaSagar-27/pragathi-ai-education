@@ -33,7 +33,7 @@ export default async function AboutPage() {
       <Navbar />
 
       <main className="flex-grow pt-16">
-        <section className="bg-gradient-to-br from-[#0a2540] via-[#0f3459] to-[#0d4f5c] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+        <section className="bg-[#0a2540] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
           <div className="max-w-7xl mx-auto space-y-6">
             <PageHeaderNav
               variant="dark"
@@ -42,27 +42,27 @@ export default async function AboutPage() {
               backLabel="Back to Home"
             />
             <div className="max-w-3xl">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-teal-300 text-xs font-bold uppercase tracking-wider mb-3">
+              <div className="inline-flex items-center space-x-2 text-teal-300 text-xs font-medium uppercase tracking-widest mb-2">
                 <Building2 className="w-3.5 h-3.5" />
-                <span>{settings.legalName}</span>
+                <span>About the Company</span>
               </div>
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
-                About {settings.brandName}
+              <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
+                {settings.brandName}
               </h1>
-              <p className="mt-4 text-sm sm:text-lg text-slate-200 leading-relaxed">
-                {settings.tagline} — {settings.heroHeading}
+              <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+                {settings.heroHeading}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href="/services"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-[#0a2540] text-sm font-bold transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition-colors"
                 >
                   <span>Explore Our Services</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/contact"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/20 transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-transparent hover:bg-white/10 text-white text-sm font-medium border border-white/25 transition-colors"
                 >
                   <span>Connect With Us</span>
                 </Link>

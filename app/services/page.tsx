@@ -46,14 +46,14 @@ export default async function ServicesPage() {
             backLabel="Back to Home"
           />
 
-          <header className="mt-6 mb-10 rounded-3xl bg-gradient-to-br from-[#0a2540] via-[#0f3459] to-[#0d4f5c] text-white p-8 sm:p-10 shadow-sm">
-            <span className="inline-block text-xs font-bold uppercase tracking-widest text-teal-300">
-              {settings.legalName}
+          <header className="mt-6 mb-10 rounded-2xl bg-[#0a2540] text-white p-7 sm:p-10 border border-slate-800">
+            <span className="inline-block text-xs font-medium uppercase tracking-widest text-teal-300">
+              Services &amp; Solutions Directory
             </span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight">
+            <h1 className="text-2xl sm:text-4xl font-semibold mt-2 tracking-tight">
               Our Services &amp; Solutions
             </h1>
-            <p className="mt-3 text-slate-200 max-w-3xl text-sm sm:text-base leading-relaxed">
+            <p className="mt-3 text-slate-300 max-w-3xl text-sm sm:text-base leading-relaxed">
               Explore our four core business divisions connecting structured education, practical
               software development, creative communication, and applied research. Select any
               category to review its focus areas, intended audience, and submit an enquiry.

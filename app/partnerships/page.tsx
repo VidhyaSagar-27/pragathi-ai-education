@@ -32,7 +32,7 @@ export default async function PartnershipsPage() {
       <Navbar />
 
       <main className="flex-grow pt-16">
-        <section className="bg-gradient-to-br from-[#0a2540] via-[#0f3459] to-[#0d4f5c] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+        <section className="bg-[#0a2540] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
           <div className="max-w-7xl mx-auto space-y-6">
             <PageHeaderNav
               variant="dark"
@@ -41,14 +41,14 @@ export default async function PartnershipsPage() {
               backLabel="Back to Home"
             />
             <div className="max-w-3xl">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-teal-300 text-xs font-bold uppercase tracking-wider mb-3">
+              <div className="inline-flex items-center space-x-2 text-teal-300 text-xs font-medium uppercase tracking-widest mb-2">
                 <Handshake className="w-3.5 h-3.5" />
                 <span>Partnerships &amp; Collaboration</span>
               </div>
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+              <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
                 Growing Through Collaboration
               </h1>
-              <p className="mt-4 text-sm sm:text-lg text-slate-200 leading-relaxed">
+              <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
                 We believe meaningful collaboration creates opportunities for shared learning,
                 technological development and innovation. Pragathi Learnspaces welcomes discussions
                 with schools, colleges, educational institutions, businesses, organisations,
@@ -59,7 +59,7 @@ export default async function PartnershipsPage() {
               <div className="mt-6 flex flex-wrap gap-4">
                 <a
                   href="#partnership-form"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-500 hover:bg-teal-400 text-[#0a2540] font-bold rounded-xl text-sm transition"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-lg text-sm transition-colors"
                 >
                   <span>Connect for Collaboration</span>
                   <ArrowRight className="w-4 h-4" />

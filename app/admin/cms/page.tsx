@@ -546,14 +546,14 @@ export default function AdminCMSPage() {
                 <label className="flex items-center space-x-2.5 text-xs font-semibold text-slate-800 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={Boolean(settings.showAdditionalContacts)}
+                    checked={settings.showAdditionalContacts !== false}
                     onChange={(e) =>
                       setSettings({ ...settings, showAdditionalContacts: e.target.checked })
                     }
                     className="w-4 h-4 text-teal-600 rounded"
                   />
                   <span>
-                    Display Additional Company Contact Numbers Publicly (Keep unchecked unless explicitly approved)
+                    Display Additional Company Contact Numbers Publicly (enabled by default; uncheck to hide publicly)
                   </span>
                 </label>
                 <div>

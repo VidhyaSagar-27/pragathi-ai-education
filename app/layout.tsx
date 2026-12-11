@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   },
   title: 'Pragathi Learnspaces | Learn • Explore • Create',
   description:
-    'PRAGATHI LEARNSPACES PRIVATE LIMITED — Structured Artificial Intelligence and technology education platform. Learn • Explore • Create.',
+    'PRAGATHI LEARNSPACES PRIVATE LIMITED — Empowering Education. Enabling Technology. Driving Innovation. Learn • Explore • Create.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
@@ -29,24 +29,26 @@ export const metadata: Metadata = {
     'Pragathi Learnspaces',
     'PRAGATHI LEARNSPACES PRIVATE LIMITED',
     'Learn Explore Create',
-    'Artificial Intelligence Education',
-    'AI Education for Students',
-    'Foundation Program',
-    'Future-Ready Skills',
-    'School AI Curriculum',
+    'Education and Training',
+    'Software and Technology',
+    'Digital and Creative Services',
+    'Research and Innovation',
   ],
   authors: [{ name: 'PRAGATHI LEARNSPACES PRIVATE LIMITED' }],
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/favicon.png', type: 'image/png', sizes: '256x256' },
+      { url: '/favicon.ico?v=3', sizes: 'any' },
+      { url: '/favicon-16x16.png?v=3', type: 'image/png', sizes: '16x16' },
+      { url: '/favicon-32x32.png?v=3', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-48x48.png?v=3', type: 'image/png', sizes: '48x48' },
     ],
-    apple: '/favicon.png',
+    shortcut: '/favicon.ico?v=3',
+    apple: [{ url: '/apple-touch-icon.png?v=3', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
     title: 'Pragathi Learnspaces | Learn • Explore • Create',
     description:
-      'PRAGATHI LEARNSPACES PRIVATE LIMITED — Empowering school students with structured AI and technology education.',
+      'PRAGATHI LEARNSPACES PRIVATE LIMITED — Empowering Education. Enabling Technology. Driving Innovation.',
     url: 'https://pragathi-learnspaces.vercel.app',
     siteName: 'Pragathi Learnspaces',
     images: [

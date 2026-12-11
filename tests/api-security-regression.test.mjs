@@ -1037,7 +1037,12 @@ test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Em
   assert.equal(corpSettingsJson.settings.heroHeading, 'Empowering Education. Enabling Technology. Driving Innovation.');
   assert.equal(corpSettingsJson.settings.corporateDivisions?.length, 4);
   assert.equal(corpSettingsJson.settings.coreValuesDetailed?.length, 8);
-  assert.equal(corpSettingsJson.settings.additionalPhones?.length, 0, 'Additional contact numbers must remain hidden unless enabled by Admin');
+  assert.equal(corpSettingsJson.settings.showAdditionalContacts, true, 'Additional contacts visibility must be enabled by default');
+  assert.deepEqual(
+    corpSettingsJson.settings.additionalPhones,
+    ['+91 9618611522', '+91 6281738986'],
+    'All additional contact numbers must be returned publicly by default'
+  );
 
   // Minor enquiry without guardian info must be rejected with HTTP 400
   const minorInvalidRes = await fetch(`${BASE_URL}/api/enquiries`, {

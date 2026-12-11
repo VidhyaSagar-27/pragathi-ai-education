@@ -17,21 +17,24 @@ export default function ContactSection({ settings, embedded = false }: ContactSe
   const email = settings?.email || COMPANY_IDENTITY.officialEmail;
   const registeredOffice = settings?.registeredOffice || COMPANY_IDENTITY.registeredOffice;
   const cin = settings?.cin || COMPANY_IDENTITY.cin;
-  const showAdditional = Boolean(settings?.showAdditionalContacts);
-  const additionalPhones = showAdditional && Array.isArray(settings?.additionalPhones)
-    ? settings.additionalPhones
-    : [];
+  const showAdditional = settings?.showAdditionalContacts !== false;
+  const additionalPhones =
+    showAdditional && Array.isArray(settings?.additionalPhones) && settings.additionalPhones.length > 0
+      ? settings.additionalPhones
+      : showAdditional
+      ? [...COMPANY_IDENTITY.additionalPhones]
+      : [];
 
   return (
     <section
       id="contact"
-      className={embedded ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12'}
+      className={embedded ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16'}
     >
       <div className="mb-8 max-w-3xl">
-        <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+        <span className="text-xs font-medium uppercase tracking-widest text-teal-700">
           Contact &amp; Business Enquiries
         </span>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540] mt-1">
+        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
           Let&apos;s Build the Future Together
         </h2>
         <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
@@ -71,12 +74,12 @@ export default function ContactSection({ settings, embedded = false }: ContactSe
 
             <div className="flex items-start gap-3">
               <Phone className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <a
                   href={`tel:${phonePrimary.replace(/\s+/g, '')}`}
                   className="block font-semibold text-[#0a2540] hover:text-teal-700"
                 >
-                  Office: {phonePrimary}
+                  Primary Office: {phonePrimary}
                 </a>
                 {additionalPhones.map((extra) => (
                   <a
@@ -84,7 +87,7 @@ export default function ContactSection({ settings, embedded = false }: ContactSe
                     href={`tel:${extra.replace(/\s+/g, '')}`}
                     className="block text-xs text-slate-600 hover:text-teal-700"
                   >
-                    {extra}
+                    Additional Contact: {extra}
                   </a>
                 ))}
               </div>

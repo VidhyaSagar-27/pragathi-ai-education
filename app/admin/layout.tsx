@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import BrandLogo from '@/components/BrandLogo';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -129,8 +130,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
       {/* Mobile Top Header */}
       <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
-        <Link href="/" className="flex items-center space-x-2">
-          <img src="/images/logo.png" alt="Pragathi Learnspaces Logo" className="h-[52px] w-auto object-contain" />
+        <Link href="/" className="flex items-center">
+          <BrandLogo variant="light" size="sm" />
         </Link>
         <button
           onClick={() => setMobileNavOpen(!mobileNavOpen)}
@@ -157,12 +158,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="p-5 flex flex-col h-full overflow-y-auto">
           {/* Brand header */}
           <div className="pb-4 border-b border-slate-800">
-            <Link href="/" className="inline-block p-1.5 bg-white rounded-xl shadow-sm">
-              <img
-                src="/images/logo.png"
-                alt="Pragathi Learnspaces Logo"
-                className="h-[68px] sm:h-[76px] w-auto object-contain"
-              />
+            <Link href="/" className="inline-block py-1">
+              <BrandLogo variant="dark" size="sm" />
             </Link>
             <div className="mt-2.5 flex items-center space-x-1.5 text-xs font-bold text-teal-400 uppercase tracking-wider">
               <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />

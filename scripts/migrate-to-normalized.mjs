@@ -145,27 +145,45 @@ async function createPgliteDriver() {
 }
 
 async function createNeonDriver(databaseUrl) {
-  const { neon } = await import('@neondatabase/serverless');
-  const sql = neon(databaseUrl);
+  const { Pool } = await import('@neondatabase/serverless');
+  const pool = new Pool({ connectionString: databaseUrl });
   return {
     async query(text, params = []) {
-      return await sql.query(text, params);
+      const res = await pool.query(text, params);
+      return res.rows || [];
     },
     async exec(ddl) {
-      // Split carefully by semicolon at statement end for DDL execution on Neon HTTP
-      const stmts = ddl
-        .split(/;\s*(?:\r?\n|$)/)
-        .map((s) => s.trim())
-        .filter((s) => s && !s.startsWith('--'));
-      for (const s of stmts) {
-        await sql.query(s, []);
-      }
+      await pool.query(ddl);
       return [];
     },
-    async transaction(statements) {
-      return await sql.transaction((txn) =>
-        statements.map((s) => txn.query(s.text, s.params || []))
-      );
+    async withLockedTransaction(fn) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query("SET LOCAL lock_timeout = '15s'");
+        await client.query('LOCK TABLE app_database IN SHARE ROW EXCLUSIVE MODE');
+        const txDriver = {
+          async query(text, params = []) {
+            const res = await client.query(text, params);
+            return res.rows || [];
+          },
+          async exec(ddl) {
+            await client.query(ddl);
+            return [];
+          },
+        };
+        const out = await fn(txDriver);
+        await client.query('COMMIT');
+        return out;
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    },
+    async close() {
+      await pool.end();
     },
   };
 }
@@ -173,41 +191,43 @@ async function createNeonDriver(databaseUrl) {
 export async function runBackfillAndVerify(driver, options = { verifyOnly: false }) {
   const ddl = fs.readFileSync(DDL_PATH, 'utf8');
   if (!options.verifyOnly) {
+    // Idempotent table/index creation runs before locking app_database; platform_settings stays unpopulated until locked commit.
     await driver.exec(ddl);
   }
 
-  const legacyRows = await driver.query('SELECT data FROM app_database WHERE id = 1 LIMIT 1');
-  if (!legacyRows || legacyRows.length === 0) {
-    throw new Error('Legacy app_database row (id=1) not found.');
-  }
-  const db =
-    typeof legacyRows[0].data === 'string' ? JSON.parse(legacyRows[0].data) : legacyRows[0].data;
-
-  // Deduplicate attendance safely by (date, studentId)
-  const dedupedAttendanceMap = new Map();
-  let duplicateAttendanceMerged = 0;
-  for (const a of db.attendance || []) {
-    const key = `${a.date}__${a.studentId}`;
-    if (dedupedAttendanceMap.has(key)) duplicateAttendanceMerged++;
-    const existing = dedupedAttendanceMap.get(key);
-    if (!existing || (a.updatedAt || '') >= (existing.updatedAt || '')) {
-      dedupedAttendanceMap.set(key, a);
+  const executeInsideTx = async (tx) => {
+    const legacyRows = await tx.query('SELECT data FROM app_database WHERE id = 1 LIMIT 1');
+    if (!legacyRows || legacyRows.length === 0) {
+      throw new Error('Legacy app_database row (id=1) not found.');
     }
-  }
-  const dedupedAttendance = Array.from(dedupedAttendanceMap.values());
+    const db =
+      typeof legacyRows[0].data === 'string' ? JSON.parse(legacyRows[0].data) : legacyRows[0].data;
 
-  // Preserve all payment records even if legacy length+1 logic produced a duplicate PAY-xxxx ID
-  const seenPayIds = new Set();
-  const disambiguatedPayments = (db.payments || []).map((p, idx) => {
-    let safeId = p.id;
-    if (seenPayIds.has(safeId)) {
-      safeId = `${p.id}__${p.receiptNumber || idx}`;
+    // Deduplicate attendance safely by (date, studentId)
+    const dedupedAttendanceMap = new Map();
+    let duplicateAttendanceMerged = 0;
+    for (const a of db.attendance || []) {
+      const key = `${a.date}__${a.studentId}`;
+      if (dedupedAttendanceMap.has(key)) duplicateAttendanceMerged++;
+      const existing = dedupedAttendanceMap.get(key);
+      if (!existing || (a.updatedAt || '') >= (existing.updatedAt || '')) {
+        dedupedAttendanceMap.set(key, a);
+      }
     }
-    seenPayIds.add(safeId);
-    return safeId === p.id ? p : { ...p, id: safeId };
-  });
+    const dedupedAttendance = Array.from(dedupedAttendanceMap.values());
 
-  if (!options.verifyOnly) {
+    // Preserve all payment records even if legacy length+1 logic produced a duplicate PAY-xxxx ID
+    const seenPayIds = new Set();
+    const disambiguatedPayments = (db.payments || []).map((p, idx) => {
+      let safeId = p.id;
+      if (seenPayIds.has(safeId)) {
+        safeId = `${p.id}__${p.receiptNumber || idx}`;
+      }
+      seenPayIds.add(safeId);
+      return safeId === p.id ? p : { ...p, id: safeId };
+    });
+
+    if (!options.verifyOnly) {
     const cmsRecords = [
       ...(db.activities || []).map((item, idx) => ({ id: item.id, kind: 'ACTIVITY', sortOrder: idx, createdAt: item.date || null, data: item })),
       ...(db.gallery || []).map((item, idx) => ({ id: item.id, kind: 'GALLERY', sortOrder: idx, createdAt: null, data: item })),
@@ -477,13 +497,19 @@ export async function runBackfillAndVerify(driver, options = { verifyOnly: false
       },
     ];
 
-    await driver.transaction(statements);
+    if (typeof tx.transaction === 'function') {
+      await tx.transaction(statements);
+    } else {
+      for (const st of statements) {
+        await tx.query(st.text, st.params || []);
+      }
+    }
 
     // Apply least-privilege runtime grants for pragathi_runtime if the role exists (production Neon)
     try {
-      const runtimeCheck = await driver.query("SELECT 1 FROM pg_roles WHERE rolname = 'pragathi_runtime'");
+      const runtimeCheck = await tx.query("SELECT 1 FROM pg_roles WHERE rolname = 'pragathi_runtime'");
       if (runtimeCheck && runtimeCheck.length > 0) {
-        await driver.exec(`
+        await tx.exec(`
           REVOKE CREATE ON SCHEMA public FROM pragathi_runtime;
           GRANT USAGE ON SCHEMA public TO pragathi_runtime;
           GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pragathi_runtime;
@@ -496,7 +522,7 @@ export async function runBackfillAndVerify(driver, options = { verifyOnly: false
     }
   }
 
-  // Verification Phase: Compare exact counts and key invariants
+  // Verification Phase: Compare exact counts and key invariants inside the transaction before COMMIT
   const checks = [
     ['users', (db.users || []).length, 'SELECT COUNT(*)::int AS c FROM users'],
     ['registrations', (db.registrations || []).length, 'SELECT COUNT(*)::int AS c FROM registrations'],
@@ -517,7 +543,7 @@ export async function runBackfillAndVerify(driver, options = { verifyOnly: false
   const parity = {};
   const mismatches = [];
   for (const [label, expected, sql] of checks) {
-    const r = await driver.query(sql);
+    const r = await tx.query(sql);
     const actual = Number(r?.[0]?.c ?? -1);
     parity[label] = { expected, actual, ok: expected === actual };
     if (expected !== actual) {
@@ -527,20 +553,24 @@ export async function runBackfillAndVerify(driver, options = { verifyOnly: false
 
   // Verify sum of payments & critical user counts
   const legacyPaySum = (db.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
-  const pgPaySumRows = await driver.query('SELECT COALESCE(SUM(amount), 0)::numeric AS total FROM payments');
+  const pgPaySumRows = await tx.query('SELECT COALESCE(SUM(amount), 0)::numeric AS total FROM payments');
   const pgPaySum = Number(pgPaySumRows?.[0]?.total ?? -1);
   if (Math.abs(legacyPaySum - pgPaySum) > 0.01) {
     mismatches.push(`payments_sum: expected=${legacyPaySum}, actual=${pgPaySum}`);
   }
 
-  const photoRows = await driver.query('SELECT COUNT(*)::int AS c FROM student_photos');
+  const photoRows = await tx.query('SELECT COUNT(*)::int AS c FROM student_photos');
   const photosCount = Number(photoRows?.[0]?.c ?? 0);
 
   const studentRollsLegacy = (db.users || []).filter((u) => u.role === 'STUDENT').map((u) => u.id).sort();
-  const pgStudentRows = await driver.query("SELECT id FROM users WHERE role = 'STUDENT' ORDER BY id ASC");
+  const pgStudentRows = await tx.query("SELECT id FROM users WHERE role = 'STUDENT' ORDER BY id ASC");
   const studentRollsPg = (pgStudentRows || []).map((r) => r.id).sort();
   if (JSON.stringify(studentRollsLegacy) !== JSON.stringify(studentRollsPg)) {
     mismatches.push('student_id_set mismatch');
+  }
+
+  if (!options.verifyOnly && mismatches.length > 0) {
+    throw new Error(`Parity verification failed inside transaction (rolled back): ${mismatches.join('; ')}`);
   }
 
   return {
@@ -551,12 +581,19 @@ export async function runBackfillAndVerify(driver, options = { verifyOnly: false
     parity,
     mismatches,
   };
+  };
+
+  if (typeof driver.withLockedTransaction === 'function' && !options.verifyOnly) {
+    return await driver.withLockedTransaction(executeInsideTx);
+  }
+  return await executeInsideTx(driver);
 }
 
 async function main() {
   const args = new Set(process.argv.slice(2));
   const verifyOnly = args.has('--verify-only');
   const applyProd = args.has('--apply') && args.has('--confirm-production');
+  const verifyProd = verifyOnly && args.has('--confirm-production');
   const useEndpoint = args.has('--endpoint') && process.env.ISOLATED_PG_ENDPOINT;
 
   let driver;
@@ -564,9 +601,9 @@ async function main() {
   if (useEndpoint) {
     driver = createHttpDriver(process.env.ISOLATED_PG_ENDPOINT);
     mode = 'isolated-http-endpoint';
-  } else if (applyProd) {
+  } else if (applyProd || verifyProd) {
     const dbUrl = process.env.DATABASE_URL;
-    if (!dbUrl) throw new Error('DATABASE_URL is required for --apply --confirm-production');
+    if (!dbUrl) throw new Error('DATABASE_URL is required for production execution');
     driver = await createNeonDriver(dbUrl);
     mode = 'production-neon-explicit';
   } else {
@@ -574,9 +611,15 @@ async function main() {
     mode = 'isolated-pglite-backup';
   }
 
-  const report = await runBackfillAndVerify(driver, { verifyOnly });
-  console.log(JSON.stringify({ mode, verifyOnly, ...report }, null, 2));
-  if (!report.success) process.exit(1);
+  try {
+    const report = await runBackfillAndVerify(driver, { verifyOnly });
+    console.log(JSON.stringify({ mode, verifyOnly, ...report }, null, 2));
+    if (!report.success) process.exit(1);
+  } finally {
+    if (typeof driver.close === 'function') {
+      await driver.close();
+    }
+  }
 }
 
 const isEntrypoint =

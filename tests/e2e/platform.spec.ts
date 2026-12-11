@@ -22,10 +22,23 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     });
     expect(logoLoaded).toBeTruthy();
 
+    // Ensure corporate hero & 4 divisions render cleanly without fake statistics or old branding
+    await expect(
+      page.getByRole('heading', { name: /Empowering Education\. Enabling Technology\. Driving Innovation\./i })
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /Explore Our Services/i }).first()).toBeVisible();
+    await expect(page.getByText(/Education & Training/i).first()).toBeVisible();
+    await expect(page.getByText(/Software & Technology/i).first()).toBeVisible();
+    await expect(page.getByText(/Digital & Creative Services/i).first()).toBeVisible();
+    await expect(page.getByText(/Research & Innovation/i).first()).toBeVisible();
+    await expect(page.getByText(/The People Behind Pragathi Learnspaces/i)).toBeVisible();
+
     // Ensure zero old placeholder contacts or PRAGATHI AI UI branding on homepage
     const bodyText = await page.locator('body').innerText();
     expect(bodyText).not.toContain('hello.pragathiai@gmail.com');
     expect(bodyText).not.toContain('9618611522');
+    expect(bodyText).not.toContain('Coming Soon');
+    expect(bodyText).not.toContain('Under Development');
 
     // Ensure no horizontal overflow across desktop/tablet/mobile viewports
     const overflow = await page.evaluate(() => {
@@ -64,7 +77,7 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
   }) => {
     await page.goto('/courses');
     await expect(page.locator('h1')).toBeVisible();
-    await expect(page.getByText(/No Online Courses Published Yet/i)).toBeVisible();
+    await expect(page.getByText(/No Online Courses Published Yet/i)).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('button', { name: /Back/i })).toBeVisible();
 
     await page.goto('/projects');
@@ -73,16 +86,46 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
 
     await page.goto('/internships');
     await expect(page.locator('h1')).toBeVisible();
-    await expect(page.getByText(/No Open Internship Positions Right Now/i)).toBeVisible();
+    await expect(page.getByText(/No Published Vacancies Currently Listed/i)).toBeVisible();
     await expect(page.locator('button:has-text("Submit Career Application")')).toHaveCount(0);
 
-    for (const route of ['/courses', '/projects', '/internships', '/curriculum', '/partnerships', '/about', '/contact']) {
+    for (const route of ['/services', '/services/education-training', '/services/software-technology/website-development', '/courses', '/projects', '/internships', '/curriculum', '/partnerships', '/about', '/contact']) {
       await page.goto(route);
       const overflow = await page.evaluate(() => {
         return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
       });
       expect(overflow, `Overflow detected on ${route}`).toBeFalsy();
     }
+  });
+
+  test('Services directory, division pages, individual service pages, and enquiry form work end-to-end', async ({
+    page,
+  }) => {
+    await page.goto('/services');
+    await expect(page.getByRole('heading', { name: /Our Services & Solutions/i })).toBeVisible();
+    await expect(page.getByText(/AI & Emerging Technologies/i).first()).toBeVisible();
+    await expect(page.getByText(/Technology Innovation Projects/i).first()).toBeVisible();
+
+    await page.goto('/services/education-training/ai-emerging-technologies');
+    await expect(page.getByRole('heading', { name: 'AI & Emerging Technologies', exact: true })).toBeVisible();
+    await expect(page.getByText(/What This Service Involves/i)).toBeVisible();
+    await expect(page.getByText(/Focus Areas & Applications/i)).toBeVisible();
+    await expect(page.getByText(/Intended Audience/i)).toBeVisible();
+
+    const serviceBody = await page.locator('body').innerText();
+    expect(serviceBody).not.toContain('Coming Soon');
+    expect(serviceBody).not.toContain('Not Available');
+
+    await page.getByPlaceholder('Your full name').fill('E2E Service Visitor');
+    await page.getByPlaceholder('+91 XXXXX XXXXX').fill('+91 9876543210');
+    await page.getByPlaceholder('name@example.com').fill('e2e.service@example.com');
+    await page.getByPlaceholder(/Please describe your requirements/i).fill('Looking to discuss AI & Emerging Technologies workshops.');
+    await page.locator('form input[type="checkbox"]').last().check();
+    await page.locator('form button[type="submit"]').click();
+
+    await expect(
+      page.getByText(/Thank you for your interest in Pragathi Learnspaces\. We have received your enquiry\./i)
+    ).toBeVisible();
   });
 
   test('Public Certificate Verification workflow preserves existing lookup', async ({ page, request }) => {

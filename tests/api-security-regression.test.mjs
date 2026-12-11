@@ -1029,4 +1029,112 @@ test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Em
     headers: { Cookie: cookieHeader(pubCookies) },
   });
   assert.equal(parentBlocked.status, 403);
+
+  // Corporate Transformation: /api/public/settings & /api/enquiries -> /api/admin/crm verification
+  const corpSettingsRes = await fetch(`${BASE_URL}/api/public/settings`);
+  assert.equal(corpSettingsRes.status, 200);
+  const corpSettingsJson = await corpSettingsRes.json();
+  assert.equal(corpSettingsJson.settings.heroHeading, 'Empowering Education. Enabling Technology. Driving Innovation.');
+  assert.equal(corpSettingsJson.settings.corporateDivisions?.length, 4);
+  assert.equal(corpSettingsJson.settings.coreValuesDetailed?.length, 8);
+  assert.equal(corpSettingsJson.settings.additionalPhones?.length, 0, 'Additional contact numbers must remain hidden unless enabled by Admin');
+
+  // Minor enquiry without guardian info must be rejected with HTTP 400
+  const minorInvalidRes = await fetch(`${BASE_URL}/api/enquiries`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fullName: 'Minor Enquiry Test',
+      mobileNumber: '9876543210',
+      emailAddress: 'minor.test@example.com',
+      source: 'SERVICE_ENQUIRY',
+      divisionId: 'education-training',
+      divisionName: 'Education & Training',
+      serviceSlug: 'ai-emerging-technologies',
+      serviceName: 'AI & Emerging Technologies',
+      preferredContactMethod: 'PHONE',
+      message: 'Enquiring about AI learning modules.',
+      consentGiven: true,
+      isMinor: true,
+    }),
+  });
+  assert.equal(minorInvalidRes.status, 400, 'Minor enquiry missing guardian details must return 400');
+
+  // Valid service enquiry submits cleanly and populates Admin CRM
+  const validEnquiryRes = await fetch(`${BASE_URL}/api/enquiries`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fullName: 'Corporate Client Test',
+      mobileNumber: '9876501122',
+      emailAddress: 'corporate.client@example.com',
+      organization: 'Test Academy',
+      source: 'SERVICE_ENQUIRY',
+      divisionId: 'software-technology',
+      divisionName: 'Software & Technology',
+      serviceSlug: 'website-development',
+      serviceName: 'Website Development',
+      preferredContactMethod: 'EMAIL',
+      message: 'We need a clean website rebuild consultation.',
+      consentGiven: true,
+      isMinor: false,
+      extraDetails: { 'Project Type': 'Corporate Website' },
+    }),
+  });
+  assert.equal(validEnquiryRes.status, 200);
+  const validEnquiryJson = await validEnquiryRes.json();
+  assert.equal(
+    validEnquiryJson.message,
+    'Thank you for your interest in Pragathi Learnspaces. We have received your enquiry. Our team will contact you to discuss your requirements.'
+  );
+
+  // Admin CRM lists all 29 services and the newly submitted service enquiry
+  const crmWithEnquiry = await (
+    await fetch(`${BASE_URL}/api/admin/crm`, { headers: { Cookie: adminCookie } })
+  ).json();
+  assert.equal(crmWithEnquiry.services.length, 29, 'All 29 corporate service categories must be manageable in CRM');
+  const savedLead = crmWithEnquiry.leads.find((l) => l.id === validEnquiryJson.enquiryId);
+  assert.ok(savedLead, 'Submitted enquiry must appear in Admin CRM leads');
+  assert.equal(savedLead.divisionId, 'software-technology');
+  assert.equal(savedLead.serviceSlug, 'website-development');
+
+  // Admin updates lead stage to UNDER_DISCUSSION + followUpDate
+  const leadUpdateRes = await fetch(`${BASE_URL}/api/admin/crm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      action: 'UPDATE_LEAD',
+      leadId: savedLead.id,
+      stage: 'UNDER_DISCUSSION',
+      assignedTo: 'Director Desk',
+      followUpDate: '2026-12-20',
+      notes: 'Scheduled initial discovery call.',
+    }),
+  });
+  assert.equal(leadUpdateRes.status, 200);
+
+  // Admin unpublishes and restores a service cleanly
+  const unpubSrv = await fetch(`${BASE_URL}/api/admin/crm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      action: 'TOGGLE_SERVICE_PUBLISH',
+      serviceId: 'srv_soft_website',
+      isPublished: false,
+    }),
+  });
+  assert.equal(unpubSrv.status, 200);
+  const unpubServicePage = await fetch(`${BASE_URL}/services/software-technology/website-development`);
+  assert.equal(unpubServicePage.status, 404, 'Unpublished service page must be inaccessible publicly');
+
+  // Re-publish so clean baseline holds
+  await fetch(`${BASE_URL}/api/admin/crm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      action: 'TOGGLE_SERVICE_PUBLISH',
+      serviceId: 'srv_soft_website',
+      isPublished: true,
+    }),
+  });
 });

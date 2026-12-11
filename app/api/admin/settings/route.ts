@@ -59,14 +59,19 @@ export async function PATCH(req: NextRequest) {
         'instagramHandle',
         'instagramUrl',
         'aboutOverview',
+        'whoWeAre',
         'missionStatement',
         'visionStatement',
+        'innovationPhilosophy',
+        'linkedinUrl',
+        'privacyNotice',
+        'termsNotice',
       ];
       for (const k of allowedTopLevel) {
         if (topLevel[k] !== undefined && typeof topLevel[k] === 'string') {
           (existing as any)[k] =
-            k === 'instagramUrl' || k === 'logoUrl'
-              ? sanitizeExternalOrRelativeUrl(topLevel[k]) || existing[k]
+            k === 'instagramUrl' || k === 'logoUrl' || k === 'linkedinUrl'
+              ? sanitizeExternalOrRelativeUrl(topLevel[k]) || ''
               : topLevel[k];
         }
       }
@@ -74,12 +79,50 @@ export async function PATCH(req: NextRequest) {
       if (typeof topLevel.showHomepageStats === 'boolean') {
         existing.showHomepageStats = topLevel.showHomepageStats;
       }
+      if (typeof topLevel.showAdditionalContacts === 'boolean') {
+        existing.showAdditionalContacts = topLevel.showAdditionalContacts;
+      }
+
+      if (Array.isArray(topLevel.additionalPhones)) {
+        existing.additionalPhones = topLevel.additionalPhones
+          .map((p: any) => String(p || '').trim())
+          .filter(Boolean)
+          .slice(0, 5);
+      }
 
       if (Array.isArray(topLevel.coreValues)) {
         existing.coreValues = topLevel.coreValues
           .map((v: any) => String(v || '').trim())
           .filter(Boolean)
           .slice(0, 12);
+      }
+
+      if (Array.isArray(topLevel.coreValuesDetailed)) {
+        existing.coreValuesDetailed = topLevel.coreValuesDetailed
+          .filter((v: any) => v && v.title)
+          .map((v: any, idx: number) => ({
+            id: String(v.id || `val_${idx + 1}`),
+            title: String(v.title || '').trim(),
+            description: String(v.description || '').trim(),
+          }))
+          .slice(0, 12);
+      }
+
+      if (Array.isArray(topLevel.corporateDivisions)) {
+        existing.corporateDivisions = topLevel.corporateDivisions
+          .filter((d: any) => d && d.id && (d.name || d.title))
+          .map((d: any, idx: number) => ({
+            id: String(d.id).trim(),
+            slug: String(d.slug || d.id).trim(),
+            name: String(d.name || d.title || '').trim(),
+            shortLabel: String(d.shortLabel || `Division 0${idx + 1}`).trim(),
+            introduction: String(d.introduction || d.overview || '').trim(),
+            ctaOptions: Array.isArray(d.ctaOptions) ? d.ctaOptions.map((c: any) => String(c)) : undefined,
+            sortOrder: Number(d.sortOrder || idx + 1),
+            isPublished: d.isPublished !== false,
+            archived: Boolean(d.archived),
+          }))
+          .slice(0, 8);
       }
 
       if (Array.isArray(topLevel.directors)) {
@@ -91,6 +134,9 @@ export async function PATCH(req: NextRequest) {
             role: String(d.role || 'Director').trim(),
             photoUrl: sanitizeExternalOrRelativeUrl(d.photoUrl || '') || '',
             bio: String(d.bio || '').trim(),
+            message: String(d.message || '').trim(),
+            linkedinUrl: sanitizeExternalOrRelativeUrl(d.linkedinUrl || '') || '',
+            email: String(d.email || '').trim(),
           }))
           .slice(0, 10);
       }
@@ -101,6 +147,7 @@ export async function PATCH(req: NextRequest) {
           .map((j: any, idx: number) => ({
             id: String(j.id || `journey_${idx + 1}`),
             date: String(j.date || '').trim(),
+            phase: String(j.phase || '').trim(),
             title: String(j.title || '').trim(),
             description: String(j.description || '').trim(),
           }))

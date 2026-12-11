@@ -1,61 +1,37 @@
 'use client';
 
 import React from 'react';
-import {
-  Target,
-  Eye,
-  Brain,
-  Puzzle,
-  Lightbulb,
-  Binary,
-  Rocket,
-  Building2,
-  UserCheck,
-  Calendar,
-  Compass,
-} from 'lucide-react';
+import { Building2, Compass, HeartHandshake, Lightbulb, ShieldCheck, Target, User } from 'lucide-react';
+import { WebsiteSettings } from '@/lib/db/types';
 import {
   COMPANY_IDENTITY,
   DEFAULT_COMPANY_JOURNEY,
-  DEFAULT_CORE_VALUES,
+  DEFAULT_CORE_VALUES_DETAILED,
   DEFAULT_DIRECTORS,
+  INNOVATION_TEXT,
+  MISSION_TEXT,
+  VISION_TEXT,
+  WHO_WE_ARE_TEXT,
 } from '@/lib/company/identity';
-import { CompanyMilestone, DirectorProfile } from '@/lib/db/types';
 
 interface AboutSectionProps {
-  settings?: {
-    legalName?: string;
-    brandName?: string;
-    tagline?: string;
-    cin?: string;
-    incorporationDate?: string;
-    companyType?: string;
-    registeredOffice?: string;
-    email?: string;
-    phonePrimary?: string;
-    aboutOverview?: string;
-    missionStatement?: string;
-    visionStatement?: string;
-    coreValues?: string[];
-    directors?: DirectorProfile[];
-    companyJourney?: CompanyMilestone[];
-  };
+  settings?: Partial<WebsiteSettings>;
 }
 
 export default function AboutSection({ settings }: AboutSectionProps) {
-  const brandName = settings?.brandName || COMPANY_IDENTITY.brandName;
   const legalName = settings?.legalName || COMPANY_IDENTITY.legalName;
-  const aboutText =
-    settings?.aboutOverview ||
-    `${brandName} (${legalName}) is an Artificial Intelligence and technology education initiative designed to introduce students to Artificial Intelligence in a simple, practical, engaging, and understandable way.`;
+  const cin = settings?.cin || COMPANY_IDENTITY.cin;
+  const incorporationDate = settings?.incorporationDate || COMPANY_IDENTITY.incorporationDate;
+  const registeredOffice = settings?.registeredOffice || COMPANY_IDENTITY.registeredOffice;
+  const whoWeAre = settings?.whoWeAre || WHO_WE_ARE_TEXT;
+  const mission = settings?.missionStatement || MISSION_TEXT;
+  const vision = settings?.visionStatement || VISION_TEXT;
+  const innovation = settings?.innovationPhilosophy || INNOVATION_TEXT;
 
-  const missionText =
-    settings?.missionStatement ||
-    'To make Artificial Intelligence education accessible, engaging, practical, and understandable for students.';
-
-  const visionText =
-    settings?.visionStatement ||
-    'To prepare students for a technology-driven future by developing curiosity, creativity, practical understanding, and problem-solving skills.';
+  const coreValues =
+    Array.isArray(settings?.coreValuesDetailed) && settings.coreValuesDetailed.length > 0
+      ? settings.coreValuesDetailed
+      : DEFAULT_CORE_VALUES_DETAILED;
 
   const directors =
     Array.isArray(settings?.directors) && settings.directors.length > 0
@@ -67,290 +43,231 @@ export default function AboutSection({ settings }: AboutSectionProps) {
       ? settings.companyJourney
       : DEFAULT_COMPANY_JOURNEY;
 
-  const coreValues =
-    Array.isArray(settings?.coreValues) && settings.coreValues.length > 0
-      ? settings.coreValues
-      : DEFAULT_CORE_VALUES;
-
-  const focusAreas = [
-    {
-      title: 'AI Awareness',
-      description:
-        'Understanding how modern digital systems interpret information, recognize patterns, and assist everyday work.',
-      icon: Brain,
-      color: 'text-teal-600 bg-teal-50 border-teal-100',
-    },
-    {
-      title: 'Problem-Solving Skills',
-      description:
-        'Cultivating systematic thinking, structured reasoning, and analytical logic to solve practical challenges.',
-      icon: Puzzle,
-      color: 'text-indigo-600 bg-indigo-50 border-indigo-100',
-    },
-    {
-      title: 'Creativity',
-      description:
-        'Encouraging students to explore ideas thoughtfully using structured prompts and guided projects.',
-      icon: Lightbulb,
-      color: 'text-amber-600 bg-amber-50 border-amber-100',
-    },
-    {
-      title: 'Technology Understanding',
-      description:
-        'Building foundational clarity on algorithms, neural networks, data training, and responsible technology use.',
-      icon: Binary,
-      color: 'text-sky-600 bg-sky-50 border-sky-100',
-    },
-    {
-      title: 'Future-Ready Skills',
-      description:
-        'Preparing students for higher studies and evolving careers with practical digital and analytical literacy.',
-      icon: Rocket,
-      color: 'text-brand-purple bg-purple-50 border-purple-100',
-    },
-  ];
-
   return (
-    <section id="about" className="py-16 lg:py-24 bg-white border-b border-slate-100 relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto">
-          <span className="text-xs sm:text-sm font-bold tracking-wider text-teal-700 uppercase bg-teal-50 px-3.5 py-1 rounded-full border border-teal-100 select-none">
-            About {brandName}
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 tracking-tight">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+      {/* Who We Are & Official Corporate Profile */}
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-2 rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-700">
+            <Building2 className="w-4 h-4" />
+            <span>Who We Are</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2540]">
             {legalName}
           </h2>
-          <p className="text-xs sm:text-sm font-bold text-teal-700 tracking-wide mt-2">
-            {settings?.tagline || COMPANY_IDENTITY.tagline}
-          </p>
-          <p className="text-base sm:text-lg text-slate-600 mt-4 leading-relaxed">
-            {aboutText}
+          <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+            {whoWeAre}
           </p>
         </div>
 
-        {/* Official Corporate Details Card */}
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-2xs">
-          <div className="flex items-center space-x-2.5 mb-5">
-            <Building2 className="w-5 h-5 text-teal-700" />
-            <h3 className="text-lg font-bold text-slate-900">Official Company Information</h3>
+        <div className="rounded-3xl bg-[#0a2540] text-white p-6 sm:p-7 shadow-sm space-y-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-teal-300">
+            Corporate Registry
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 text-sm">
-            <div className="bg-white p-4 rounded-xl border border-slate-200">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-                Registered Legal Name
-              </span>
-              <p className="font-bold text-slate-900 mt-1">{legalName}</p>
+          <dl className="space-y-3 text-xs sm:text-sm">
+            <div>
+              <dt className="text-slate-400">Legal Name</dt>
+              <dd className="font-bold text-white mt-0.5">{legalName}</dd>
             </div>
-            <div className="bg-white p-4 rounded-xl border border-slate-200">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-                Corporate Identification Number (CIN)
-              </span>
-              <p className="font-mono font-bold text-slate-900 mt-1">
-                {settings?.cin || COMPANY_IDENTITY.cin}
-              </p>
+            <div>
+              <dt className="text-slate-400">CIN</dt>
+              <dd className="font-mono text-teal-300 mt-0.5">{cin}</dd>
             </div>
-            <div className="bg-white p-4 rounded-xl border border-slate-200">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-                Incorporation &amp; Structure
-              </span>
-              <p className="font-semibold text-slate-900 mt-1">
-                {settings?.incorporationDate || COMPANY_IDENTITY.incorporationDate} •{' '}
+            <div>
+              <dt className="text-slate-400">Incorporation Date</dt>
+              <dd className="font-semibold text-white mt-0.5">{incorporationDate}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-400">Company Type</dt>
+              <dd className="font-semibold text-white mt-0.5">
                 {settings?.companyType || COMPANY_IDENTITY.companyType}
-              </p>
+              </dd>
             </div>
-            <div className="bg-white p-4 rounded-xl border border-slate-200 sm:col-span-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-                Registered Office Address
-              </span>
-              <p className="font-medium text-slate-800 mt-1">
-                {settings?.registeredOffice || COMPANY_IDENTITY.registeredOffice}
-              </p>
+            <div>
+              <dt className="text-slate-400">Registered Office</dt>
+              <dd className="text-slate-200 mt-0.5 leading-relaxed">{registeredOffice}</dd>
             </div>
-            <div className="bg-white p-4 rounded-xl border border-slate-200">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-                Official Contact Details
-              </span>
-              <p className="font-semibold text-teal-700 mt-1">
-                <a
-                  href={`tel:${(settings?.phonePrimary || COMPANY_IDENTITY.officialPhone).replace(/\s+/g, '')}`}
-                  className="hover:underline"
-                >
-                  {settings?.phonePrimary || COMPANY_IDENTITY.officialPhone}
-                </a>
-              </p>
-              <p className="text-xs text-slate-600 mt-0.5 break-all">
-                <a
-                  href={`mailto:${settings?.email || COMPANY_IDENTITY.officialEmail}`}
-                  className="hover:underline"
-                >
-                  {settings?.email || COMPANY_IDENTITY.officialEmail}
-                </a>
-              </p>
-            </div>
+          </dl>
+        </div>
+      </section>
+
+      {/* Mission & Vision */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-3">
+          <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
+            <Target className="w-5 h-5" />
           </div>
+          <h3 className="text-xl font-bold text-[#0a2540]">Our Mission</h3>
+          <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{mission}</p>
         </div>
 
-        {/* Mission, Vision, and Core Values */}
-        <div className="space-y-8">
-          <div className="grid md:grid-cols-2 gap-8">
-            <div className="relative overflow-hidden p-8 sm:p-10 rounded-2xl bg-gradient-to-br from-slate-50 via-white to-teal-50/40 border border-slate-200/80 shadow-card">
-              <div className="flex items-center space-x-4 mb-5">
-                <div className="w-12 h-12 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-md">
-                  <Target className="w-6 h-6" />
-                </div>
-                <div>
-                  <span className="text-xs font-semibold text-teal-700 uppercase tracking-wider">Our Purpose</span>
-                  <h3 className="text-2xl font-bold text-slate-900">Our Mission</h3>
-                </div>
-              </div>
-              <p className="text-base sm:text-lg text-slate-700 leading-relaxed font-normal">
-                {missionText}
-              </p>
-            </div>
-
-            <div className="relative overflow-hidden p-8 sm:p-10 rounded-2xl bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 border border-slate-200/80 shadow-card">
-              <div className="flex items-center space-x-4 mb-5">
-                <div className="w-12 h-12 rounded-xl bg-brand-navy flex items-center justify-center text-white shadow-md">
-                  <Eye className="w-6 h-6" />
-                </div>
-                <div>
-                  <span className="text-xs font-semibold text-indigo-700 uppercase tracking-wider">Our Direction</span>
-                  <h3 className="text-2xl font-bold text-slate-900">Our Vision</h3>
-                </div>
-              </div>
-              <p className="text-base sm:text-lg text-slate-700 leading-relaxed font-normal">
-                {visionText}
-              </p>
-            </div>
+        <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-3">
+          <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-[#0a2540]">
+            <Compass className="w-5 h-5" />
           </div>
-
-          <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center space-x-2 text-slate-800 font-bold text-sm">
-              <Compass className="w-4 h-4 text-teal-700" />
-              <span>Our Values</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {coreValues.map((val) => (
-                <span
-                  key={val}
-                  className="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700"
-                >
-                  {val}
-                </span>
-              ))}
-            </div>
-          </div>
+          <h3 className="text-xl font-bold text-[#0a2540]">Our Vision</h3>
+          <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{vision}</p>
         </div>
+      </section>
 
-        {/* Founders & Directors */}
-        <div>
-          <div className="text-center mb-8">
+      {/* Learn • Explore • Create Approach & Innovation Philosophy */}
+      <section className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
             <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
-              Leadership
+              Our Approach &amp; Philosophy
             </span>
-            <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
-              Founders &amp; Directors
+            <h3 className="text-2xl font-extrabold text-[#0a2540] mt-1">
+              Learn • Explore • Create
             </h3>
           </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5">
+            <div className="text-xs font-extrabold tracking-widest text-teal-700 uppercase">
+              Learn
+            </div>
+            <p className="text-sm text-slate-700 mt-2 leading-relaxed">
+              Build knowledge through understanding, structured education and continuous development.
+            </p>
+          </div>
+          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5">
+            <div className="text-xs font-extrabold tracking-widest text-teal-700 uppercase">
+              Explore
+            </div>
+            <p className="text-sm text-slate-700 mt-2 leading-relaxed">
+              Discover possibilities through curiosity, creativity, experimentation and emerging technologies.
+            </p>
+          </div>
+          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5">
+            <div className="text-xs font-extrabold tracking-widest text-teal-700 uppercase">
+              Create
+            </div>
+            <p className="text-sm text-slate-700 mt-2 leading-relaxed">
+              Transform knowledge and ideas into practical applications, innovative solutions and meaningful outcomes.
+            </p>
+          </div>
+        </div>
+        <div className="rounded-2xl bg-teal-50/70 border border-teal-200 p-5 flex items-start gap-3">
+          <Lightbulb className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
+          <div>
+            <h4 className="text-sm font-bold text-[#0a2540]">Innovation &amp; Technology</h4>
+            <p className="text-sm text-slate-700 mt-1 leading-relaxed">{innovation}</p>
+          </div>
+        </div>
+      </section>
 
-          <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-            {directors.map((director) => (
-              <div
-                key={director.id}
-                className="bg-white rounded-2xl p-6 border border-slate-200 shadow-subtle flex items-start space-x-4"
-              >
+      {/* Core Values */}
+      <section className="space-y-5">
+        <div>
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-700">
+            <HeartHandshake className="w-4 h-4" />
+            <span>Principles We Uphold</span>
+          </div>
+          <h3 className="text-2xl font-extrabold text-[#0a2540] mt-1">Our Core Values</h3>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {coreValues.map((val) => (
+            <div
+              key={val.id}
+              className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs space-y-1.5"
+            >
+              <div className="flex items-center gap-2 font-bold text-sm text-[#0a2540]">
+                <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" />
+                <span>{val.title}</span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">{val.description}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Founders & Leadership */}
+      <section className="space-y-5">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+            Founders &amp; Leadership
+          </span>
+          <h3 className="text-2xl font-extrabold text-[#0a2540] mt-1">
+            The People Behind Pragathi Learnspaces
+          </h3>
+          <p className="text-sm text-slate-600 mt-1.5 max-w-3xl">
+            Pragathi Learnspaces was founded with a shared commitment to education, technology,
+            creativity and innovation. Our leadership focuses on building meaningful initiatives,
+            developing practical solutions and creating sustainable opportunities for growth.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {directors.map((director) => (
+            <div
+              key={director.id}
+              className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex items-start gap-4"
+            >
+              <div className="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
                 {director.photoUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={director.photoUrl}
                     alt={director.name}
-                    className="w-16 h-16 rounded-2xl object-cover border border-slate-200 shrink-0"
+                    className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-16 h-16 rounded-2xl bg-slate-100 text-brand-navy border border-slate-200 flex items-center justify-center shrink-0">
-                    <UserCheck className="w-7 h-7 text-teal-700" />
-                  </div>
+                  <User className="w-7 h-7 text-slate-500" />
                 )}
-                <div className="space-y-1 min-w-0">
-                  <h4 className="text-base font-bold text-slate-900">{director.name}</h4>
-                  <p className="text-xs font-semibold text-teal-700">{director.role}</p>
-                  {director.bio && (
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1">
-                      {director.bio}
-                    </p>
-                  )}
-                </div>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Company Journey Timeline */}
-        <div>
-          <div className="text-center mb-8">
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-              Milestones
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
-              Our Company Journey
-            </h3>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {journey.map((step) => (
-              <div
-                key={step.id}
-                className="bg-slate-50 rounded-2xl p-6 border border-slate-200 space-y-2.5"
-              >
-                <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-bold text-teal-700">
-                  <Calendar className="w-3.5 h-3.5" />
-                  <span>{step.date}</span>
-                </div>
-                <h4 className="text-base font-bold text-slate-900">{step.title}</h4>
-                {step.description && (
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {step.description}
+              <div className="space-y-1.5">
+                <h4 className="text-base font-extrabold text-[#0a2540]">{director.name}</h4>
+                <div className="text-xs font-semibold text-teal-700">{director.role}</div>
+                {director.bio && (
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1">
+                    {director.bio}
                   </p>
                 )}
+                {director.message && (
+                  <blockquote className="text-xs italic text-slate-600 border-l-2 border-teal-400 pl-3 mt-2">
+                    &ldquo;{director.message}&rdquo;
+                  </blockquote>
+                )}
+                {director.linkedinUrl && (
+                  <a
+                    href={director.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-xs font-semibold text-teal-700 hover:underline pt-1"
+                  >
+                    Professional Profile →
+                  </a>
+                )}
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
+      </section>
 
-        {/* 5 Core Pillars */}
+      {/* Company Journey */}
+      <section className="space-y-5">
         <div>
-          <div className="text-center mb-10">
-            <h3 className="text-xl sm:text-2xl font-bold text-slate-900">
-              Five Pillars of the {brandName} Learning Experience
-            </h3>
-            <p className="text-sm text-slate-500 mt-2">
-              Designed for school students to build lasting foundational competencies
-            </p>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
-            {focusAreas.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-subtle hover:shadow-card transition-all duration-200 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center border mb-4 ${item.color}`}>
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <h4 className="text-lg font-bold text-slate-900 mb-2">{item.title}</h4>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+            Milestones
+          </span>
+          <h3 className="text-2xl font-extrabold text-[#0a2540] mt-1">Our Company Journey</h3>
         </div>
-      </div>
-    </section>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {journey.map((step) => (
+            <div
+              key={step.id}
+              className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs space-y-2"
+            >
+              <div className="inline-block rounded-full bg-teal-50 border border-teal-200 px-3 py-0.5 text-[11px] font-bold text-teal-800">
+                {step.date}
+              </div>
+              <h4 className="text-sm font-bold text-[#0a2540]">{step.title}</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">{step.description}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

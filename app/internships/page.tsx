@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import PageHeaderNav from '@/components/PageHeaderNav';
+import ServiceEnquiryForm from '@/components/ServiceEnquiryForm';
 import Link from 'next/link';
 import {
   Briefcase,
@@ -95,10 +96,10 @@ export default function InternshipsPage() {
                 <span>PRAGATHI LEARNSPACES PRIVATE LIMITED • Careers &amp; Internships</span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
-                Internships &amp; Career Opportunities
+                Internships &amp; Careers
               </h1>
               <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                Approved internship and academic collaboration openings published by PRAGATHI LEARNSPACES PRIVATE LIMITED appear below when active.
+                Explore opportunities to learn, contribute and grow with Pragathi Learnspaces.
               </p>
             </div>
           </div>
@@ -110,30 +111,28 @@ export default function InternshipsPage() {
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-teal-600" />
             </div>
           ) : internships.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center justify-center mx-auto">
-                <Briefcase className="w-7 h-7" />
+            <div className="max-w-4xl mx-auto space-y-8">
+              <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 sm:p-8 flex flex-col sm:flex-row items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center shrink-0">
+                  <Briefcase className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="text-lg sm:text-xl font-bold text-[#0a2540]">
+                    No Published Vacancies Currently Listed
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    There are currently no open internship or recruitment vacancies listed. Submitting
+                    your profile below registers a general expression of interest for future
+                    consideration and does not indicate open recruitment or guaranteed placement.
+                  </p>
+                </div>
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-                No Open Internship Positions Right Now
-              </h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                There are currently no published internship or recruitment openings open for applications. Approved roles will be listed here by our leadership team when intake begins.
-              </p>
-              <div className="pt-2 flex flex-wrap justify-center gap-3">
-                <Link
-                  href="/contact"
-                  className="px-5 py-2.5 bg-brand-navy hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition"
-                >
-                  Contact Official Office
-                </Link>
-                <Link
-                  href="/"
-                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition"
-                >
-                  Return to Home
-                </Link>
-              </div>
+
+              <ServiceEnquiryForm
+                source="CAREER_INTEREST"
+                defaultCategory="Internships & Careers"
+                ctaLabel="Register General Interest"
+              />
             </div>
           ) : (
             <div className="grid lg:grid-cols-12 gap-8 items-start">

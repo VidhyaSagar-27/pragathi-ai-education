@@ -8,7 +8,18 @@ import {
   INBUILT_PROJECTS,
   INBUILT_SERVICES,
 } from '@/lib/db/initialContent';
-import { CrmLeadRecord, CourseTrack, InternshipPosting, StudentProjectShowcase, CorporateServiceItem } from '@/lib/db/types';
+import {
+  resolveCorporateCatalog,
+  resolveCorporateDivisions,
+  sanitizeCorporateCatalogForSave,
+} from '@/lib/company/identity';
+import {
+  CrmLeadRecord,
+  CourseTrack,
+  InternshipPosting,
+  StudentProjectShowcase,
+  CorporateServiceItem,
+} from '@/lib/db/types';
 import { triggerAutomationEvent } from '@/lib/automation/engine';
 import { escapeHtml } from '@/lib/security/sanitize';
 
@@ -69,12 +80,13 @@ export async function GET(req: NextRequest) {
   const courses = db.courses || [];
   const internships = db.internships || [];
   const projects = db.studentProjects || [];
-  const services = db.serviceCatalog || [];
+  const services = resolveCorporateCatalog(db.serviceCatalog);
+  const divisions = resolveCorporateDivisions(db.settings?.corporateDivisions);
   const draftTemplates = {
     courses: db.courses && db.courses.length > 0 ? [] : INBUILT_COURSES,
     internships: db.internships && db.internships.length > 0 ? [] : INBUILT_INTERNSHIPS,
     projects: db.studentProjects && db.studentProjects.length > 0 ? [] : INBUILT_PROJECTS,
-    services: db.serviceCatalog && db.serviceCatalog.length > 0 ? [] : INBUILT_SERVICES,
+    services: INBUILT_SERVICES,
   };
   const learnerCount = (db.users || []).filter((u) => u.role === 'LEARNER').length;
   const parentCount = (db.users || []).filter((u) => u.role === 'PARENT').length;
@@ -87,6 +99,7 @@ export async function GET(req: NextRequest) {
       internships,
       projects,
       services,
+      divisions,
       draftTemplates,
       metrics: {
         totalLeads: leads.length,
@@ -106,9 +119,21 @@ const CrmActionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('UPDATE_LEAD'),
     leadId: z.string().min(1),
-    stage: z.enum(['NEW', 'QUALIFIED', 'PROPOSAL_SENT', 'CONVERTED', 'ARCHIVED']),
+    stage: z.enum([
+      'NEW',
+      'CONTACTED',
+      'UNDER_DISCUSSION',
+      'FOLLOW_UP',
+      'QUALIFIED',
+      'PROPOSAL_SENT',
+      'CONVERTED',
+      'CLOSED',
+      'ARCHIVED',
+    ]),
     priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
     notes: z.string().max(1500).optional(),
+    assignedTo: z.string().max(120).optional(),
+    followUpDate: z.string().max(40).optional(),
   }),
   z.object({
     action: z.literal('ADD_LEAD'),
@@ -203,12 +228,54 @@ const CrmActionSchema = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('CREATE_SERVICE'),
+    divisionId: z
+      .enum([
+        'education-training',
+        'software-technology',
+        'digital-creative',
+        'research-innovation',
+      ])
+      .default('education-training'),
     title: z.string().min(2).max(160),
-    audience: z.string().min(2).max(120),
+    audience: z.string().min(2).max(200),
     summary: z.string().min(10).max(1200),
+    whatItInvolves: z.string().max(1600).optional(),
+    focusAreas: z.array(z.string()).default([]),
+    benefits: z.array(z.string()).default([]),
     deliverables: z.array(z.string()).default([]),
-    ctaLabel: z.string().min(2).max(80).default('Contact Office'),
-    ctaHref: z.string().min(1).max(160).default('/contact'),
+    ctaLabel: z.string().min(2).max(80).default('Discuss Your Requirements'),
+    ctaHref: z.string().min(1).max(200).optional(),
+  }),
+  z.object({
+    action: z.literal('UPDATE_SERVICE'),
+    serviceId: z.string().min(1),
+    title: z.string().min(2).max(160).optional(),
+    divisionId: z
+      .enum([
+        'education-training',
+        'software-technology',
+        'digital-creative',
+        'research-innovation',
+      ])
+      .optional(),
+    audience: z.string().min(2).max(200).optional(),
+    summary: z.string().min(10).max(1200).optional(),
+    whatItInvolves: z.string().max(1600).optional(),
+    focusAreas: z.array(z.string()).optional(),
+    benefits: z.array(z.string()).optional(),
+    deliverables: z.array(z.string()).optional(),
+    ctaLabel: z.string().min(2).max(80).optional(),
+  }),
+  z.object({
+    action: z.literal('UPDATE_DIVISION'),
+    divisionId: z.enum([
+      'education-training',
+      'software-technology',
+      'digital-creative',
+      'research-innovation',
+    ]),
+    name: z.string().min(2).max(120),
+    introduction: z.string().min(10).max(1200),
   }),
   z.object({
     action: z.literal('UPDATE_APPLICATION_STATUS'),
@@ -353,6 +420,18 @@ export async function POST(req: NextRequest) {
           target.stage = payload.stage;
           if (payload.priority) target.priority = payload.priority;
           if (payload.notes !== undefined) target.notes = payload.notes;
+          if (payload.assignedTo !== undefined) target.assignedTo = payload.assignedTo.trim();
+          if (payload.followUpDate !== undefined) target.followUpDate = payload.followUpDate.trim();
+          target.history = [
+            ...(Array.isArray(target.history) ? target.history : []),
+            {
+              id: `hist_${Date.now()}`,
+              timestamp: nowIso,
+              action: `STAGE_${payload.stage}`,
+              actor: auth.user.name,
+              note: payload.notes ? payload.notes.slice(0, 200) : `Updated status to ${payload.stage}`,
+            },
+          ].slice(-30);
           target.updatedAt = nowIso;
         }
       } else if (payload.action === 'TOGGLE_INTERNSHIP') {
@@ -448,31 +527,102 @@ export async function POST(req: NextRequest) {
         };
         dbState.courses.unshift(created);
       } else if (payload.action === 'TOGGLE_SERVICE_PUBLISH') {
-        const s = dbState.serviceCatalog.find((x: CorporateServiceItem) => x.id === payload.serviceId);
-        if (s) {
-          s.isPublished = payload.isPublished;
-          if (payload.isPublished) s.archived = false;
-        }
+        const merged = resolveCorporateCatalog(dbState.serviceCatalog);
+        dbState.serviceCatalog = sanitizeCorporateCatalogForSave(
+          merged.map((s) =>
+            s.id === payload.serviceId || s.slug === payload.serviceId
+              ? {
+                  ...s,
+                  isPublished: payload.isPublished,
+                  archived: payload.isPublished ? false : s.archived,
+                }
+              : s
+          )
+        );
       } else if (payload.action === 'ARCHIVE_SERVICE') {
-        const s = dbState.serviceCatalog.find((x: CorporateServiceItem) => x.id === payload.serviceId);
-        if (s) {
-          s.archived = payload.archived;
-          if (payload.archived) s.isPublished = false;
-        }
+        const merged = resolveCorporateCatalog(dbState.serviceCatalog);
+        dbState.serviceCatalog = sanitizeCorporateCatalogForSave(
+          merged.map((s) =>
+            s.id === payload.serviceId || s.slug === payload.serviceId
+              ? {
+                  ...s,
+                  archived: payload.archived,
+                  isPublished: payload.archived ? false : s.isPublished,
+                }
+              : s
+          )
+        );
       } else if (payload.action === 'CREATE_SERVICE') {
+        const slug = payload.title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 60);
+        const existingMerged = resolveCorporateCatalog(dbState.serviceCatalog);
         const created: CorporateServiceItem = {
           id: `srv_${Date.now()}`,
-          title: escapeHtml(payload.title),
-          audience: escapeHtml(payload.audience),
-          summary: escapeHtml(payload.summary),
-          deliverables: payload.deliverables.map((d) => escapeHtml(d)),
-          ctaLabel: escapeHtml(payload.ctaLabel),
-          ctaHref: payload.ctaHref.startsWith('/') ? payload.ctaHref : '/contact',
-          sortOrder: (dbState.serviceCatalog || []).length + 1,
+          slug: slug || `service-${Date.now()}`,
+          divisionId: payload.divisionId,
+          title: payload.title.trim(),
+          audience: payload.audience.trim(),
+          summary: payload.summary.trim(),
+          whatItInvolves: payload.whatItInvolves?.trim() || payload.summary.trim(),
+          focusAreas: payload.focusAreas.map((f) => f.trim()).filter(Boolean),
+          benefits: payload.benefits.map((b) => b.trim()).filter(Boolean),
+          deliverables:
+            payload.deliverables.length > 0
+              ? payload.deliverables.map((d) => d.trim()).filter(Boolean)
+              : payload.focusAreas.slice(0, 4),
+          ctaLabel: payload.ctaLabel.trim(),
+          ctaHref:
+            payload.ctaHref && payload.ctaHref.startsWith('/')
+              ? payload.ctaHref
+              : `/services/${payload.divisionId}/${slug || 'enquiry'}`,
+          sortOrder: existingMerged.length + 1,
           isPublished: false,
           archived: false,
+          updatedAt: nowIso,
         };
-        dbState.serviceCatalog.unshift(created);
+        dbState.serviceCatalog = sanitizeCorporateCatalogForSave([created, ...existingMerged]);
+      } else if (payload.action === 'UPDATE_SERVICE') {
+        const existingMerged = resolveCorporateCatalog(dbState.serviceCatalog);
+        dbState.serviceCatalog = sanitizeCorporateCatalogForSave(
+          existingMerged.map((s) => {
+            if (s.id !== payload.serviceId && s.slug !== payload.serviceId) return s;
+            return {
+              ...s,
+              ...(payload.title ? { title: payload.title.trim() } : {}),
+              ...(payload.divisionId ? { divisionId: payload.divisionId } : {}),
+              ...(payload.audience ? { audience: payload.audience.trim() } : {}),
+              ...(payload.summary ? { summary: payload.summary.trim() } : {}),
+              ...(payload.whatItInvolves !== undefined
+                ? { whatItInvolves: payload.whatItInvolves.trim() }
+                : {}),
+              ...(payload.focusAreas
+                ? { focusAreas: payload.focusAreas.map((f) => f.trim()).filter(Boolean) }
+                : {}),
+              ...(payload.benefits
+                ? { benefits: payload.benefits.map((b) => b.trim()).filter(Boolean) }
+                : {}),
+              ...(payload.deliverables
+                ? { deliverables: payload.deliverables.map((d) => d.trim()).filter(Boolean) }
+                : {}),
+              ...(payload.ctaLabel ? { ctaLabel: payload.ctaLabel.trim() } : {}),
+              updatedAt: nowIso,
+            };
+          })
+        );
+      } else if (payload.action === 'UPDATE_DIVISION') {
+        const divisions = resolveCorporateDivisions(dbState.settings?.corporateDivisions);
+        dbState.settings.corporateDivisions = divisions.map((d) =>
+          d.id === payload.divisionId
+            ? {
+                ...d,
+                name: payload.name.trim(),
+                introduction: payload.introduction.trim(),
+              }
+            : d
+        );
       } else if (payload.action === 'UPDATE_APPLICATION_STATUS') {
         const app = (dbState.internshipApplications || []).find((a) => a.id === payload.applicationId);
         if (app) {

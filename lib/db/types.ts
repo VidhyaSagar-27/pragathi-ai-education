@@ -418,19 +418,65 @@ export interface EmailConfig {
   smtpPass?: string;
 }
 
+export type CorporateDivisionId =
+  | 'education-training'
+  | 'software-technology'
+  | 'digital-creative'
+  | 'research-innovation';
+
+export interface CoreValueItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
 export interface DirectorProfile {
   id: string;
   name: string;
   role: string;
   photoUrl?: string;
   bio?: string;
+  message?: string;
+  linkedinUrl?: string;
+  email?: string;
 }
 
 export interface CompanyMilestone {
   id: string;
   date: string;
+  phase?: string;
   title: string;
   description?: string;
+}
+
+export interface CorporateDivisionItem {
+  id: CorporateDivisionId;
+  slug: CorporateDivisionId;
+  name: string;
+  shortLabel: string;
+  introduction: string;
+  ctaOptions: string[];
+  sortOrder: number;
+  isPublished?: boolean;
+  archived?: boolean;
+}
+
+export interface CorporateServiceDetailItem {
+  id: string;
+  slug: string;
+  divisionId: CorporateDivisionId;
+  title: string;
+  introduction: string;
+  whatItInvolves: string;
+  focusAreas: string[];
+  audience: string;
+  benefits: string[];
+  ctaLabel: string;
+  whatsappTemplate?: string;
+  sortOrder: number;
+  isPublished: boolean;
+  archived?: boolean;
+  updatedAt?: string;
 }
 
 export interface AutomationRulesConfig {
@@ -461,16 +507,25 @@ export interface WebsiteSettings {
   heroDescription: string;
   phonePrimary: string;
   phoneSecondary: string;
+  additionalPhones?: string[];
+  showAdditionalContacts?: boolean;
   email: string;
   instagramHandle: string;
   instagramUrl: string;
+  linkedinUrl?: string;
+  whoWeAre?: string;
   aboutOverview: string;
   missionStatement: string;
   visionStatement: string;
+  innovationPhilosophy?: string;
   coreValues?: string[];
+  coreValuesDetailed?: CoreValueItem[];
   directors?: DirectorProfile[];
   companyJourney?: CompanyMilestone[];
+  corporateDivisions?: CorporateDivisionItem[];
   showHomepageStats?: boolean;
+  privacyNotice?: string;
+  termsNotice?: string;
   automationRules?: AutomationRulesConfig;
   whatsappConfig?: WhatsAppConfig;
   emailConfig?: EmailConfig;
@@ -678,28 +733,72 @@ export interface StudentProjectShowcase {
   updatedAt?: string;
 }
 
+export type CrmLeadStage =
+  | 'NEW'
+  | 'CONTACTED'
+  | 'UNDER_DISCUSSION'
+  | 'FOLLOW_UP'
+  | 'QUALIFIED'
+  | 'PROPOSAL_SENT'
+  | 'CONVERTED'
+  | 'CLOSED'
+  | 'ARCHIVED';
+
+export interface CrmLeadHistoryEntry {
+  id: string;
+  timestamp: string;
+  action: string;
+  actor: string;
+  note?: string;
+}
+
 export interface CrmLeadRecord {
   id: string;
-  source: 'CONTACT' | 'PARTNERSHIP' | 'INTERNSHIP' | 'DIRECT_ENQUIRY' | 'PUBLIC_LEARNER';
+  source:
+    | 'CONTACT'
+    | 'PARTNERSHIP'
+    | 'INTERNSHIP'
+    | 'CAREER_INTEREST'
+    | 'SERVICE_ENQUIRY'
+    | 'DIRECT_ENQUIRY'
+    | 'PUBLIC_LEARNER';
   referenceId?: string;
+  divisionId?: string;
+  divisionName?: string;
+  serviceSlug?: string;
+  serviceName?: string;
+  category?: string;
+  preferredContactMethod?: 'PHONE' | 'EMAIL' | 'WHATSAPP';
+  consentGiven?: boolean;
+  isMinor?: boolean;
+  guardianName?: string;
+  guardianContact?: string;
+  extraDetails?: Record<string, string>;
   name: string;
   organization?: string;
   email?: string;
   phone?: string;
   subject: string;
   notes?: string;
-  stage: 'NEW' | 'QUALIFIED' | 'PROPOSAL_SENT' | 'CONVERTED' | 'ARCHIVED';
+  stage: CrmLeadStage;
   priority: 'LOW' | 'MEDIUM' | 'HIGH';
   assignedTo?: string;
+  followUpDate?: string;
+  history?: CrmLeadHistoryEntry[];
   createdAt: string;
   updatedAt: string;
 }
 
 export interface CorporateServiceItem {
   id: string;
+  slug?: string;
+  divisionId?: CorporateDivisionId;
   title: string;
   audience: string;
   summary: string;
+  whatItInvolves?: string;
+  focusAreas?: string[];
+  benefits?: string[];
   deliverables: string[];
   ctaLabel: string;
   ctaHref: string;

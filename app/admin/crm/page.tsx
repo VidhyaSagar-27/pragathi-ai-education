@@ -11,12 +11,49 @@ import {
   Cpu,
   Plus,
   RefreshCw,
+  Search,
+  Download,
+  Edit3,
+  Eye,
+  X,
 } from 'lucide-react';
+import { DEFAULT_DIVISIONS } from '@/lib/company/identity';
+
+const CRM_STAGES = [
+  'ALL',
+  'NEW',
+  'CONTACTED',
+  'UNDER_DISCUSSION',
+  'FOLLOW_UP',
+  'QUALIFIED',
+  'PROPOSAL_SENT',
+  'CONVERTED',
+  'CLOSED',
+  'ARCHIVED',
+] as const;
+
+function sanitizeCsvCell(val: any): string {
+  const raw = String(val ?? '').replace(/\r?\n/g, ' ').trim();
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 export default function AdminCrmHubPage() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [stageFilter, setStageFilter] = useState('ALL');
+  const [divisionFilter, setDivisionFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [serviceDivisionFilter, setServiceDivisionFilter] = useState('ALL');
+  const [inspectLead, setInspectLead] = useState<any>(null);
+  const [leadUpdateForm, setLeadUpdateForm] = useState({
+    stage: 'NEW',
+    priority: 'MEDIUM',
+    assignedTo: '',
+    followUpDate: '',
+    notes: '',
+  });
+  const [editingService, setEditingService] = useState<any>(null);
   const [outreachLead, setOutreachLead] = useState<any>(null);
   const [outreachForm, setOutreachForm] = useState({ channel: 'EMAIL', subject: '', message: '' });
   const [newLeadOpen, setNewLeadOpen] = useState(false);
@@ -28,7 +65,15 @@ export default function AdminCrmHubPage() {
   const [newProjOpen, setNewProjOpen] = useState(false);
   const [newProj, setNewProj] = useState({ title: '', category: 'Applied AI', summary: '' });
   const [newSrvOpen, setNewSrvOpen] = useState(false);
-  const [newSrv, setNewSrv] = useState({ title: '', audience: 'Schools & Institutions', summary: '' });
+  const [newSrv, setNewSrv] = useState({
+    divisionId: 'education-training',
+    title: '',
+    audience: 'Students, educators and institutions.',
+    summary: '',
+    whatItInvolves: '',
+    focusAreasText: '',
+    ctaLabel: 'Discuss Your Requirements',
+  });
   const [showArchived, setShowArchived] = useState(false);
   const [toast, setToast] = useState('');
 
@@ -119,7 +164,121 @@ export default function AdminCrmHubPage() {
     );
   }
 
-  const leads = (data?.leads || []).filter((l: any) => stageFilter === 'ALL' || l.stage === stageFilter);
+  const leads = (data?.leads || []).filter((l: any) => {
+    if (stageFilter !== 'ALL' && l.stage !== stageFilter) return false;
+    if (divisionFilter !== 'ALL' && l.divisionId !== divisionFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      const hay = `${l.name || ''} ${l.email || ''} ${l.phone || ''} ${l.subject || ''} ${l.serviceName || ''} ${l.divisionName || ''} ${l.organization || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const handleExportCsv = () => {
+    const header = [
+      'ID',
+      'Source',
+      'Stage',
+      'Division',
+      'Service',
+      'Name',
+      'Email',
+      'Phone',
+      'Organization',
+      'Subject',
+      'Preferred Contact',
+      'Assigned To',
+      'Follow-Up Date',
+      'Notes',
+      'Created At',
+    ];
+    const rows = leads.map((l: any) =>
+      [
+        l.id,
+        l.source,
+        l.stage,
+        l.divisionName || '',
+        l.serviceName || '',
+        l.name,
+        l.email || '',
+        l.phone || '',
+        l.organization || '',
+        l.subject || '',
+        l.preferredContactMethod || '',
+        l.assignedTo || '',
+        l.followUpDate || '',
+        l.notes || '',
+        l.createdAt || '',
+      ]
+        .map(sanitizeCsvCell)
+        .join(',')
+    );
+    const blob = new Blob([[header.map(sanitizeCsvCell).join(','), ...rows].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pragathi-crm-enquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSaveLeadDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inspectLead) return;
+    const res = await fetch('/api/admin/crm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'UPDATE_LEAD',
+        leadId: inspectLead.id,
+        stage: leadUpdateForm.stage,
+        priority: leadUpdateForm.priority,
+        assignedTo: leadUpdateForm.assignedTo,
+        followUpDate: leadUpdateForm.followUpDate,
+        notes: leadUpdateForm.notes,
+      }),
+    });
+    if (res.ok) {
+      showToast('Enquiry details, assignment & history updated.');
+      setInspectLead(null);
+      loadCrm();
+    }
+  };
+
+  const handleSaveServiceEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingService) return;
+    const res = await fetch('/api/admin/crm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'UPDATE_SERVICE',
+        serviceId: editingService.id,
+        title: editingService.title,
+        divisionId: editingService.divisionId,
+        audience: editingService.audience,
+        summary: editingService.summary,
+        whatItInvolves: editingService.whatItInvolves,
+        focusAreas: String(editingService.focusAreasText || '')
+          .split(',')
+          .map((s: string) => s.trim())
+          .filter(Boolean),
+        benefits: String(editingService.benefitsText || '')
+          .split('\n')
+          .map((s: string) => s.trim())
+          .filter(Boolean),
+        ctaLabel: editingService.ctaLabel,
+      }),
+    });
+    if (res.ok) {
+      showToast(`${editingService.title} updated.`);
+      setEditingService(null);
+      loadCrm();
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -206,30 +365,66 @@ export default function AdminCrmHubPage() {
 
       {/* CRM Pipeline Table */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
             <Building2 className="w-4 h-4 text-teal-600" />
-            <span>Business Enquiries &amp; CRM Pipeline</span>
+            <span>Business Enquiries &amp; CRM Pipeline ({leads.length})</span>
           </h2>
-          <div className="flex flex-wrap gap-1.5">
-            {['ALL', 'NEW', 'QUALIFIED', 'PROPOSAL_SENT', 'CONVERTED', 'ARCHIVED'].map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStageFilter(st)}
-                className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
-                  stageFilter === st ? 'bg-brand-navy text-white' : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                {st}
-              </button>
-            ))}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, email, phone or service..."
+                className="text-xs pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 w-56"
+              />
+            </div>
+
+            <select
+              value={divisionFilter}
+              onChange={(e) => setDivisionFilter(e.target.value)}
+              className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold"
+            >
+              <option value="ALL">All Divisions</option>
+              {DEFAULT_DIVISIONS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {CRM_STAGES.map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStageFilter(st)}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                stageFilter === st ? 'bg-brand-navy text-white' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {st.replace(/_/g, ' ')}
+            </button>
+          ))}
         </div>
 
         {leads.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-            No enquiries in this CRM pipeline stage yet.
+            No enquiries match the active CRM filter criteria.
           </div>
         ) : (
           <div className="space-y-3">
@@ -240,12 +435,27 @@ export default function AdminCrmHubPage() {
                     <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]">
                       {lead.source}
                     </span>
+                    {lead.divisionName && (
+                      <span className="px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-bold text-[10px]">
+                        {lead.divisionName}
+                      </span>
+                    )}
+                    {lead.isMinor && (
+                      <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">
+                        MINOR / GUARDIAN
+                      </span>
+                    )}
                     <strong className="text-slate-900">{lead.name}</strong>
                     {lead.organization && <span className="text-slate-500">({lead.organization})</span>}
                   </div>
-                  <p className="text-xs font-semibold text-slate-800">{lead.subject}</p>
+                  <p className="text-xs font-semibold text-slate-800">
+                    {lead.serviceName || lead.subject}
+                  </p>
                   <p className="text-[11px] text-slate-500 font-mono">
                     {lead.email || 'No email'} • {lead.phone || 'No phone'}
+                    {lead.preferredContactMethod ? ` • Pref: ${lead.preferredContactMethod}` : ''}
+                    {lead.assignedTo ? ` • Owner: ${lead.assignedTo}` : ''}
+                    {lead.followUpDate ? ` • Follow-up: ${lead.followUpDate}` : ''}
                   </p>
                 </div>
 
@@ -255,12 +465,30 @@ export default function AdminCrmHubPage() {
                     onChange={(e) => handleStageChange(lead.id, e.target.value)}
                     className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
                   >
-                    <option value="NEW">NEW</option>
-                    <option value="QUALIFIED">QUALIFIED</option>
-                    <option value="PROPOSAL_SENT">PROPOSAL_SENT</option>
-                    <option value="CONVERTED">CONVERTED</option>
-                    <option value="ARCHIVED">ARCHIVED</option>
+                    {CRM_STAGES.filter((s) => s !== 'ALL').map((st) => (
+                      <option key={st} value={st}>
+                        {st.replace(/_/g, ' ')}
+                      </option>
+                    ))}
                   </select>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInspectLead(lead);
+                      setLeadUpdateForm({
+                        stage: lead.stage || 'NEW',
+                        priority: lead.priority || 'MEDIUM',
+                        assignedTo: lead.assignedTo || '',
+                        followUpDate: lead.followUpDate || '',
+                        notes: lead.notes || '',
+                      });
+                    }}
+                    className="px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-lg text-xs font-bold inline-flex items-center space-x-1 cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Details</span>
+                  </button>
 
                   {(lead.email || lead.phone) && (
                     <button
@@ -269,8 +497,8 @@ export default function AdminCrmHubPage() {
                         setOutreachLead(lead);
                         setOutreachForm({
                           channel: lead.email ? 'EMAIL' : 'WHATSAPP',
-                          subject: `Regarding: ${lead.subject}`,
-                          message: `Hello ${lead.name},\n\nThank you for connecting with PRAGATHI LEARNSPACES PRIVATE LIMITED. Our team is reviewing your inquiry and would be glad to schedule a brief call.`,
+                          subject: `Regarding: ${lead.serviceName || lead.subject}`,
+                          message: `Hello ${lead.name},\n\nThank you for connecting with PRAGATHI LEARNSPACES PRIVATE LIMITED. Our team is reviewing your enquiry and would be glad to discuss your requirements.`,
                         });
                       }}
                       className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold inline-flex items-center space-x-1 cursor-pointer"
@@ -285,6 +513,147 @@ export default function AdminCrmHubPage() {
           </div>
         )}
       </div>
+
+      {/* Lead Inspect & Assignment Modal */}
+      {inspectLead && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-xl my-8">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
+                  {inspectLead.source} {inspectLead.divisionName ? `· ${inspectLead.divisionName}` : ''}
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900 mt-0.5">{inspectLead.name}</h3>
+                <p className="text-xs text-slate-500">
+                  {inspectLead.email || '-'} · {inspectLead.phone || '-'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectLead(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {inspectLead.isMinor && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                <strong>Minor Guardian Details:</strong> {inspectLead.guardianName || '-'} ·{' '}
+                {inspectLead.guardianContact || '-'}
+              </div>
+            )}
+
+            {inspectLead.extraDetails && Object.keys(inspectLead.extraDetails).length > 0 && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <div className="font-bold text-slate-700 mb-1">Submitted Service Details</div>
+                {Object.entries(inspectLead.extraDetails).map(([k, v]) => (
+                  <div key={k}>
+                    <strong className="text-slate-700">{k}:</strong>{' '}
+                    <span className="text-slate-600">{String(v)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveLeadDetails} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Status</label>
+                  <select
+                    value={leadUpdateForm.stage}
+                    onChange={(e) => setLeadUpdateForm({ ...leadUpdateForm, stage: e.target.value })}
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-semibold"
+                  >
+                    {CRM_STAGES.filter((s) => s !== 'ALL').map((st) => (
+                      <option key={st} value={st}>
+                        {st.replace(/_/g, ' ')}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Priority</label>
+                  <select
+                    value={leadUpdateForm.priority}
+                    onChange={(e) => setLeadUpdateForm({ ...leadUpdateForm, priority: e.target.value })}
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white"
+                  >
+                    <option value="LOW">LOW</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="HIGH">HIGH</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Assigned To</label>
+                  <input
+                    type="text"
+                    value={leadUpdateForm.assignedTo}
+                    onChange={(e) => setLeadUpdateForm({ ...leadUpdateForm, assignedTo: e.target.value })}
+                    placeholder="Team member"
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Follow-Up Date</label>
+                  <input
+                    type="date"
+                    value={leadUpdateForm.followUpDate}
+                    onChange={(e) => setLeadUpdateForm({ ...leadUpdateForm, followUpDate: e.target.value })}
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Requirements / Internal Notes</label>
+                <textarea
+                  rows={3}
+                  value={leadUpdateForm.notes}
+                  onChange={(e) => setLeadUpdateForm({ ...leadUpdateForm, notes: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setInspectLead(null)}
+                  className="px-4 py-2 rounded-lg bg-slate-100 font-bold text-slate-700"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 font-bold text-white"
+                >
+                  Save CRM Update
+                </button>
+              </div>
+            </form>
+
+            {Array.isArray(inspectLead.history) && inspectLead.history.length > 0 && (
+              <div className="border-t border-slate-100 pt-3 space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Enquiry Activity History
+                </div>
+                <div className="max-h-32 overflow-y-auto space-y-1 text-[11px] text-slate-600">
+                  {inspectLead.history.map((h: any) => (
+                    <div key={h.id} className="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1 rounded">
+                      <span>
+                        <strong>{h.action}</strong> ({h.actor}){h.note ? ` — ${h.note}` : ''}
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {String(h.timestamp || '').slice(0, 16).replace('T', ' ')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Outreach Modal */}
       {outreachLead && (
@@ -554,16 +923,28 @@ export default function AdminCrmHubPage() {
           )}
         </div>
 
-        {/* Corporate Services & Programs Control */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+        {/* Corporate Services & 29-Category Catalog Control */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 md:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-1.5">
               <Building2 className="w-4 h-4 text-teal-700" />
-              <span>Services &amp; Offerings ({(data?.services || []).length})</span>
+              <span>Corporate Divisions &amp; Services ({(data?.services || []).length})</span>
             </h3>
-            <div className="flex items-center gap-2">
-              <a href="/" target="_blank" className="text-[11px] font-bold text-teal-700 hover:underline">
-                Preview Home ↗
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={serviceDivisionFilter}
+                onChange={(e) => setServiceDivisionFilter(e.target.value)}
+                className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-slate-300 bg-white"
+              >
+                <option value="ALL">All Divisions</option>
+                {DEFAULT_DIVISIONS.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+              <a href="/services" target="_blank" className="text-[11px] font-bold text-teal-700 hover:underline">
+                Preview Directory ↗
               </a>
               <button
                 type="button"
@@ -579,30 +960,92 @@ export default function AdminCrmHubPage() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                await handleToggleItem({ action: 'CREATE_SERVICE', ...newSrv, deliverables: [] }, 'New draft service');
-                setNewSrv({ title: '', audience: 'Schools & Institutions', summary: '' });
+                await handleToggleItem(
+                  {
+                    action: 'CREATE_SERVICE',
+                    divisionId: newSrv.divisionId,
+                    title: newSrv.title,
+                    audience: newSrv.audience,
+                    summary: newSrv.summary,
+                    whatItInvolves: newSrv.whatItInvolves || newSrv.summary,
+                    focusAreas: newSrv.focusAreasText
+                      .split(',')
+                      .map((x) => x.trim())
+                      .filter(Boolean),
+                    ctaLabel: newSrv.ctaLabel,
+                    deliverables: [],
+                  },
+                  'New draft service'
+                );
+                setNewSrv({
+                  divisionId: 'education-training',
+                  title: '',
+                  audience: 'Students, educators and institutions.',
+                  summary: '',
+                  whatItInvolves: '',
+                  focusAreasText: '',
+                  ctaLabel: 'Discuss Your Requirements',
+                });
                 setNewSrvOpen(false);
               }}
-              className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs"
+              className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 text-xs"
             >
-              <input required placeholder="Service title *" value={newSrv.title} onChange={(e) => setNewSrv({ ...newSrv, title: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
-              <textarea required rows={2} placeholder="Description *" value={newSrv.summary} onChange={(e) => setNewSrv({ ...newSrv, summary: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <div className="grid sm:grid-cols-2 gap-2">
+                <select
+                  value={newSrv.divisionId}
+                  onChange={(e) => setNewSrv({ ...newSrv, divisionId: e.target.value })}
+                  className="px-3 py-2 border rounded-lg bg-white font-semibold"
+                >
+                  {DEFAULT_DIVISIONS.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+                <input required placeholder="Service title *" value={newSrv.title} onChange={(e) => setNewSrv({ ...newSrv, title: e.target.value })} className="px-3 py-2 border rounded-lg bg-white" />
+              </div>
+              <input required placeholder="Intended audience *" value={newSrv.audience} onChange={(e) => setNewSrv({ ...newSrv, audience: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <textarea required rows={2} placeholder="Introduction summary *" value={newSrv.summary} onChange={(e) => setNewSrv({ ...newSrv, summary: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <input placeholder="Focus areas (comma-separated)" value={newSrv.focusAreasText} onChange={(e) => setNewSrv({ ...newSrv, focusAreasText: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setNewSrvOpen(false)} className="px-3 py-1 bg-white border rounded-lg">Cancel</button>
-                <button type="submit" className="px-3 py-1 bg-teal-600 text-white font-bold rounded-lg">Save Draft</button>
+                <button type="button" onClick={() => setNewSrvOpen(false)} className="px-3 py-1.5 bg-white border rounded-lg">Cancel</button>
+                <button type="submit" className="px-3 py-1.5 bg-teal-600 text-white font-bold rounded-lg">Save Unpublished Draft</button>
               </div>
             </form>
           )}
 
-          {(data?.services || []).length === 0 ? (
-            <p className="text-xs text-slate-500 p-3 bg-slate-50 rounded-xl">No public service cards published yet.</p>
-          ) : (
-            (data?.services || [])
-              .filter((s: any) => showArchived || !s.archived)
+          <div className="grid md:grid-cols-2 gap-2.5">
+            {(data?.services || [])
+              .filter((s: any) => (showArchived || !s.archived) && (serviceDivisionFilter === 'ALL' || s.divisionId === serviceDivisionFilter))
               .map((s: any) => (
-                <div key={s.id} className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs gap-2">
-                  <span className="font-semibold text-slate-800 truncate">{s.title}</span>
+                <div key={s.id} className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-xs gap-2">
+                  <div className="min-w-0">
+                    <span className="font-semibold text-slate-800 block truncate">{s.title}</span>
+                    <span className="text-[10px] text-slate-500">{s.divisionId}</span>
+                  </div>
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {s.divisionId && (s.slug || s.id) && (
+                      <a
+                        href={`/services/${s.divisionId}/${s.slug || s.id}`}
+                        target="_blank"
+                        className="px-2 py-1 rounded text-[10px] font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+                      >
+                        Preview ↗
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingService({
+                          ...s,
+                          focusAreasText: (s.focusAreas || []).join(', '),
+                          benefitsText: (s.benefits || []).join('\n'),
+                        })
+                      }
+                      className="px-2 py-1 rounded text-[10px] font-bold bg-indigo-50 text-indigo-800 cursor-pointer inline-flex items-center gap-1"
+                    >
+                      <Edit3 className="w-3 h-3" /> Edit
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleToggleItem({ action: 'TOGGLE_SERVICE_PUBLISH', serviceId: s.id, isPublished: !s.isPublished }, s.title)}
@@ -619,9 +1062,57 @@ export default function AdminCrmHubPage() {
                     </button>
                   </div>
                 </div>
-              ))
-          )}
+              ))}
+          </div>
         </div>
+
+        {/* Service Edit Modal */}
+        {editingService && (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+            <form onSubmit={handleSaveServiceEdit} className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-3 shadow-xl my-8 text-xs">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 className="text-base font-bold text-slate-900">Edit Service: {editingService.title}</h3>
+                <button type="button" onClick={() => setEditingService(null)} className="p-1 rounded hover:bg-slate-100">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Service Title</label>
+                  <input required value={editingService.title} onChange={(e) => setEditingService({ ...editingService, title: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">CTA Label</label>
+                  <input required value={editingService.ctaLabel} onChange={(e) => setEditingService({ ...editingService, ctaLabel: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Introduction Summary</label>
+                <textarea rows={2} required value={editingService.summary} onChange={(e) => setEditingService({ ...editingService, summary: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">What This Service Involves</label>
+                <textarea rows={3} value={editingService.whatItInvolves || ''} onChange={(e) => setEditingService({ ...editingService, whatItInvolves: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Intended Audience</label>
+                <input required value={editingService.audience} onChange={(e) => setEditingService({ ...editingService, audience: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Focus Areas (comma-separated)</label>
+                <input value={editingService.focusAreasText || ''} onChange={(e) => setEditingService({ ...editingService, focusAreasText: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Potential Benefits (one per line)</label>
+                <textarea rows={3} value={editingService.benefitsText || ''} onChange={(e) => setEditingService({ ...editingService, benefitsText: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setEditingService(null)} className="px-4 py-2 rounded-lg bg-slate-100 font-bold text-slate-700">Cancel</button>
+                <button type="submit" className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 font-bold text-white">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
     </div>
   );

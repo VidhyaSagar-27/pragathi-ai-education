@@ -2,236 +2,275 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Phone, Mail, Instagram, ArrowUpRight, ShieldCheck, MapPin, Building2 } from 'lucide-react';
-import { COMPANY_IDENTITY } from '@/lib/company/identity';
+import { Building2, Mail, MapPin, MessageSquare, Phone } from 'lucide-react';
+import {
+  COMPANY_IDENTITY,
+  DEFAULT_DIVISIONS,
+  getWhatsAppServiceHref,
+} from '@/lib/company/identity';
+import { WebsiteSettings } from '@/lib/db/types';
 
 interface FooterProps {
-  settings?: {
-    legalName?: string;
-    brandName?: string;
-    tagline?: string;
-    cin?: string;
-    incorporationDate?: string;
-    registeredOffice?: string;
-    phonePrimary?: string;
-    phoneSecondary?: string;
-    email?: string;
-    instagramHandle?: string;
-    instagramUrl?: string;
-    logoUrl?: string;
-  };
+  settings?: Partial<WebsiteSettings>;
 }
 
 export default function Footer({ settings }: FooterProps) {
-  const [liveSettings, setLiveSettings] = useState<FooterProps['settings']>(settings);
+  const [live, setLive] = useState<Partial<WebsiteSettings>>(settings || {});
 
   useEffect(() => {
     if (settings) {
-      setLiveSettings(settings);
+      setLive(settings);
       return;
     }
+    let active = true;
     fetch('/api/public/settings')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.settings) setLiveSettings(d.settings);
+        if (active && d?.settings) setLive(d.settings);
       })
-      .catch(() => {});
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
   }, [settings]);
 
-  const legalName = liveSettings?.legalName || COMPANY_IDENTITY.legalName;
-  const brandName = liveSettings?.brandName || COMPANY_IDENTITY.brandName;
-  const tagline = liveSettings?.tagline || COMPANY_IDENTITY.tagline;
-  const cin = liveSettings?.cin || COMPANY_IDENTITY.cin;
-  const incDate = liveSettings?.incorporationDate || COMPANY_IDENTITY.incorporationDate;
-  const officeAddress = liveSettings?.registeredOffice || COMPANY_IDENTITY.registeredOffice;
-  const phone1 = liveSettings?.phonePrimary || COMPANY_IDENTITY.officialPhone;
-  const phone2 = (liveSettings?.phoneSecondary || '').trim();
-  const email = liveSettings?.email || COMPANY_IDENTITY.officialEmail;
-  const instaHandle = (liveSettings?.instagramHandle || '').trim();
-  const instaUrl = (liveSettings?.instagramUrl || '').trim();
-  const logoUrl = liveSettings?.logoUrl || COMPANY_IDENTITY.logoUrl;
-
-  const quickLinks = [
-    { label: 'Home', href: '/' },
-    { label: 'About Us', href: '/about' },
-    { label: '7-Module Curriculum', href: '/curriculum' },
-    { label: 'Online Courses', href: '/courses' },
-    { label: 'Student Projects', href: '/projects' },
-    { label: 'AI Playground', href: '/playground' },
-    { label: 'Student Activities', href: '/activities' },
-    { label: 'Achievements & Honors', href: '/achievements' },
-    { label: 'Media Gallery', href: '/gallery' },
-    { label: 'School Partnership', href: '/partnerships' },
-    { label: 'Student Registration', href: '/register' },
-    { label: 'Verify Certificate', href: '/verify-certificate' },
-    { label: 'Portal Login', href: '/login' },
-    { label: 'Contact & Support', href: '/contact' },
-  ];
+  const legalName = live.legalName || COMPANY_IDENTITY.legalName;
+  const brandName = live.brandName || COMPANY_IDENTITY.brandName;
+  const tagline = live.tagline || COMPANY_IDENTITY.tagline;
+  const heroHeading = live.heroHeading || COMPANY_IDENTITY.heroHeading;
+  const cin = live.cin || COMPANY_IDENTITY.cin;
+  const registeredOffice = live.registeredOffice || COMPANY_IDENTITY.registeredOffice;
+  const phonePrimary = live.phonePrimary || COMPANY_IDENTITY.officialPhone;
+  const email = live.email || COMPANY_IDENTITY.officialEmail;
+  const logoUrl = live.logoUrl || COMPANY_IDENTITY.logoUrl;
+  const divisions =
+    Array.isArray(live.corporateDivisions) && live.corporateDivisions.length > 0
+      ? live.corporateDivisions.filter((d) => d.isPublished !== false && !d.archived)
+      : DEFAULT_DIVISIONS;
+  const showAdditionalContacts = Boolean(live.showAdditionalContacts);
+  const additionalPhones = showAdditionalContacts && Array.isArray(live.additionalPhones)
+    ? live.additionalPhones
+    : [];
 
   return (
-    <footer className="bg-brand-navy text-slate-300 border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
-          {/* Brand & Registered Corporate Info */}
-          <div className="lg:col-span-4 space-y-4">
-            <Link
-              href="/"
-              className="inline-flex items-center justify-center p-2 bg-white rounded-2xl shadow-sm hover:opacity-95 transition"
-            >
-              <img
-                src={logoUrl}
-                alt={`${legalName} Official Logo`}
-                className="h-[84px] sm:h-[96px] w-auto object-contain"
-              />
-            </Link>
-
-            <div>
-              <h3 className="text-lg font-extrabold text-white tracking-tight">
-                {brandName}
-              </h3>
-              <p className="text-xs font-bold text-teal-300 tracking-wide mt-0.5">
-                {tagline}
-              </p>
+    <footer className="bg-[#0a2540] text-slate-300 border-t border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
+          {/* Corporate Identity Column */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={logoUrl}
+                  alt={`${brandName} Logo`}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div>
+                <div className="text-sm font-extrabold text-white tracking-tight">
+                  {brandName}
+                </div>
+                <div className="text-[11px] font-semibold text-teal-300 tracking-wider uppercase">
+                  {tagline}
+                </div>
+              </div>
             </div>
 
-            <div className="text-xs text-slate-300/90 space-y-1.5 bg-white/5 border border-white/10 rounded-xl p-3.5">
-              <p className="font-bold text-white flex items-center space-x-1.5">
-                <Building2 className="w-3.5 h-3.5 text-teal-300 shrink-0" />
-                <span>{legalName}</span>
-              </p>
-              <p className="text-slate-300">
-                CIN: <span className="font-mono text-white">{cin}</span>
-              </p>
-              <p className="text-slate-300">
-                Incorporated: <span className="text-white">{incDate}</span> • Private Limited Company
-              </p>
+            <p className="text-xs font-semibold text-white">{legalName}</p>
+            <p className="text-xs text-slate-300 leading-relaxed">{heroHeading}</p>
+
+            <div className="text-[11px] text-slate-300 space-y-1.5 pt-1 border-t border-slate-700/80">
+              <div className="flex items-center gap-1.5 font-mono text-teal-300">
+                <Building2 className="w-3.5 h-3.5 shrink-0" />
+                <span>CIN: {cin}</span>
+              </div>
+              <div className="flex items-start gap-1.5 leading-relaxed">
+                <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-teal-300" />
+                <span>{registeredOffice}</span>
+              </div>
             </div>
           </div>
 
-          {/* Quick Links Column */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-              Quick Links
-            </h4>
-            <ul className="grid grid-cols-1 gap-1.5">
-              {quickLinks.map((link) => (
-                <li key={link.label}>
+          {/* Four Business Divisions */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              Service Divisions
+            </h3>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <Link href="/services" className="hover:text-teal-300 transition-colors font-semibold">
+                  All Services &amp; Solutions
+                </Link>
+              </li>
+              {divisions.map((div) => (
+                <li key={div.id}>
                   <Link
-                    href={link.href}
-                    className="text-xs text-slate-300 hover:text-teal-300 transition-colors inline-flex items-center"
+                    href={`/services/${div.slug}`}
+                    className="hover:text-teal-300 transition-colors"
                   >
-                    <span>{link.label}</span>
+                    {div.name}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Official Contact & Registered Office Column */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-              Official Contact &amp; Office
-            </h4>
-            <div className="space-y-3 text-xs sm:text-sm">
-              <div className="flex items-start space-x-2.5">
-                <Phone className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-[11px] uppercase tracking-wider text-slate-400 block">
-                    Office Contact Number
-                  </span>
-                  <a
-                    href={`tel:${phone1.replace(/\s+/g, '')}`}
-                    className="block font-semibold text-white hover:text-teal-300 transition-colors"
-                  >
-                    {phone1}
-                  </a>
-                  {phone2 && (
-                    <a
-                      href={`tel:${phone2.replace(/\s+/g, '')}`}
-                      className="block text-xs text-slate-300 hover:text-white transition-colors mt-0.5"
-                    >
-                      {phone2}
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-start space-x-2.5">
-                <Mail className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <span className="text-[11px] uppercase tracking-wider text-slate-400 block">
-                    Official Email
-                  </span>
-                  <a
-                    href={`mailto:${email}`}
-                    className="block text-xs sm:text-sm font-medium text-white hover:text-teal-300 transition-colors break-all"
-                  >
-                    {email}
-                  </a>
-                </div>
-              </div>
-
-              <div className="flex items-start space-x-2.5">
-                <MapPin className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-[11px] uppercase tracking-wider text-slate-400 block">
-                    Registered Office
-                  </span>
-                  <p className="text-xs text-slate-300 leading-relaxed">{officeAddress}</p>
-                </div>
-              </div>
-            </div>
+          {/* Company & Educational Resources */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              Company &amp; Initiatives
+            </h3>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <Link href="/about" className="hover:text-teal-300 transition-colors">
+                  About Us &amp; Leadership
+                </Link>
+              </li>
+              <li>
+                <Link href="/curriculum" className="hover:text-teal-300 transition-colors">
+                  Pragathi AI Foundation Program
+                </Link>
+              </li>
+              <li>
+                <Link href="/courses" className="hover:text-teal-300 transition-colors">
+                  Online Courses
+                </Link>
+              </li>
+              <li>
+                <Link href="/projects" className="hover:text-teal-300 transition-colors">
+                  Student Projects
+                </Link>
+              </li>
+              <li>
+                <Link href="/partnerships" className="hover:text-teal-300 transition-colors">
+                  Partnerships &amp; Collaboration
+                </Link>
+              </li>
+              <li>
+                <Link href="/internships" className="hover:text-teal-300 transition-colors">
+                  Internships &amp; Careers
+                </Link>
+              </li>
+              <li>
+                <Link href="/verify-certificate" className="hover:text-teal-300 transition-colors font-semibold text-teal-300">
+                  Verify Certificate
+                </Link>
+              </li>
+            </ul>
           </div>
 
-          {/* Portal & Social Access Column */}
-          <div className="lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-              Portals &amp; Connect
-            </h4>
-
-            {instaUrl && instaHandle && (
-              <a
-                href={instaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition-colors"
-              >
-                <Instagram className="w-4 h-4 text-teal-300" />
-                <span>{instaHandle}</span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
-              </a>
-            )}
-
-            <div className="space-y-2 pt-1">
-              <Link
-                href="/register?tab=status"
-                className="block text-xs text-slate-300 hover:text-teal-300 transition-colors"
-              >
-                Application Status →
-              </Link>
-              <Link
-                href="/verify-certificate"
-                className="block text-xs text-slate-300 hover:text-teal-300 transition-colors"
-              >
-                Verify Certificate →
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center space-x-1.5 text-xs text-slate-300 hover:text-teal-300 transition-colors pt-1"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-teal-300" />
-                <span>Portal Sign In</span>
-              </Link>
-            </div>
+          {/* Official Contact & Portals */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              Official Contact &amp; Portals
+            </h3>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <a
+                  href={`tel:${phonePrimary.replace(/\s+/g, '')}`}
+                  className="inline-flex items-center gap-2 hover:text-teal-300 transition-colors font-medium"
+                >
+                  <Phone className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                  <span>Office: {phonePrimary}</span>
+                </a>
+              </li>
+              {additionalPhones.map((extra) => (
+                <li key={extra}>
+                  <a
+                    href={`tel:${extra.replace(/\s+/g, '')}`}
+                    className="inline-flex items-center gap-2 hover:text-teal-300 transition-colors"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>{extra}</span>
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a
+                  href={`mailto:${email}`}
+                  className="inline-flex items-center gap-2 hover:text-teal-300 transition-colors break-all"
+                >
+                  <Mail className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                  <span>{email}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={getWhatsAppServiceHref('Pragathi Learnspaces Services', phonePrimary)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-teal-300 hover:text-white transition-colors font-semibold"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                  <span>WhatsApp Office</span>
+                </a>
+              </li>
+              <li className="pt-2 border-t border-slate-700/70">
+                <Link href="/login" className="hover:text-teal-300 transition-colors font-semibold">
+                  Student / Faculty / Parent / Learner Portals →
+                </Link>
+              </li>
+              {live.instagramUrl && (
+                <li>
+                  <a
+                    href={live.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-teal-300 transition-colors"
+                  >
+                    Instagram {live.instagramHandle ? `(${live.instagramHandle})` : ''}
+                  </a>
+                </li>
+              )}
+              {live.linkedinUrl && (
+                <li>
+                  <a
+                    href={live.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-teal-300 transition-colors"
+                  >
+                    LinkedIn
+                  </a>
+                </li>
+              )}
+            </ul>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="mt-10 pt-6 border-t border-slate-800 text-center sm:flex sm:justify-between sm:items-center text-xs text-slate-400 gap-4">
-          <p>© 2026 {legalName}. All Rights Reserved.</p>
-          <p className="mt-2 sm:mt-0 text-teal-300/90 font-medium">
-            {brandName} • {tagline}
-          </p>
+        {(live.privacyNotice || live.termsNotice) && (
+          <div className="mt-8 pt-6 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-6 text-[11px] text-slate-400">
+            {live.privacyNotice && (
+              <div>
+                <div className="font-semibold text-slate-200 mb-1">Privacy Notice</div>
+                <p className="leading-relaxed">{live.privacyNotice}</p>
+              </div>
+            )}
+            {live.termsNotice && (
+              <div>
+                <div className="font-semibold text-slate-200 mb-1">Terms Notice</div>
+                <p className="leading-relaxed">{live.termsNotice}</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="mt-8 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
+          <div>
+            © {new Date().getFullYear()} {legalName}. All rights reserved.
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/contact" className="hover:text-white transition-colors">
+              Contact Office
+            </Link>
+            <Link href="/verify-certificate" className="hover:text-white transition-colors">
+              Certificate Verification
+            </Link>
+            <Link href="/admin" className="hover:text-white transition-colors">
+              Admin Portal
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

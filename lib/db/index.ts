@@ -519,6 +519,11 @@ export async function ensureSequenceTable(): Promise<void> {
   if (sequenceTableEnsured) return;
   try {
     const sql = getSqlClient();
+    const check = await sql`SELECT to_regclass('public.app_sequences') IS NOT NULL AS exists`;
+    if (check?.[0]?.exists) {
+      sequenceTableEnsured = true;
+      return;
+    }
     await sql`
       CREATE TABLE IF NOT EXISTS app_sequences (
         name VARCHAR(64) PRIMARY KEY,
@@ -823,16 +828,24 @@ export async function getStudentPhoto(id: string): Promise<string | null> {
   return null;
 }
 
+let photoTableEnsured = false;
+
 export async function saveStudentPhoto(id: string, photoUrl: string): Promise<void> {
   try {
     const sql = getSqlClient();
-    await sql`
-      CREATE TABLE IF NOT EXISTS student_photos (
-        id VARCHAR(128) PRIMARY KEY,
-        photo_url TEXT NOT NULL,
-        updated_at TIMESTAMPTZ DEFAULT NOW()
-      );
-    `;
+    if (!photoTableEnsured) {
+      const check = await sql`SELECT to_regclass('public.student_photos') IS NOT NULL AS exists`;
+      if (!check?.[0]?.exists) {
+        await sql`
+          CREATE TABLE IF NOT EXISTS student_photos (
+            id VARCHAR(128) PRIMARY KEY,
+            photo_url TEXT NOT NULL,
+            updated_at TIMESTAMPTZ DEFAULT NOW()
+          );
+        `;
+      }
+      photoTableEnsured = true;
+    }
     await sql`
       INSERT INTO student_photos (id, photo_url, updated_at)
       VALUES (${id}, ${photoUrl}, NOW())

@@ -2,6 +2,7 @@ import React from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ActivitiesSection from '@/components/ActivitiesSection';
+import PageHeaderNav from '@/components/PageHeaderNav';
 import Link from 'next/link';
 import { getDb, getFallbackPublicData } from '@/lib/db';
 import { Sparkles, ArrowRight, Award, Calendar, Lightbulb, Users } from 'lucide-react';
@@ -19,8 +20,10 @@ export default async function ActivitiesPage() {
 
       <main className="flex-grow">
         {/* Page Hero */}
-        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-indigo-950 text-white py-16 sm:py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-          <div className="max-w-7xl mx-auto relative z-10 text-center">
+        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-indigo-950 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+          <div className="max-w-7xl mx-auto relative z-10 space-y-6">
+            <PageHeaderNav variant="dark" breadcrumbs={[{ label: 'Student Activities' }]} />
+            <div className="text-center">
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-4">
               <Sparkles className="w-4 h-4" />
               <span>Experiential Learning & Innovation</span>
@@ -40,6 +43,7 @@ export default async function ActivitiesPage() {
                 <span>Join Student Activities</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
+            </div>
             </div>
           </div>
         </section>

@@ -325,6 +325,7 @@ export interface ActivityItem {
   description: string;
   learningOutcomes: string;
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
 }
 
@@ -336,6 +337,7 @@ export interface GalleryItem {
   url: string;
   caption: string;
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
 }
 
@@ -346,6 +348,7 @@ export interface AchievementItem {
   description: string;
   date: string;
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
 }
 
@@ -356,6 +359,7 @@ export interface TestimonialItem {
   schoolOrOrg: string;
   content: string;
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
 }
 
@@ -366,6 +370,8 @@ export interface Announcement {
   targetRole: 'ALL' | 'STUDENT' | 'INSTRUCTOR';
   targetGroup: string;
   authorName: string;
+  isPublished?: boolean;
+  archived?: boolean;
   createdAt: string;
 }
 
@@ -412,10 +418,44 @@ export interface EmailConfig {
   smtpPass?: string;
 }
 
+export interface DirectorProfile {
+  id: string;
+  name: string;
+  role: string;
+  photoUrl?: string;
+  bio?: string;
+}
+
+export interface CompanyMilestone {
+  id: string;
+  date: string;
+  title: string;
+  description?: string;
+}
+
+export interface AutomationRulesConfig {
+  registrationSubmitted?: boolean;
+  registrationAccepted?: boolean;
+  registrationRejected?: boolean;
+  passwordReset?: boolean;
+  paymentConfirmed?: boolean;
+  attendanceAlerts?: boolean;
+  announcements?: boolean;
+  contactEnquiries?: boolean;
+  crmFollowups?: boolean;
+}
+
 export interface WebsiteSettings {
   websiteName: string;
+  legalName?: string;
+  brandName?: string;
   programName: string;
   tagline: string;
+  cin?: string;
+  incorporationDate?: string;
+  companyType?: string;
+  registeredOffice?: string;
+  logoUrl?: string;
   heroHeading: string;
   heroTagline: string;
   heroDescription: string;
@@ -427,6 +467,11 @@ export interface WebsiteSettings {
   aboutOverview: string;
   missionStatement: string;
   visionStatement: string;
+  coreValues?: string[];
+  directors?: DirectorProfile[];
+  companyJourney?: CompanyMilestone[];
+  showHomepageStats?: boolean;
+  automationRules?: AutomationRulesConfig;
   whatsappConfig?: WhatsAppConfig;
   emailConfig?: EmailConfig;
   gmailConfig?: GmailConfig;
@@ -567,9 +612,11 @@ export interface CourseTrack {
   category: string;
   accessType: 'OPEN' | 'INSTITUTIONAL' | 'COHORT';
   isPublished: boolean;
+  archived?: boolean;
   sortOrder: number;
   lessons: CourseLessonItem[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface CourseEnrollment {
@@ -595,7 +642,9 @@ export interface InternshipPosting {
   description: string;
   status: 'OPEN' | 'CLOSED';
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface InternshipApplication {
@@ -624,7 +673,9 @@ export interface StudentProjectShowcase {
   authorLabel: string;
   demoUrl?: string;
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface CrmLeadRecord {
@@ -654,6 +705,8 @@ export interface CorporateServiceItem {
   ctaHref: string;
   sortOrder: number;
   isPublished: boolean;
+  archived?: boolean;
+  updatedAt?: string;
 }
 
 export interface DatabaseSchema {

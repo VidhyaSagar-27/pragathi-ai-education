@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     const result = await sendAutomatedWhatsAppMessage({
       recipientMobile,
       message,
-      templateName: templateName || 'PRAGATHI AI Admin Manual Dispatch',
+      templateName: templateName || 'Pragathi Learnspaces Admin Manual Dispatch',
       mediaUrl,
     });
 

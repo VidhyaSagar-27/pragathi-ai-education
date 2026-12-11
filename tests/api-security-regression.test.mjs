@@ -894,27 +894,110 @@ test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Em
   });
   assert.equal(batchBlocked.status, 403, 'Public LEARNER must be denied access to paid student batch records');
 
-  // Public LEARNER CAN track open course progress via /api/courses
-  const crsProgress = await fetch(`${BASE_URL}/api/courses`, {
+  // Verify /api/public/settings returns verified official branding without secrets
+  const pubSettingsRes = await fetch(`${BASE_URL}/api/public/settings`);
+  assert.equal(pubSettingsRes.status, 200);
+  const pubSettingsJson = await pubSettingsRes.json();
+  assert.equal(pubSettingsJson.settings?.legalName, 'PRAGATHI LEARNSPACES PRIVATE LIMITED');
+  assert.equal(pubSettingsJson.settings?.cin, 'U85211AP2026PTC129506');
+  assert.equal(pubSettingsJson.settings?.phonePrimary, '+91 9347758057');
+  assert.equal(pubSettingsJson.settings?.email, 'pragathilearnspaces@gmail.com');
+  assert.equal(pubSettingsJson.settings?.tagline, 'Learn • Explore • Create');
+  assert.equal(pubSettingsJson.settings?.gmailConfig, undefined);
+  assert.equal(pubSettingsJson.settings?.whatsappConfig, undefined);
+
+  // Containment verification: unpublished courses/projects/internships must NOT be publicly accessible or submittable
+  const initialCourses = await (await fetch(`${BASE_URL}/api/courses`)).json();
+  assert.equal((initialCourses.courses || []).length, 0, 'Unapproved courses must stay unpublished publicly');
+
+  const unpubCrsProgress = await fetch(`${BASE_URL}/api/courses`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(pubCookies) },
     body: JSON.stringify({ courseId: 'course_ai_foundations', lessonId: 'c1_l1', completed: true }),
   });
-  assert.equal(crsProgress.status, 200);
-  const crsProgressJson = await crsProgress.json();
-  assert.ok(crsProgressJson.enrollment?.progressPercent > 0);
+  assert.equal(unpubCrsProgress.status, 404, 'Unpublished course enrollment must be rejected');
 
-  // Public Projects & Internships + CRM pipeline verification
-  const projGet = await fetch(`${BASE_URL}/api/projects`);
-  assert.equal(projGet.status, 200);
-  const projJson = await projGet.json();
-  assert.ok((projJson.projects || []).length >= 3);
+  const initialProj = await (await fetch(`${BASE_URL}/api/projects`)).json();
+  assert.equal((initialProj.projects || []).length, 0, 'Unapproved projects must stay unpublished publicly');
+
+  const initialInterns = await (await fetch(`${BASE_URL}/api/internships`)).json();
+  assert.equal((initialInterns.internships || []).length, 0, 'Unapproved internships must stay unpublished publicly');
+
+  const blockedInternPost = await fetch(`${BASE_URL}/api/internships`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      internshipId: 'intern_fullstack_edtech',
+      applicantName: 'Blocked Applicant',
+      email: 'blocked.applicant@example.com',
+      phone: '9876501234',
+      institutionOrRole: 'IIIT Hyderabad',
+      statement: 'Applications to unpublished tracks must be rejected automatically.',
+    }),
+  });
+  assert.equal(blockedInternPost.status, 404, 'Unpublished internship application must be rejected');
+
+  // Admin creates a draft internship + draft CMS testimonial (both MUST default to unpublished), then publishes internship
+  const createDraftIntern = await fetch(`${BASE_URL}/api/admin/crm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      action: 'CREATE_INTERNSHIP',
+      title: 'Isolated Approved Teaching Fellow',
+      department: 'Academics',
+      location: 'Remote',
+      mode: 'Remote',
+      duration: '3 Months',
+      stipendLabel: 'Certificate',
+      description: 'Approved test fellowship created through Admin CRM workflow.',
+    }),
+  });
+  assert.equal(createDraftIntern.status, 200);
+
+  const createDraftCms = await fetch(`${BASE_URL}/api/admin/cms`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      type: 'testimonial',
+      data: {
+        authorName: 'Isolated Reviewer',
+        authorRole: 'Parent',
+        schoolOrOrg: 'Mudigubba',
+        content: 'Draft testimonial should remain unpublished by default.',
+      },
+    }),
+  });
+  assert.equal(createDraftCms.status, 200);
+  const createdCmsJson = await createDraftCms.json();
+  assert.equal(createdCmsJson.item?.isPublished, false, 'New CMS entries must default to isPublished: false');
+
+  const crmGetBefore = await (
+    await fetch(`${BASE_URL}/api/admin/crm`, { headers: { Cookie: adminCookie } })
+  ).json();
+  const createdRole = crmGetBefore.internships.find((i) => i.title === 'Isolated Approved Teaching Fellow');
+  assert.ok(createdRole);
+  assert.equal(createdRole.isPublished, false, 'New internship must default to isPublished: false');
+
+  // Still hidden publicly until Admin explicitly publishes AND sets OPEN
+  const stillHiddenInterns = await (await fetch(`${BASE_URL}/api/internships`)).json();
+  assert.equal((stillHiddenInterns.internships || []).length, 0);
+
+  await fetch(`${BASE_URL}/api/admin/crm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'TOGGLE_INTERNSHIP_PUBLISH', internshipId: createdRole.id, isPublished: true }),
+  });
+  await fetch(`${BASE_URL}/api/admin/crm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'TOGGLE_INTERNSHIP', internshipId: createdRole.id, status: 'OPEN' }),
+  });
 
   const internPost = await fetch(`${BASE_URL}/api/internships`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      internshipId: 'intern_fullstack_edtech',
+      internshipId: createdRole.id,
       applicantName: 'Isolated Intern Applicant',
       email: 'intern.applicant@example.com',
       phone: '9876501234',
@@ -931,6 +1014,15 @@ test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Em
   assert.equal(crmGet.status, 200);
   const crmJson = await crmGet.json();
   assert.ok(crmJson.leads.some((l) => l.email === 'intern.applicant@example.com'));
+
+  // Archive restores containment immediately
+  await fetch(`${BASE_URL}/api/admin/crm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'ARCHIVE_INTERNSHIP', internshipId: createdRole.id, archived: true }),
+  });
+  const afterArchiveInterns = await (await fetch(`${BASE_URL}/api/internships`)).json();
+  assert.equal((afterArchiveInterns.internships || []).length, 0);
 
   // Non-parent role blocked from /api/parent/overview
   const parentBlocked = await fetch(`${BASE_URL}/api/parent/overview`, {

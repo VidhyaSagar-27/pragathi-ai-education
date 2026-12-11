@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
     return clearStateCookie(
       NextResponse.redirect(
         new URL(
-          `/admin/settings?gmail_connected=true&email=${encodeURIComponent(result.authorizedEmail || 'hello.pragathiai@gmail.com')}`,
+          `/admin/settings?gmail_connected=true&email=${encodeURIComponent(result.authorizedEmail || 'pragathilearnspaces@gmail.com')}`,
           origin
         )
       )

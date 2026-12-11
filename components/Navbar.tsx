@@ -73,13 +73,13 @@ export default function Navbar({ onOpenRegister }: NavbarProps) {
           {/* Official Logo with generous breathing space and prominent sizing */}
           <Link
             href="/"
-            className="flex items-center space-x-3 group py-1 pl-1 pr-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/20 select-none"
+            className="flex items-center space-x-3 group py-1 pl-1 pr-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/20 select-none shrink-0"
           >
-            <div className="relative flex items-center justify-center p-1 bg-white rounded-xl shadow-xs">
+            <div className="relative flex items-center justify-center p-1 bg-white rounded-xl border border-slate-100 shadow-2xs">
               <img
                 src="/images/logo.png"
-                alt="Pragathi Learnspaces Logo"
-                className="h-[58px] sm:h-[70px] lg:h-[82px] w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+                alt="PRAGATHI LEARNSPACES PRIVATE LIMITED Logo"
+                className="h-[52px] sm:h-[62px] lg:h-[68px] w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
               />
             </div>
           </Link>

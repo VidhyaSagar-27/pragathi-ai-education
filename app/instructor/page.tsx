@@ -60,7 +60,7 @@ export default function InstructorDashboardPage() {
           Instructor Management Dashboard
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Create, edit, and organize curriculum content for the PRAGATHI AI Foundation Program.
+          Create, edit, and organize curriculum content for the Pragathi Learnspaces Foundation Program.
         </p>
       </div>
 

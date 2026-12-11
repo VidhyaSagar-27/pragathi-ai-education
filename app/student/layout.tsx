@@ -17,6 +17,8 @@ import {
   X,
   Sparkles,
   Search,
+  Home,
+  ArrowLeft,
 } from 'lucide-react';
 import { LanguageSwitcherDropdown } from '@/lib/i18n';
 
@@ -100,7 +102,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       {/* Mobile Top Header */}
       <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
         <Link href="/" className="flex items-center space-x-2">
-          <img src="/images/logo.png" alt="PRAGATHI AI" className="h-[52px] w-auto object-contain" />
+          <img src="/images/logo.png" alt="Pragathi Learnspaces Logo" className="h-[52px] w-auto object-contain" />
         </Link>
         <button
           onClick={() => setMobileNavOpen(!mobileNavOpen)}
@@ -122,7 +124,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
             <Link href="/" className="inline-block p-1 bg-white rounded-xl shadow-xs">
               <img
                 src="/images/logo.png"
-                alt="PRAGATHI AI"
+                alt="Pragathi Learnspaces Logo"
                 className="h-[68px] sm:h-[76px] w-auto object-contain"
               />
             </Link>
@@ -248,11 +250,35 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       {/* Main Content Area */}
       <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full flex flex-col">
         {/* Top Control Bar */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 bg-white p-3 sm:px-5 sm:py-3 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center space-x-2">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5 bg-white p-2.5 sm:px-4 sm:py-3 rounded-2xl border border-slate-200/80 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </button>
+            <Link
+              href="/"
+              className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition"
+            >
+              <Home className="w-3.5 h-3.5" />
+              <span>Home</span>
+            </Link>
+            {pathname !== '/student' && (
+              <Link
+                href="/student"
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-xl border border-teal-200 transition"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>Dashboard</span>
+              </Link>
+            )}
             <button
               onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))}
-              className="inline-flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition"
+              className="hidden sm:inline-flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition cursor-pointer"
               title="Search modules, quizzes (Ctrl+K)"
             >
               <Search className="w-3.5 h-3.5 text-teal-600" />

@@ -41,8 +41,15 @@ export async function PATCH(req: NextRequest) {
       // Whitelist allowed top-level non-secret display/CMS fields cleanly
       const allowedTopLevel = [
         'websiteName',
+        'legalName',
+        'brandName',
         'programName',
         'tagline',
+        'cin',
+        'incorporationDate',
+        'companyType',
+        'registeredOffice',
+        'logoUrl',
         'heroHeading',
         'heroTagline',
         'heroDescription',
@@ -58,10 +65,61 @@ export async function PATCH(req: NextRequest) {
       for (const k of allowedTopLevel) {
         if (topLevel[k] !== undefined && typeof topLevel[k] === 'string') {
           (existing as any)[k] =
-            k === 'instagramUrl'
-              ? sanitizeExternalOrRelativeUrl(topLevel[k]) || existing.instagramUrl
+            k === 'instagramUrl' || k === 'logoUrl'
+              ? sanitizeExternalOrRelativeUrl(topLevel[k]) || existing[k]
               : topLevel[k];
         }
+      }
+
+      if (typeof topLevel.showHomepageStats === 'boolean') {
+        existing.showHomepageStats = topLevel.showHomepageStats;
+      }
+
+      if (Array.isArray(topLevel.coreValues)) {
+        existing.coreValues = topLevel.coreValues
+          .map((v: any) => String(v || '').trim())
+          .filter(Boolean)
+          .slice(0, 12);
+      }
+
+      if (Array.isArray(topLevel.directors)) {
+        existing.directors = topLevel.directors
+          .filter((d: any) => d && d.name)
+          .map((d: any, idx: number) => ({
+            id: String(d.id || `dir_${idx + 1}`),
+            name: String(d.name || '').trim(),
+            role: String(d.role || 'Director').trim(),
+            photoUrl: sanitizeExternalOrRelativeUrl(d.photoUrl || '') || '',
+            bio: String(d.bio || '').trim(),
+          }))
+          .slice(0, 10);
+      }
+
+      if (Array.isArray(topLevel.companyJourney)) {
+        existing.companyJourney = topLevel.companyJourney
+          .filter((j: any) => j && j.date && j.title)
+          .map((j: any, idx: number) => ({
+            id: String(j.id || `journey_${idx + 1}`),
+            date: String(j.date || '').trim(),
+            title: String(j.title || '').trim(),
+            description: String(j.description || '').trim(),
+          }))
+          .slice(0, 12);
+      }
+
+      if (topLevel.automationRules && typeof topLevel.automationRules === 'object') {
+        existing.automationRules = {
+          ...(existing.automationRules || {}),
+          registrationSubmitted: topLevel.automationRules.registrationSubmitted !== false,
+          registrationAccepted: topLevel.automationRules.registrationAccepted !== false,
+          registrationRejected: topLevel.automationRules.registrationRejected !== false,
+          passwordReset: topLevel.automationRules.passwordReset !== false,
+          paymentConfirmed: topLevel.automationRules.paymentConfirmed !== false,
+          attendanceAlerts: topLevel.automationRules.attendanceAlerts !== false,
+          announcements: topLevel.automationRules.announcements !== false,
+          contactEnquiries: topLevel.automationRules.contactEnquiries !== false,
+          crmFollowups: topLevel.automationRules.crmFollowups !== false,
+        };
       }
 
       if (whatsappConfig && typeof whatsappConfig === 'object') {

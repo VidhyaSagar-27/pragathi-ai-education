@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       message:
-        'Thank you! Your school partnership request has been registered. The PRAGATHI AI team will get in touch with you shortly.',
+        'Thank you! Your school partnership enquiry has been registered. The Pragathi Learnspaces team will get in touch with you shortly.',
     });
   } catch (error) {
     console.error('Partnership submission error:', error);

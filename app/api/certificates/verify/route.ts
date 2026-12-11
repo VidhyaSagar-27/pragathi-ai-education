@@ -39,6 +39,10 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const isHistoricalPreRebrand =
+    Boolean(cert.issueDate && cert.issueDate < '2026-10-16') ||
+    /pragathi ai/i.test(cert.programName || '');
+
   return NextResponse.json({
     valid: true,
     certificate: {
@@ -47,7 +51,9 @@ export async function GET(req: NextRequest) {
       programName: cert.programName,
       issueDate: cert.issueDate,
       status: cert.status,
-      issuer: 'PRAGATHI AI Academy (Affiliated AI Foundation Program)',
+      issuer: isHistoricalPreRebrand
+        ? 'Pragathi AI Foundation Program'
+        : 'PRAGATHI LEARNSPACES PRIVATE LIMITED',
       verifiedAt: new Date().toISOString(),
     },
   });

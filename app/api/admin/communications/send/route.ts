@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
               customSubject ||
               (effectiveBroadcastRole === 'INSTRUCTOR'
                 ? 'Important Notice for Faculty'
-                : 'Important Announcement from PRAGATHI AI'),
+                : 'Important Announcement from Pragathi Learnspaces'),
             message: customMessage || '',
             classGrade: u.studentDetails?.classGrade || '10',
             section: u.studentDetails?.section || 'A',
@@ -370,7 +370,7 @@ export async function POST(req: NextRequest) {
           ? 'Official Notice for Faculty'
           : session.role === 'INSTRUCTOR'
           ? `Message from Instructor ${session.name || ''}`
-          : 'Official Message from PRAGATHI AI';
+          : 'Official Message from Pragathi Learnspaces';
 
       const automationResult = await triggerAutomationEvent({
         event: 'CUSTOM_MESSAGE',

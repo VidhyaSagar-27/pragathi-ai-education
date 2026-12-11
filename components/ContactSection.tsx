@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Phone, Mail, Instagram, Send, CheckCircle2, AlertCircle, MapPin, Clock } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Phone, Mail, Instagram, Send, CheckCircle2, AlertCircle, MapPin, Clock, Building2 } from 'lucide-react';
+import { COMPANY_IDENTITY } from '@/lib/company/identity';
 
 interface ContactSectionProps {
   settings?: {
+    legalName?: string;
+    registeredOffice?: string;
     phonePrimary?: string;
     phoneSecondary?: string;
     email?: string;
@@ -14,11 +17,28 @@ interface ContactSectionProps {
 }
 
 export default function ContactSection({ settings }: ContactSectionProps) {
-  const phone1 = settings?.phonePrimary || '+91 9618611522';
-  const phone2 = settings?.phoneSecondary || '+91 6281738986';
-  const email = settings?.email || 'hello.pragathiai@gmail.com';
-  const instaHandle = settings?.instagramHandle || '@pragathi_ai';
-  const instaUrl = settings?.instagramUrl || 'https://instagram.com/pragathi_ai';
+  const [liveSettings, setLiveSettings] = useState(settings);
+
+  useEffect(() => {
+    if (settings) {
+      setLiveSettings(settings);
+      return;
+    }
+    fetch('/api/public/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.settings) setLiveSettings(d.settings);
+      })
+      .catch(() => {});
+  }, [settings]);
+
+  const legalName = liveSettings?.legalName || COMPANY_IDENTITY.legalName;
+  const officeAddress = liveSettings?.registeredOffice || COMPANY_IDENTITY.registeredOffice;
+  const phone1 = liveSettings?.phonePrimary || COMPANY_IDENTITY.officialPhone;
+  const phone2 = (liveSettings?.phoneSecondary || '').trim();
+  const email = liveSettings?.email || COMPANY_IDENTITY.officialEmail;
+  const instaHandle = (liveSettings?.instagramHandle || '').trim();
+  const instaUrl = (liveSettings?.instagramUrl || '').trim();
 
   const [formData, setFormData] = useState({
     name: '',
@@ -97,7 +117,7 @@ export default function ContactSection({ settings }: ContactSectionProps) {
                     <Phone className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Phone (Voice & WhatsApp)</p>
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Office Contact Number</p>
                     <div className="mt-1 space-y-1">
                       <a
                         href={`tel:${phone1.replace(/\s+/g, '')}`}
@@ -105,12 +125,14 @@ export default function ContactSection({ settings }: ContactSectionProps) {
                       >
                         {phone1}
                       </a>
-                      <a
-                        href={`tel:${phone2.replace(/\s+/g, '')}`}
-                        className="block text-base font-bold text-white hover:text-teal-300 transition-colors"
-                      >
-                        {phone2}
-                      </a>
+                      {phone2 && (
+                        <a
+                          href={`tel:${phone2.replace(/\s+/g, '')}`}
+                          className="block text-sm font-semibold text-slate-200 hover:text-teal-300 transition-colors"
+                        >
+                          {phone2}
+                        </a>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -120,34 +142,48 @@ export default function ContactSection({ settings }: ContactSectionProps) {
                   <div className="w-12 h-12 rounded-xl bg-white/10 text-teal-300 flex items-center justify-center shrink-0">
                     <Mail className="w-5 h-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Official Email</p>
                     <a
                       href={`mailto:${email}`}
-                      className="block text-base font-bold text-white hover:text-teal-300 transition-colors mt-1"
+                      className="block text-sm sm:text-base font-bold text-white hover:text-teal-300 transition-colors mt-1 break-all"
                     >
                       {email}
                     </a>
                   </div>
                 </div>
 
-                {/* Instagram Handle */}
+                {/* Registered Office */}
                 <div className="flex items-start space-x-4">
                   <div className="w-12 h-12 rounded-xl bg-white/10 text-teal-300 flex items-center justify-center shrink-0">
-                    <Instagram className="w-5 h-5" />
+                    <MapPin className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Official Instagram</p>
-                    <a
-                      href={instaUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block text-base font-bold text-white hover:text-teal-300 transition-colors mt-1"
-                    >
-                      {instaHandle}
-                    </a>
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Registered Office</p>
+                    <p className="text-xs font-semibold text-teal-200 mt-1">{legalName}</p>
+                    <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">{officeAddress}</p>
                   </div>
                 </div>
+
+                {/* Instagram Handle (only when configured) */}
+                {instaUrl && instaHandle && (
+                  <div className="flex items-start space-x-4">
+                    <div className="w-12 h-12 rounded-xl bg-white/10 text-teal-300 flex items-center justify-center shrink-0">
+                      <Instagram className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Official Instagram</p>
+                      <a
+                        href={instaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-base font-bold text-white hover:text-teal-300 transition-colors mt-1"
+                      >
+                        {instaHandle}
+                      </a>
+                    </div>
+                  </div>
+                )}
 
                 {/* Working Hours */}
                 <div className="flex items-start space-x-4 pt-4 border-t border-white/10">

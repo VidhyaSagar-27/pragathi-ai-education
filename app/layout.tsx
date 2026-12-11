@@ -16,9 +16,9 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/',
   },
-  title: 'Pragathi Learnspaces | Empowering Students for the AI-Powered Future',
+  title: 'Pragathi Learnspaces | Learn • Explore • Create',
   description:
-    'Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED) is an Artificial Intelligence education and experiential learning initiative empowering school students with practical AI, machine learning, and future-ready skills.',
+    'PRAGATHI LEARNSPACES PRIVATE LIMITED — Structured Artificial Intelligence and technology education platform. Learn • Explore • Create.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
@@ -28,31 +28,33 @@ export const metadata: Metadata = {
   keywords: [
     'Pragathi Learnspaces',
     'PRAGATHI LEARNSPACES PRIVATE LIMITED',
+    'Learn Explore Create',
     'Artificial Intelligence Education',
     'AI Education for Students',
-    'AI Foundation Program',
+    'Foundation Program',
     'Future-Ready Skills',
-    'Technology Education',
-    'Pragathi AI',
     'School AI Curriculum',
   ],
   authors: [{ name: 'PRAGATHI LEARNSPACES PRIVATE LIMITED' }],
   icons: {
-    icon: '/favicon.png',
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon.png', type: 'image/png', sizes: '256x256' },
+    ],
     apple: '/favicon.png',
   },
   openGraph: {
-    title: 'Pragathi Learnspaces | Empowering Students for the AI-Powered Future',
+    title: 'Pragathi Learnspaces | Learn • Explore • Create',
     description:
-      'Pragathi Learnspaces: Empowering school students with artificial intelligence, machine learning, and future-ready skills.',
+      'PRAGATHI LEARNSPACES PRIVATE LIMITED — Empowering school students with structured AI and technology education.',
     url: 'https://pragathi-learnspaces.vercel.app',
     siteName: 'Pragathi Learnspaces',
     images: [
       {
         url: '/images/logo.png',
-        width: 800,
-        height: 800,
-        alt: 'Pragathi Learnspaces Official Logo',
+        width: 1024,
+        height: 1024,
+        alt: 'PRAGATHI LEARNSPACES PRIVATE LIMITED Official Logo',
       },
     ],
     locale: 'en_IN',

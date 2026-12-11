@@ -4,7 +4,7 @@ import { Sparkles, Terminal, Cpu } from 'lucide-react';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Student AI Playground | PRAGATHI AI',
+  title: 'Student AI Playground | Pragathi Learnspaces',
 };
 
 export default function StudentPlaygroundPage() {

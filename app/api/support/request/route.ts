@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Your request has been delivered to PRAGATHI AI administrators. We will send credentials to your registered WhatsApp & Email.',
+      message: 'Your request has been delivered to Pragathi Learnspaces administrators. We will contact you shortly.',
       requestId: newRequest.id,
     });
   } catch (err: any) {
@@ -260,7 +260,7 @@ export async function PATCH(req: NextRequest) {
         recipientEmail: helpReq.requesterEmail,
         performedBy: session.name || session.email || 'Admin',
         metadata: {
-          subject: 'PRAGATHI AI – Support Request Resolution',
+          subject: 'Pragathi Learnspaces – Support Request Update',
           message: msg,
           origin,
         },

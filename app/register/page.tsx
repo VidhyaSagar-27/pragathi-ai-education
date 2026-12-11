@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PageHeaderNav from '@/components/PageHeaderNav';
 import {
   Sparkles,
   CheckCircle2,
@@ -238,7 +239,8 @@ function RegisterContent() {
     <div className="flex flex-col min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 w-full">
+      <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full">
+        <PageHeaderNav className="mb-6" breadcrumbs={[{ label: 'Admissions & Account Setup' }]} />
         {/* Navigation Tabs: Self-Registration, Batch Admissions, Status Lookup */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/80 p-1.5 max-w-3xl mx-auto mb-8 shadow-inner border border-slate-300/60">
           <button
@@ -539,7 +541,7 @@ function RegisterContent() {
                     Enrollment Submitted!
                   </h2>
                   <p className="text-sm text-slate-600 mt-3 leading-relaxed">
-                    Thank you, <strong>{submittedName}</strong>. Your enrollment registration has been submitted to PRAGATHI AI administrators for review.
+                    Thank you, <strong>{submittedName}</strong>. Your enrollment registration has been submitted to Pragathi Learnspaces administrators for review.
                   </p>
                 </div>
 
@@ -892,7 +894,7 @@ function RegisterContent() {
                     <p className="text-xs sm:text-sm text-slate-600">
                       {lookupResult.application.status === 'PENDING'
                         ? 'Your registration is currently under administrative review. Please check back later or wait for confirmation.'
-                        : 'Please contact admissions on +91 9618611522 or submit a new enrollment application.'}
+                        : 'Please contact admissions on +91 9347758057 or submit a new enrollment application.'}
                     </p>
                   )}
                 </div>
@@ -902,10 +904,14 @@ function RegisterContent() {
               <div className="pt-2 border-t border-slate-100 text-center">
                 <p className="text-xs text-slate-500">
                   Need help? Contact admissions at{' '}
-                  <a href="mailto:hello.pragathiai@gmail.com" className="font-semibold text-teal-700 underline">
-                    hello.pragathiai@gmail.com
+                  <a href="mailto:pragathilearnspaces@gmail.com" className="font-semibold text-teal-700 underline">
+                    pragathilearnspaces@gmail.com
                   </a>{' '}
-                  or call +91 9618611522 / +91 6281738986.
+                  or call{' '}
+                  <a href="tel:+919347758057" className="font-semibold text-slate-700 hover:underline">
+                    +91 9347758057
+                  </a>
+                  .
                 </p>
               </div>
             </div>

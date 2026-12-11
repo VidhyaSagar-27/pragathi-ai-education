@@ -8,8 +8,9 @@ import {
   INBUILT_PROJECTS,
   INBUILT_SERVICES,
 } from '@/lib/db/initialContent';
-import { CrmLeadRecord, CourseTrack, InternshipPosting } from '@/lib/db/types';
+import { CrmLeadRecord, CourseTrack, InternshipPosting, StudentProjectShowcase, CorporateServiceItem } from '@/lib/db/types';
 import { triggerAutomationEvent } from '@/lib/automation/engine';
+import { escapeHtml } from '@/lib/security/sanitize';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -65,10 +66,16 @@ export async function GET(req: NextRequest) {
 
   leads.sort((a, b) => (b.updatedAt > a.updatedAt ? 1 : -1));
 
-  const courses = db.courses && db.courses.length > 0 ? db.courses : INBUILT_COURSES;
-  const internships = db.internships && db.internships.length > 0 ? db.internships : INBUILT_INTERNSHIPS;
-  const projects = db.studentProjects && db.studentProjects.length > 0 ? db.studentProjects : INBUILT_PROJECTS;
-  const services = db.serviceCatalog && db.serviceCatalog.length > 0 ? db.serviceCatalog : INBUILT_SERVICES;
+  const courses = db.courses || [];
+  const internships = db.internships || [];
+  const projects = db.studentProjects || [];
+  const services = db.serviceCatalog || [];
+  const draftTemplates = {
+    courses: db.courses && db.courses.length > 0 ? [] : INBUILT_COURSES,
+    internships: db.internships && db.internships.length > 0 ? [] : INBUILT_INTERNSHIPS,
+    projects: db.studentProjects && db.studentProjects.length > 0 ? [] : INBUILT_PROJECTS,
+    services: db.serviceCatalog && db.serviceCatalog.length > 0 ? [] : INBUILT_SERVICES,
+  };
   const learnerCount = (db.users || []).filter((u) => u.role === 'LEARNER').length;
   const parentCount = (db.users || []).filter((u) => u.role === 'PARENT').length;
 
@@ -80,6 +87,7 @@ export async function GET(req: NextRequest) {
       internships,
       projects,
       services,
+      draftTemplates,
       metrics: {
         totalLeads: leads.length,
         newLeads: leads.filter((l) => l.stage === 'NEW').length,
@@ -125,14 +133,88 @@ const CrmActionSchema = z.discriminatedUnion('action', [
     status: z.enum(['OPEN', 'CLOSED']),
   }),
   z.object({
+    action: z.literal('TOGGLE_INTERNSHIP_PUBLISH'),
+    internshipId: z.string().min(1),
+    isPublished: z.boolean(),
+  }),
+  z.object({
+    action: z.literal('ARCHIVE_INTERNSHIP'),
+    internshipId: z.string().min(1),
+    archived: z.boolean(),
+  }),
+  z.object({
+    action: z.literal('CREATE_INTERNSHIP'),
+    title: z.string().min(2).max(160),
+    department: z.string().min(2).max(100),
+    location: z.string().min(2).max(120),
+    mode: z.enum(['Remote', 'Hybrid', 'On-Site']).default('Remote'),
+    duration: z.string().min(2).max(80),
+    stipendLabel: z.string().min(2).max(120),
+    description: z.string().min(10).max(2000),
+    skills: z.array(z.string()).default([]),
+  }),
+  z.object({
     action: z.literal('TOGGLE_PROJECT_PUBLISH'),
     projectId: z.string().min(1),
     isPublished: z.boolean(),
   }),
   z.object({
+    action: z.literal('ARCHIVE_PROJECT'),
+    projectId: z.string().min(1),
+    archived: z.boolean(),
+  }),
+  z.object({
+    action: z.literal('CREATE_PROJECT'),
+    title: z.string().min(2).max(160),
+    category: z.string().min(2).max(80),
+    summary: z.string().min(10).max(1500),
+    techStack: z.array(z.string()).default([]),
+    cohortLabel: z.string().max(120).optional(),
+    authorLabel: z.string().max(120).optional(),
+  }),
+  z.object({
     action: z.literal('TOGGLE_COURSE_PUBLISH'),
     courseId: z.string().min(1),
     isPublished: z.boolean(),
+  }),
+  z.object({
+    action: z.literal('ARCHIVE_COURSE'),
+    courseId: z.string().min(1),
+    archived: z.boolean(),
+  }),
+  z.object({
+    action: z.literal('CREATE_COURSE'),
+    title: z.string().min(2).max(160),
+    subtitle: z.string().min(5).max(300),
+    level: z.enum(['Beginner', 'Intermediate', 'Advanced', 'Executive']).default('Beginner'),
+    durationLabel: z.string().min(2).max(80),
+    category: z.string().min(2).max(80),
+    accessType: z.enum(['OPEN', 'INSTITUTIONAL', 'COHORT']).default('OPEN'),
+  }),
+  z.object({
+    action: z.literal('TOGGLE_SERVICE_PUBLISH'),
+    serviceId: z.string().min(1),
+    isPublished: z.boolean(),
+  }),
+  z.object({
+    action: z.literal('ARCHIVE_SERVICE'),
+    serviceId: z.string().min(1),
+    archived: z.boolean(),
+  }),
+  z.object({
+    action: z.literal('CREATE_SERVICE'),
+    title: z.string().min(2).max(160),
+    audience: z.string().min(2).max(120),
+    summary: z.string().min(10).max(1200),
+    deliverables: z.array(z.string()).default([]),
+    ctaLabel: z.string().min(2).max(80).default('Contact Office'),
+    ctaHref: z.string().min(1).max(160).default('/contact'),
+  }),
+  z.object({
+    action: z.literal('UPDATE_APPLICATION_STATUS'),
+    applicationId: z.string().min(1),
+    status: z.enum(['SUBMITTED', 'SHORTLISTED', 'INTERVIEW', 'OFFERED', 'ARCHIVED']),
+    adminNotes: z.string().max(1000).optional(),
   }),
 ]);
 
@@ -201,14 +283,10 @@ export async function POST(req: NextRequest) {
 
     await updateDb((dbState) => {
       if (!dbState.crmLeads) dbState.crmLeads = [];
-      if (!dbState.courses || dbState.courses.length === 0) dbState.courses = [...INBUILT_COURSES];
-      if (!dbState.internships || dbState.internships.length === 0) dbState.internships = [...INBUILT_INTERNSHIPS];
-      if (!dbState.studentProjects || dbState.studentProjects.length === 0) {
-        dbState.studentProjects = [...INBUILT_PROJECTS];
-      }
-      if (!dbState.serviceCatalog || dbState.serviceCatalog.length === 0) {
-        dbState.serviceCatalog = [...INBUILT_SERVICES];
-      }
+      if (!dbState.courses) dbState.courses = [];
+      if (!dbState.internships) dbState.internships = [];
+      if (!dbState.studentProjects) dbState.studentProjects = [];
+      if (!dbState.serviceCatalog) dbState.serviceCatalog = [];
 
       if (payload.action === 'ADD_LEAD') {
         const entry: CrmLeadRecord = {
@@ -280,12 +358,128 @@ export async function POST(req: NextRequest) {
       } else if (payload.action === 'TOGGLE_INTERNSHIP') {
         const i = dbState.internships.find((x: InternshipPosting) => x.id === payload.internshipId);
         if (i) i.status = payload.status;
+      } else if (payload.action === 'TOGGLE_INTERNSHIP_PUBLISH') {
+        const i = dbState.internships.find((x: InternshipPosting) => x.id === payload.internshipId);
+        if (i) {
+          i.isPublished = payload.isPublished;
+          if (payload.isPublished) i.archived = false;
+        }
+      } else if (payload.action === 'ARCHIVE_INTERNSHIP') {
+        const i = dbState.internships.find((x: InternshipPosting) => x.id === payload.internshipId);
+        if (i) {
+          i.archived = payload.archived;
+          if (payload.archived) i.isPublished = false;
+        }
+      } else if (payload.action === 'CREATE_INTERNSHIP') {
+        const created: InternshipPosting = {
+          id: `intern_${Date.now()}`,
+          title: escapeHtml(payload.title),
+          department: escapeHtml(payload.department),
+          location: escapeHtml(payload.location),
+          mode: payload.mode,
+          duration: escapeHtml(payload.duration),
+          stipendLabel: escapeHtml(payload.stipendLabel),
+          skills: payload.skills.map((s) => escapeHtml(s)),
+          description: escapeHtml(payload.description),
+          status: 'CLOSED',
+          isPublished: false,
+          archived: false,
+          createdAt: nowIso,
+        };
+        dbState.internships.unshift(created);
       } else if (payload.action === 'TOGGLE_PROJECT_PUBLISH') {
         const p = dbState.studentProjects.find((x) => x.id === payload.projectId);
-        if (p) p.isPublished = payload.isPublished;
+        if (p) {
+          p.isPublished = payload.isPublished;
+          if (payload.isPublished) p.archived = false;
+        }
+      } else if (payload.action === 'ARCHIVE_PROJECT') {
+        const p = dbState.studentProjects.find((x) => x.id === payload.projectId);
+        if (p) {
+          p.archived = payload.archived;
+          if (payload.archived) p.isPublished = false;
+        }
+      } else if (payload.action === 'CREATE_PROJECT') {
+        const created: StudentProjectShowcase = {
+          id: `proj_${Date.now()}`,
+          title: escapeHtml(payload.title),
+          category: escapeHtml(payload.category),
+          summary: escapeHtml(payload.summary),
+          techStack: payload.techStack.map((s) => escapeHtml(s)),
+          cohortLabel: escapeHtml(payload.cohortLabel || 'Pragathi Learnspaces'),
+          authorLabel: escapeHtml(payload.authorLabel || auth.user.name),
+          isPublished: false,
+          archived: false,
+          createdAt: nowIso,
+        };
+        dbState.studentProjects.unshift(created);
       } else if (payload.action === 'TOGGLE_COURSE_PUBLISH') {
         const c = dbState.courses.find((x: CourseTrack) => x.id === payload.courseId);
-        if (c) c.isPublished = payload.isPublished;
+        if (c) {
+          c.isPublished = payload.isPublished;
+          if (payload.isPublished) c.archived = false;
+        }
+      } else if (payload.action === 'ARCHIVE_COURSE') {
+        const c = dbState.courses.find((x: CourseTrack) => x.id === payload.courseId);
+        if (c) {
+          c.archived = payload.archived;
+          if (payload.archived) c.isPublished = false;
+        }
+      } else if (payload.action === 'CREATE_COURSE') {
+        const slug = payload.title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 60);
+        const created: CourseTrack = {
+          id: `course_${Date.now()}`,
+          slug: slug || `course-${Date.now()}`,
+          title: escapeHtml(payload.title),
+          subtitle: escapeHtml(payload.subtitle),
+          level: payload.level,
+          durationLabel: escapeHtml(payload.durationLabel),
+          category: escapeHtml(payload.category),
+          accessType: payload.accessType,
+          isPublished: false,
+          archived: false,
+          sortOrder: (dbState.courses || []).length + 1,
+          lessons: [],
+          createdAt: nowIso,
+        };
+        dbState.courses.unshift(created);
+      } else if (payload.action === 'TOGGLE_SERVICE_PUBLISH') {
+        const s = dbState.serviceCatalog.find((x: CorporateServiceItem) => x.id === payload.serviceId);
+        if (s) {
+          s.isPublished = payload.isPublished;
+          if (payload.isPublished) s.archived = false;
+        }
+      } else if (payload.action === 'ARCHIVE_SERVICE') {
+        const s = dbState.serviceCatalog.find((x: CorporateServiceItem) => x.id === payload.serviceId);
+        if (s) {
+          s.archived = payload.archived;
+          if (payload.archived) s.isPublished = false;
+        }
+      } else if (payload.action === 'CREATE_SERVICE') {
+        const created: CorporateServiceItem = {
+          id: `srv_${Date.now()}`,
+          title: escapeHtml(payload.title),
+          audience: escapeHtml(payload.audience),
+          summary: escapeHtml(payload.summary),
+          deliverables: payload.deliverables.map((d) => escapeHtml(d)),
+          ctaLabel: escapeHtml(payload.ctaLabel),
+          ctaHref: payload.ctaHref.startsWith('/') ? payload.ctaHref : '/contact',
+          sortOrder: (dbState.serviceCatalog || []).length + 1,
+          isPublished: false,
+          archived: false,
+        };
+        dbState.serviceCatalog.unshift(created);
+      } else if (payload.action === 'UPDATE_APPLICATION_STATUS') {
+        const app = (dbState.internshipApplications || []).find((a) => a.id === payload.applicationId);
+        if (app) {
+          app.status = payload.status;
+          if (payload.adminNotes !== undefined) app.adminNotes = escapeHtml(payload.adminNotes);
+          app.updatedAt = nowIso;
+        }
       }
     });
 

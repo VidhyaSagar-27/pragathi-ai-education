@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PageHeaderNav from '@/components/PageHeaderNav';
 import {
   Users,
   CalendarCheck,
@@ -85,7 +86,12 @@ export default function ParentPortalPage() {
     <div className="flex flex-col min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full space-y-8">
+      <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full space-y-6">
+        <PageHeaderNav
+          dashboardHref="/parent"
+          dashboardLabel="Parent Portal"
+          breadcrumbs={[{ label: 'Parent & Guardian Portal' }]}
+        />
         <div className="rounded-3xl bg-gradient-to-r from-brand-navy via-slate-900 to-indigo-950 text-white p-6 sm:p-10 shadow-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-bold border border-teal-400/30">
@@ -115,7 +121,14 @@ export default function ParentPortalPage() {
             <Users className="w-10 h-10 text-slate-400 mx-auto" />
             <h2 className="text-lg font-bold text-slate-900">No Student Profiles Linked Yet</h2>
             <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
-              Please ensure your registered guardian phone number or email matches your child&apos;s admissions record, or contact our academic desk at {data?.supportContacts?.phonePrimary || '+91 9618611522'}.
+              Please ensure your registered guardian phone number or email matches your child&apos;s admissions record, or contact our office at{' '}
+              <a
+                href={`tel:${(data?.supportContacts?.phonePrimary || '+919347758057').replace(/\s+/g, '')}`}
+                className="font-semibold text-teal-700 hover:underline"
+              >
+                {data?.supportContacts?.phonePrimary || '+91 9347758057'}
+              </a>
+              .
             </p>
           </div>
         ) : (

@@ -301,7 +301,7 @@ export async function POST(req: NextRequest) {
         {
           error:
             delivery.deliveryError ||
-            'Unable to deliver verification email at the moment. Please contact support at hello.pragathiai@gmail.com.',
+            'Unable to deliver verification email at the moment. Please contact office support at pragathilearnspaces@gmail.com.',
         },
         { status: 503 }
       );

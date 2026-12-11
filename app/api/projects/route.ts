@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
-import { INBUILT_PROJECTS } from '@/lib/db/initialContent';
 import { requireAuth } from '@/lib/auth/session';
 import { StudentProjectShowcase } from '@/lib/db/types';
 import { escapeHtml } from '@/lib/security/sanitize';
@@ -11,8 +10,7 @@ export const revalidate = 0;
 
 export async function GET() {
   const db = await getDb();
-  const raw = db.studentProjects && db.studentProjects.length > 0 ? db.studentProjects : INBUILT_PROJECTS;
-  const projects = raw.filter((p) => p.isPublished);
+  const projects = (db.studentProjects || []).filter((p) => p.isPublished && !p.archived);
   return NextResponse.json({ projects }, { headers: noCacheHeaders });
 }
 
@@ -62,8 +60,8 @@ export async function POST(req: NextRequest) {
     };
 
     await updateDb((dbState) => {
-      if (!dbState.studentProjects || dbState.studentProjects.length === 0) {
-        dbState.studentProjects = [...INBUILT_PROJECTS];
+      if (!dbState.studentProjects) {
+        dbState.studentProjects = [];
       }
       dbState.studentProjects.unshift(project);
     });

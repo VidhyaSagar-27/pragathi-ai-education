@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PageHeaderNav from '@/components/PageHeaderNav';
 import { ShieldCheck, Search, Award, CheckCircle2, XCircle, Calendar, User, ExternalLink, Printer } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 
@@ -49,7 +50,8 @@ function VerifyCertificateContent() {
     <div className="flex flex-col min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 w-full space-y-8">
+      <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full space-y-6">
+        <PageHeaderNav breadcrumbs={[{ label: 'Verify Certificate' }]} />
         <div className="bg-white p-6 sm:p-10 rounded-3xl border border-slate-200 shadow-xs text-center max-w-2xl mx-auto">
           <div className="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center mx-auto mb-3 text-teal-700">
             <ShieldCheck className="w-7 h-7" />

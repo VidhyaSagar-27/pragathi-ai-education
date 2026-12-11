@@ -52,9 +52,9 @@ export async function dispatchNotification({
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            from: process.env.NOTIFICATION_FROM_EMAIL || 'PRAGATHI AI <onboarding@resend.dev>',
+            from: process.env.NOTIFICATION_FROM_EMAIL || 'Pragathi Learnspaces <pragathilearnspaces@gmail.com>',
             to: recipient,
-            subject: subject || 'Notification from PRAGATHI AI',
+            subject: subject || 'Notification from Pragathi Learnspaces',
             text: message,
           }),
         });
@@ -76,7 +76,7 @@ export async function dispatchNotification({
       id: logId,
       type,
       recipient,
-      subject: subject || (type === 'OTP' ? 'PRAGATHI AI Verification OTP' : 'PRAGATHI AI Notification'),
+      subject: subject || (type === 'OTP' ? 'Pragathi Learnspaces Verification OTP' : 'Pragathi Learnspaces Notification'),
       message,
       status,
       timestamp: new Date().toISOString(),
@@ -97,11 +97,11 @@ export async function dispatchNotification({
 }
 
 export async function sendOtpAlert(recipient: string, otp: string, purpose: string) {
-  const message = `Your PRAGATHI AI verification code for ${purpose} is: ${otp}. Valid for 10 minutes. Please do not share this code with anyone.`;
+  const message = `Your Pragathi Learnspaces verification code for ${purpose} is: ${otp}. Valid for 10 minutes. Please do not share this code with anyone.`;
   return dispatchNotification({
     type: recipient.includes('@') ? 'EMAIL' : 'OTP',
     recipient,
-    subject: 'PRAGATHI AI - Your Security Verification OTP',
+    subject: 'Pragathi Learnspaces - Your Security Verification OTP',
     message,
   });
 }
@@ -114,13 +114,13 @@ export async function sendRegistrationNotification(
 ) {
   const message =
     status === 'APPROVED'
-      ? `Congratulations ${studentName}! Your PRAGATHI AI admission registration has been approved. You can now log in using your registered mobile number and password to access the AI curriculum, exams, and projects.`
-      : `Dear ${studentName}, your PRAGATHI AI application status has been updated to ${status}. Reason: ${notes || 'Please verify credentials or contact administration.'}`;
+      ? `Congratulations ${studentName}! Your Pragathi Learnspaces admission registration has been approved. You can now sign in using your Student ID or mobile number and password to access your curriculum, quizzes, and materials.`
+      : `Dear ${studentName}, your Pragathi Learnspaces application status has been updated to ${status}. Reason: ${notes || 'Please contact administration on +91 9347758057 or pragathilearnspaces@gmail.com.'}`;
 
   return dispatchNotification({
     type: recipient.includes('@') ? 'EMAIL' : 'SMS',
     recipient,
-    subject: `PRAGATHI AI Admission: Application ${status}`,
+    subject: `Pragathi Learnspaces Admission: Application ${status}`,
     message,
   });
 }
@@ -138,7 +138,7 @@ export async function sendExamResultAlert(
   return dispatchNotification({
     type: recipient.includes('@') ? 'EMAIL' : 'SMS',
     recipient,
-    subject: `PRAGATHI AI Exam Result: ${examTitle}`,
+    subject: `Pragathi Learnspaces Assessment Result: ${examTitle}`,
     message,
   });
 }

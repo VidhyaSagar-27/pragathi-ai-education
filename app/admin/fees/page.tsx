@@ -332,7 +332,7 @@ export default function AdminFeesPage() {
       `*Remaining Balance:* ₹${Number(receipt.remainingPending ?? student?.amountPending ?? 0).toLocaleString('en-IN')}`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
       `Thank you for your fee payment!`,
-      `PRAGATHI LEARNSPACES PRIVATE LIMITED • Phone: +91 9618611522`,
+      `PRAGATHI LEARNSPACES PRIVATE LIMITED • Office: +91 9347758057`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -399,7 +399,7 @@ export default function AdminFeesPage() {
     link.href = url;
     link.setAttribute(
       'download',
-      `PRAGATHI_AI_STUDENT_FEES_${new Date().toISOString().split('T')[0]}.csv`
+      `PRAGATHI_LEARNSPACES_STUDENT_FEES_${new Date().toISOString().split('T')[0]}.csv`
     );
     document.body.appendChild(link);
     link.click();
@@ -447,7 +447,7 @@ export default function AdminFeesPage() {
     link.href = url;
     link.setAttribute(
       'download',
-      `PRAGATHI_AI_PAYMENT_TRANSACTIONS_${new Date().toISOString().split('T')[0]}.csv`
+      `PRAGATHI_LEARNSPACES_PAYMENT_TRANSACTIONS_${new Date().toISOString().split('T')[0]}.csv`
     );
     document.body.appendChild(link);
     link.click();

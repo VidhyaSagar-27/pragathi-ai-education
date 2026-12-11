@@ -18,7 +18,7 @@ export default function AchievementsSection({ achievements = [] }: AchievementsP
             Milestones & Excellence
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 tracking-tight">
-            PRAGATHI AI Achievements
+            Pragathi Learnspaces Achievements
           </h2>
           <p className="text-lg text-slate-600 mt-3 leading-relaxed">
             Recognizing genuine accomplishments, student excellence, school milestones, and innovation recognitions.
@@ -57,7 +57,7 @@ export default function AchievementsSection({ achievements = [] }: AchievementsP
 
                 <div className="mt-6 pt-4 border-t border-slate-100 flex items-center text-xs font-semibold text-teal-700 space-x-1.5">
                   <CheckCircle2 className="w-4 h-4 text-teal-600" />
-                  <span>Verified PRAGATHI AI Milestone</span>
+                  <span>Verified Pragathi Learnspaces Milestone</span>
                 </div>
               </div>
             ))}
@@ -68,7 +68,7 @@ export default function AchievementsSection({ achievements = [] }: AchievementsP
               <Award className="w-8 h-8" />
             </div>
             <h3 className="text-xl font-bold text-slate-900 mb-2">
-              PRAGATHI AI Achievements Coming Soon
+              Achievements Coming Soon
             </h3>
             <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
               Student competition recognitions, partner school honors, and program milestones will be published here upon official validation.

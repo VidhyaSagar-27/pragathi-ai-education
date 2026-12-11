@@ -188,7 +188,7 @@ export default function InstructorStudentsPage() {
             type="button"
             onClick={() => setAddStudentOpen(true)}
             className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-700 hover:to-indigo-700 text-white rounded-xl text-xs sm:text-sm font-bold transition shadow-sm cursor-pointer"
-            title="Enroll a new student to Pragathi AI"
+            title="Enroll a new student to Pragathi Learnspaces"
           >
             <UserPlus className="w-4 h-4" />
             <span>Add New Student</span>

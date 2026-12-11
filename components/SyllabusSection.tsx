@@ -147,7 +147,7 @@ export default function SyllabusSection({ modules, onOpenRegister }: SyllabusPro
             Comprehensive Curriculum
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 tracking-tight">
-            The PRAGATHI AI Learning Journey
+            The Pragathi Learnspaces Learning Journey
           </h2>
           <p className="text-lg text-slate-600 mt-3 leading-relaxed">
             Seven meticulously organized modules engineered specifically for school students to establish deep, lasting computational comprehension.
@@ -215,7 +215,7 @@ export default function SyllabusSection({ modules, onOpenRegister }: SyllabusPro
         <div className="rounded-2xl bg-gradient-to-r from-brand-navy via-slate-900 to-teal-900 text-white p-8 sm:p-10 shadow-elevated flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-teal-300">
-              Pragathi AI Foundation Program
+              Pragathi Learnspaces Foundation Program
             </span>
             <h3 className="text-2xl font-bold mt-1">Ready to Master the 7 Modules?</h3>
             <p className="text-slate-300 text-sm mt-1 max-w-xl">

@@ -21,6 +21,15 @@ export default function AdminCrmHubPage() {
   const [outreachForm, setOutreachForm] = useState({ channel: 'EMAIL', subject: '', message: '' });
   const [newLeadOpen, setNewLeadOpen] = useState(false);
   const [newLead, setNewLead] = useState({ name: '', organization: '', email: '', phone: '', subject: '', priority: 'MEDIUM' });
+  const [newCourseOpen, setNewCourseOpen] = useState(false);
+  const [newCourse, setNewCourse] = useState({ title: '', subtitle: '', category: 'AI & Technology', level: 'Beginner', durationLabel: 'Self-Paced', accessType: 'OPEN' });
+  const [newInternOpen, setNewInternOpen] = useState(false);
+  const [newIntern, setNewIntern] = useState({ title: '', department: 'Academic Programs', location: 'Mudigubba / Remote', mode: 'Hybrid', duration: '3 Months', stipendLabel: 'Certificate', description: '' });
+  const [newProjOpen, setNewProjOpen] = useState(false);
+  const [newProj, setNewProj] = useState({ title: '', category: 'Applied AI', summary: '' });
+  const [newSrvOpen, setNewSrvOpen] = useState(false);
+  const [newSrv, setNewSrv] = useState({ title: '', audience: 'Schools & Institutions', summary: '' });
+  const [showArchived, setShowArchived] = useState(false);
   const [toast, setToast] = useState('');
 
   const loadCrm = () => {
@@ -317,63 +326,301 @@ export default function AdminCrmHubPage() {
         </div>
       )}
 
-      {/* Centralized Catalog Controls (Courses, Internships, Projects) */}
-      <div className="grid md:grid-cols-3 gap-6">
+      {/* Centralized Catalog Controls (All New Entries Default to Draft/Unpublished) */}
+      <div className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-900">
+        <span>
+          <strong>Publishing Policy:</strong> All newly created courses, internships, projects, and services remain unpublished drafts until you click <strong>Publish</strong>.
+        </span>
+        <button
+          type="button"
+          onClick={() => setShowArchived(!showArchived)}
+          className="px-3 py-1 bg-white border border-amber-300 rounded-lg font-bold text-amber-900 cursor-pointer shrink-0"
+        >
+          {showArchived ? 'Hide Archived' : 'Show Archived'}
+        </button>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* Courses Control */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-1.5">
-            <BookOpen className="w-4 h-4 text-teal-600" />
-            <span>Online Courses Catalog ({data?.courses?.length || 0})</span>
-          </h3>
-          {(data?.courses || []).map((c: any) => (
-            <div key={c.id} className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs gap-2">
-              <span className="font-semibold text-slate-800 truncate">{c.title}</span>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-1.5">
+              <BookOpen className="w-4 h-4 text-teal-600" />
+              <span>Online Courses Catalog ({(data?.courses || []).length})</span>
+            </h3>
+            <div className="flex items-center gap-2">
+              <a href="/courses" target="_blank" className="text-[11px] font-bold text-teal-700 hover:underline">
+                Preview Page ↗
+              </a>
               <button
                 type="button"
-                onClick={() => handleToggleItem({ action: 'TOGGLE_COURSE_PUBLISH', courseId: c.id, isPublished: !c.isPublished }, c.title)}
-                className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer shrink-0 ${c.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}
+                onClick={() => setNewCourseOpen(!newCourseOpen)}
+                className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[11px] font-bold cursor-pointer"
               >
-                {c.isPublished ? 'Published' : 'Hidden'}
+                + Draft Course
               </button>
             </div>
-          ))}
+          </div>
+
+          {newCourseOpen && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await handleToggleItem({ action: 'CREATE_COURSE', ...newCourse }, 'New draft course');
+                setNewCourse({ title: '', subtitle: '', category: 'AI & Technology', level: 'Beginner', durationLabel: 'Self-Paced', accessType: 'OPEN' });
+                setNewCourseOpen(false);
+              }}
+              className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs"
+            >
+              <input required placeholder="Course title *" value={newCourse.title} onChange={(e) => setNewCourse({ ...newCourse, title: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <input required placeholder="Short subtitle / description *" value={newCourse.subtitle} onChange={(e) => setNewCourse({ ...newCourse, subtitle: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setNewCourseOpen(false)} className="px-3 py-1 bg-white border rounded-lg">Cancel</button>
+                <button type="submit" className="px-3 py-1 bg-teal-600 text-white font-bold rounded-lg">Save Draft</button>
+              </div>
+            </form>
+          )}
+
+          {(data?.courses || [])
+            .filter((c: any) => showArchived || !c.archived)
+            .map((c: any) => (
+              <div key={c.id} className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs gap-2">
+                <div className="min-w-0">
+                  <span className="font-semibold text-slate-800 block truncate">{c.title}</span>
+                  {c.archived && <span className="text-[10px] font-bold text-slate-400">ARCHIVED</span>}
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleItem({ action: 'TOGGLE_COURSE_PUBLISH', courseId: c.id, isPublished: !c.isPublished }, c.title)}
+                    className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${c.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+                  >
+                    {c.isPublished ? 'Published' : 'Unpublished'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleItem({ action: 'ARCHIVE_COURSE', courseId: c.id, archived: !c.archived }, c.title)}
+                    className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 text-slate-700 cursor-pointer"
+                  >
+                    {c.archived ? 'Restore' : 'Archive'}
+                  </button>
+                </div>
+              </div>
+            ))}
         </div>
 
+        {/* Internships Control */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-1.5">
-            <Briefcase className="w-4 h-4 text-indigo-600" />
-            <span>Internship Postings ({data?.internships?.length || 0})</span>
-          </h3>
-          {(data?.internships || []).map((i: any) => (
-            <div key={i.id} className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs gap-2">
-              <span className="font-semibold text-slate-800 truncate">{i.title}</span>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-1.5">
+              <Briefcase className="w-4 h-4 text-indigo-600" />
+              <span>Internships &amp; Careers ({(data?.internships || []).length})</span>
+            </h3>
+            <div className="flex items-center gap-2">
+              <a href="/internships" target="_blank" className="text-[11px] font-bold text-teal-700 hover:underline">
+                Preview Page ↗
+              </a>
               <button
                 type="button"
-                onClick={() => handleToggleItem({ action: 'TOGGLE_INTERNSHIP', internshipId: i.id, status: i.status === 'OPEN' ? 'CLOSED' : 'OPEN' }, i.title)}
-                className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer shrink-0 ${i.status === 'OPEN' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}
+                onClick={() => setNewInternOpen(!newInternOpen)}
+                className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[11px] font-bold cursor-pointer"
               >
-                {i.status}
+                + Draft Role
               </button>
             </div>
-          ))}
+          </div>
+
+          {newInternOpen && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await handleToggleItem({ action: 'CREATE_INTERNSHIP', ...newIntern, skills: [] }, 'New draft role');
+                setNewIntern({ title: '', department: 'Academic Programs', location: 'Mudigubba / Remote', mode: 'Hybrid', duration: '3 Months', stipendLabel: 'Certificate', description: '' });
+                setNewInternOpen(false);
+              }}
+              className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs"
+            >
+              <input required placeholder="Role title *" value={newIntern.title} onChange={(e) => setNewIntern({ ...newIntern, title: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <textarea required rows={2} placeholder="Role description *" value={newIntern.description} onChange={(e) => setNewIntern({ ...newIntern, description: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setNewInternOpen(false)} className="px-3 py-1 bg-white border rounded-lg">Cancel</button>
+                <button type="submit" className="px-3 py-1 bg-teal-600 text-white font-bold rounded-lg">Save Draft</button>
+              </div>
+            </form>
+          )}
+
+          {(data?.internships || []).length === 0 ? (
+            <p className="text-xs text-slate-500 p-3 bg-slate-50 rounded-xl">No internships configured yet. Public applications are safely closed.</p>
+          ) : (
+            (data?.internships || [])
+              .filter((i: any) => showArchived || !i.archived)
+              .map((i: any) => (
+                <div key={i.id} className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs gap-2">
+                  <span className="font-semibold text-slate-800 truncate">{i.title}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleItem({ action: 'TOGGLE_INTERNSHIP_PUBLISH', internshipId: i.id, isPublished: !i.isPublished }, i.title)}
+                      className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${i.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+                    >
+                      {i.isPublished ? 'Published' : 'Unpublished'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleItem({ action: 'TOGGLE_INTERNSHIP', internshipId: i.id, status: i.status === 'OPEN' ? 'CLOSED' : 'OPEN' }, i.title)}
+                      className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${i.status === 'OPEN' ? 'bg-teal-100 text-teal-800' : 'bg-rose-100 text-rose-800'}`}
+                    >
+                      {i.status}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleItem({ action: 'ARCHIVE_INTERNSHIP', internshipId: i.id, archived: !i.archived }, i.title)}
+                      className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 text-slate-700 cursor-pointer"
+                    >
+                      {i.archived ? 'Restore' : 'Archive'}
+                    </button>
+                  </div>
+                </div>
+              ))
+          )}
         </div>
 
+        {/* Projects Control */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-1.5">
-            <Cpu className="w-4 h-4 text-amber-600" />
-            <span>Project Showcase ({data?.projects?.length || 0})</span>
-          </h3>
-          {(data?.projects || []).map((p: any) => (
-            <div key={p.id} className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs gap-2">
-              <span className="font-semibold text-slate-800 truncate">{p.title}</span>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-1.5">
+              <Cpu className="w-4 h-4 text-amber-600" />
+              <span>Project Showcase ({(data?.projects || []).length})</span>
+            </h3>
+            <div className="flex items-center gap-2">
+              <a href="/projects" target="_blank" className="text-[11px] font-bold text-teal-700 hover:underline">
+                Preview Page ↗
+              </a>
               <button
                 type="button"
-                onClick={() => handleToggleItem({ action: 'TOGGLE_PROJECT_PUBLISH', projectId: p.id, isPublished: !p.isPublished }, p.title)}
-                className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer shrink-0 ${p.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}
+                onClick={() => setNewProjOpen(!newProjOpen)}
+                className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[11px] font-bold cursor-pointer"
               >
-                {p.isPublished ? 'Published' : 'Draft'}
+                + Draft Project
               </button>
             </div>
-          ))}
+          </div>
+
+          {newProjOpen && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await handleToggleItem({ action: 'CREATE_PROJECT', ...newProj, techStack: [] }, 'New draft project');
+                setNewProj({ title: '', category: 'Applied AI', summary: '' });
+                setNewProjOpen(false);
+              }}
+              className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs"
+            >
+              <input required placeholder="Project title *" value={newProj.title} onChange={(e) => setNewProj({ ...newProj, title: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <textarea required rows={2} placeholder="Project summary *" value={newProj.summary} onChange={(e) => setNewProj({ ...newProj, summary: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setNewProjOpen(false)} className="px-3 py-1 bg-white border rounded-lg">Cancel</button>
+                <button type="submit" className="px-3 py-1 bg-teal-600 text-white font-bold rounded-lg">Save Draft</button>
+              </div>
+            </form>
+          )}
+
+          {(data?.projects || []).length === 0 ? (
+            <p className="text-xs text-slate-500 p-3 bg-slate-50 rounded-xl">No showcase projects created yet.</p>
+          ) : (
+            (data?.projects || [])
+              .filter((p: any) => showArchived || !p.archived)
+              .map((p: any) => (
+                <div key={p.id} className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs gap-2">
+                  <span className="font-semibold text-slate-800 truncate">{p.title}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleItem({ action: 'TOGGLE_PROJECT_PUBLISH', projectId: p.id, isPublished: !p.isPublished }, p.title)}
+                      className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${p.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+                    >
+                      {p.isPublished ? 'Published' : 'Draft'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleItem({ action: 'ARCHIVE_PROJECT', projectId: p.id, archived: !p.archived }, p.title)}
+                      className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 text-slate-700 cursor-pointer"
+                    >
+                      {p.archived ? 'Restore' : 'Archive'}
+                    </button>
+                  </div>
+                </div>
+              ))
+          )}
+        </div>
+
+        {/* Corporate Services & Programs Control */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-1.5">
+              <Building2 className="w-4 h-4 text-teal-700" />
+              <span>Services &amp; Offerings ({(data?.services || []).length})</span>
+            </h3>
+            <div className="flex items-center gap-2">
+              <a href="/" target="_blank" className="text-[11px] font-bold text-teal-700 hover:underline">
+                Preview Home ↗
+              </a>
+              <button
+                type="button"
+                onClick={() => setNewSrvOpen(!newSrvOpen)}
+                className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[11px] font-bold cursor-pointer"
+              >
+                + Draft Service
+              </button>
+            </div>
+          </div>
+
+          {newSrvOpen && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await handleToggleItem({ action: 'CREATE_SERVICE', ...newSrv, deliverables: [] }, 'New draft service');
+                setNewSrv({ title: '', audience: 'Schools & Institutions', summary: '' });
+                setNewSrvOpen(false);
+              }}
+              className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs"
+            >
+              <input required placeholder="Service title *" value={newSrv.title} onChange={(e) => setNewSrv({ ...newSrv, title: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <textarea required rows={2} placeholder="Description *" value={newSrv.summary} onChange={(e) => setNewSrv({ ...newSrv, summary: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white" />
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setNewSrvOpen(false)} className="px-3 py-1 bg-white border rounded-lg">Cancel</button>
+                <button type="submit" className="px-3 py-1 bg-teal-600 text-white font-bold rounded-lg">Save Draft</button>
+              </div>
+            </form>
+          )}
+
+          {(data?.services || []).length === 0 ? (
+            <p className="text-xs text-slate-500 p-3 bg-slate-50 rounded-xl">No public service cards published yet.</p>
+          ) : (
+            (data?.services || [])
+              .filter((s: any) => showArchived || !s.archived)
+              .map((s: any) => (
+                <div key={s.id} className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs gap-2">
+                  <span className="font-semibold text-slate-800 truncate">{s.title}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleItem({ action: 'TOGGLE_SERVICE_PUBLISH', serviceId: s.id, isPublished: !s.isPublished }, s.title)}
+                      className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${s.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+                    >
+                      {s.isPublished ? 'Published' : 'Unpublished'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleItem({ action: 'ARCHIVE_SERVICE', serviceId: s.id, archived: !s.archived }, s.title)}
+                      className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 text-slate-700 cursor-pointer"
+                    >
+                      {s.archived ? 'Restore' : 'Archive'}
+                    </button>
+                  </div>
+                </div>
+              ))
+          )}
         </div>
       </div>
     </div>

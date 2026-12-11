@@ -59,7 +59,7 @@ export default function AdminPartnershipsPage() {
           School Partnership Inquiries
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Submissions received through the "Bring PRAGATHI AI to Your School" institutional outreach channel.
+          Submissions received through the &ldquo;Bring Pragathi Learnspaces to Your School&rdquo; institutional outreach channel.
         </p>
       </div>
 
@@ -142,7 +142,7 @@ export default function AdminPartnershipsPage() {
           </div>
           <h3 className="text-xl font-bold text-slate-900 mb-2">0 School Inquiries</h3>
           <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-            No institutional partnership requests received yet. Requests from the "Bring PRAGATHI AI to Your School" section will be organized here.
+            No institutional partnership enquiries received yet. Requests from the &ldquo;Bring Pragathi Learnspaces to Your School&rdquo; section will be organized here.
           </p>
         </div>
       )}

@@ -48,7 +48,7 @@ export default function StudentDetailsModal({
   const handleDownloadDetails = () => {
     // Safe text file without passwords or hashes
     const textContent = `=========================================
-PRAGATHI AI - OFFICIAL STUDENT PROFILE
+PRAGATHI LEARNSPACES - OFFICIAL STUDENT PROFILE
 =========================================
 
 Roll Number / Login ID : ${rollNumber}
@@ -63,7 +63,7 @@ Enrollment Status      : ${student.status || 'ACTIVE'}
 Registration Date      : ${student.createdAt ? new Date(student.createdAt).toLocaleDateString() : 'N/A'}
 
 =========================================
-Pragathi AI Learning Platform
+PRAGATHI LEARNSPACES PRIVATE LIMITED
 =========================================
 `;
 

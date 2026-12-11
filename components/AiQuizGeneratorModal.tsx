@@ -256,7 +256,7 @@ export default function AiQuizGeneratorModal({
             <div>
               <div className="flex items-center space-x-2">
                 <span className="text-xs uppercase tracking-wider font-extrabold text-teal-300">
-                  Pragathi AI Assistant
+                  Pragathi Learnspaces Assistant
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-400 text-slate-950">
                   1-Click Generator

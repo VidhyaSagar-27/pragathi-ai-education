@@ -297,7 +297,7 @@ async function dispatchEmail({
   const hasGoogleClientId = !!(process.env.GOOGLE_CLIENT_ID || gmailCfg?.clientId);
   const hasGoogleSecret = !!(process.env.GOOGLE_CLIENT_SECRET || gmailCfg?.clientSecret);
 
-  // 1. Prioritize Gmail API (Google OAuth 2.0) sending from hello.pragathiai@gmail.com
+  // 1. Prioritize Gmail API (Google OAuth 2.0)
   if (hasGmailRefreshToken && hasGoogleClientId && hasGoogleSecret) {
     try {
       const result = await sendGmailMessage({
@@ -321,7 +321,7 @@ async function dispatchEmail({
   const fromEmail =
     process.env.NOTIFICATION_FROM_EMAIL ||
     db?.settings?.emailConfig?.fromEmail ||
-    'PRAGATHI AI <admissions@pragathiai.com>';
+    'Pragathi Learnspaces <pragathilearnspaces@gmail.com>';
 
   // 2. Resend API Fallback
   if (resendApiKey) {
@@ -380,6 +380,33 @@ export async function triggerAutomationEvent(
   } = options;
 
   const results: Partial<Record<AutomationChannel, AutomationDeliveryResult>> = {};
+  const dbSnapshot = await getDb().catch(() => null);
+  const rules = dbSnapshot?.settings?.automationRules;
+
+  // Check central admin automation rules (manual custom dispatches/resets/credentials still run cleanly)
+  const rulePaused =
+    (event === 'REGISTRATION_SUBMITTED' && rules?.registrationSubmitted === false) ||
+    (event === 'REGISTRATION_ACCEPTED' && rules?.registrationAccepted === false) ||
+    (event === 'REGISTRATION_REJECTED' && rules?.registrationRejected === false) ||
+    (event === 'PAYMENT_CONFIRMED' && rules?.paymentConfirmed === false) ||
+    (event === 'IMPORTANT_ANNOUNCEMENT' && rules?.announcements === false);
+
+  if (rulePaused && !metadata?.forceDispatch) {
+    return { success: true, results: {} as Record<AutomationChannel, AutomationDeliveryResult> };
+  }
+
+  // Deduplication guard: prevent accidental double-triggers of identical automated event within 15 seconds
+  const nowMs = Date.now();
+  const recentLogs = (dbSnapshot?.automationLogs || []).slice(0, 40);
+  const hasRecentDuplicate = (ch: AutomationChannel, rcpt: string) =>
+    !metadata?.allowDuplicate &&
+    recentLogs.some((l) => {
+      if (l.event !== event || l.channel !== ch) return false;
+      if (l.recipient.toLowerCase() !== rcpt.toLowerCase()) return false;
+      if (l.status !== 'DELIVERED' && l.status !== 'SENT') return false;
+      const age = nowMs - new Date(l.timestamp).getTime();
+      return age >= 0 && age < 15_000;
+    });
 
   // 1. Prepare message payloads
   const origin = metadata.origin || 'https://pragathi-learnspaces.vercel.app';
@@ -454,7 +481,7 @@ export async function triggerAutomationEvent(
             ${rawPw ? `<p style="margin: 4px 0; font-size: 14px;"><strong>Temporary Password:</strong> <code style="font-size: 15px; color: #0f766e; font-weight: bold;">${escapeHtml(rawPw)}</code></p>` : ''}
           </div>
           <p><a href="${escapeHtml(loginUrl)}" style="display: inline-block; background: #0f766e; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 14px;">Sign In to Portal</a></p>
-          <p style="font-size: 12px; color: #64748b; margin-top: 20px;">If you did not request this change, please contact administration at hello.pragathiai@gmail.com immediately.</p>
+          <p style="font-size: 12px; color: #64748b; margin-top: 20px;">If you did not request this change, please contact administration at pragathilearnspaces@gmail.com immediately.</p>
         </div>
       `,
       text: `Hello ${studentName},\n\nYour password for Pragathi Learnspaces has been reset.\nLogin ID: ${loginEmail}\n${rawPw ? `Temporary Password: ${rawPw}\n` : ''}Sign in at: ${loginUrl}`,
@@ -559,7 +586,13 @@ export async function triggerAutomationEvent(
       : ['WHATSAPP', 'EMAIL', 'IN_APP'];
 
   // Channel A: WhatsApp
-  if (requestedChannels.includes('WHATSAPP') && whatsappContent && recipientMobile) {
+  const normWaPhone = normalizeWhatsAppNumber(recipientMobile);
+  if (
+    requestedChannels.includes('WHATSAPP') &&
+    whatsappContent &&
+    recipientMobile &&
+    !hasRecentDuplicate('WHATSAPP', normWaPhone)
+  ) {
     const logId = `auto_wa_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
     try {
       const waRes = await dispatchWhatsApp({
@@ -611,7 +644,13 @@ export async function triggerAutomationEvent(
   }
 
   // Channel B: Email
-  if (requestedChannels.includes('EMAIL') && emailContent && recipientEmail && recipientEmail.includes('@')) {
+  if (
+    requestedChannels.includes('EMAIL') &&
+    emailContent &&
+    recipientEmail &&
+    recipientEmail.includes('@') &&
+    !hasRecentDuplicate('EMAIL', recipientEmail)
+  ) {
     const logId = `auto_em_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
     try {
       const emRes = await dispatchEmail({
@@ -633,7 +672,11 @@ export async function triggerAutomationEvent(
         providerMessageId: emRes.providerMessageId,
         errorReason: emRes.error,
         retryCount: 0,
-        payload: { subject: emailContent.subject },
+        payload: {
+          subject: emailContent.subject,
+          html: emailContent.html,
+          text: emailContent.text,
+        },
         timestamp: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -784,7 +827,7 @@ export async function retryAutomationNotification(logId: string): Promise<Automa
   if (log.channel === 'WHATSAPP') {
     const res = await dispatchWhatsApp({
       recipientPhone: log.recipient,
-      message: log.payload?.message || 'Pragathi AI update notification.',
+      message: log.payload?.message || 'Pragathi Learnspaces notification.',
     });
     newStatus = res.status;
     providerMessageId = res.providerMessageId;
@@ -792,9 +835,9 @@ export async function retryAutomationNotification(logId: string): Promise<Automa
   } else if (log.channel === 'EMAIL') {
     const res = await dispatchEmail({
       recipientEmail: log.recipient,
-      subject: log.payload?.subject || 'Pragathi AI Notification',
-      html: log.payload?.html || '<p>Pragathi AI Notification</p>',
-      text: log.payload?.text || 'Pragathi AI Notification',
+      subject: log.payload?.subject || 'Pragathi Learnspaces Notification',
+      html: log.payload?.html || '<p>Pragathi Learnspaces Notification</p>',
+      text: log.payload?.text || 'Pragathi Learnspaces Notification',
     });
     newStatus = res.status;
     providerMessageId = res.providerMessageId;

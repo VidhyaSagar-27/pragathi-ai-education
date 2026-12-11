@@ -56,7 +56,7 @@ export const DICTIONARY: Translations = {
   'ui.phone': { en: 'Phone Number', te: 'ఫోన్ నంబర్', hi: 'फ़ोन नंबर' },
   'ui.download': { en: 'Download', te: 'డౌన్‌లోడ్', hi: 'डाउनलोड' },
   'ui.close': { en: 'Close', te: 'మూసివేయి', hi: 'बंद करें' },
-  'ui.help_assistant': { en: 'Ask Pragathi AI', te: 'ప్రగతి AI ని అడగండి', hi: 'प्रगति AI से पूछें' },
+  'ui.help_assistant': { en: 'Ask Pragathi Learnspaces', te: 'ప్రగతి లెర్న్ స్పేసెస్‌ను అడగండి', hi: 'प्रगति लर्नस्पेसेस से पूछें' },
 };
 
 interface I18nContextType {

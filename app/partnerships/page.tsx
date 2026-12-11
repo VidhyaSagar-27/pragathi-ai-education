@@ -2,6 +2,7 @@ import React from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SchoolPartnershipSection from '@/components/SchoolPartnershipSection';
+import PageHeaderNav from '@/components/PageHeaderNav';
 import Link from 'next/link';
 import { getDb, getFallbackPublicData } from '@/lib/db';
 import { Building2, Sparkles, ArrowRight, CheckCircle2, ShieldCheck, Users, Award, BookOpen } from 'lucide-react';
@@ -18,8 +19,10 @@ export default async function PartnershipsPage() {
 
       <main className="flex-grow">
         {/* Page Hero */}
-        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-indigo-950 text-white py-16 sm:py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-          <div className="max-w-7xl mx-auto relative z-10 text-center">
+        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-indigo-950 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+          <div className="max-w-7xl mx-auto relative z-10 space-y-6">
+            <PageHeaderNav variant="dark" breadcrumbs={[{ label: 'School Partnerships' }]} />
+            <div className="text-center">
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-4">
               <Building2 className="w-4 h-4" />
               <span>Institutional Onboarding & Collaboration</span>
@@ -39,6 +42,7 @@ export default async function PartnershipsPage() {
                 <span>Submit Institutional Request</span>
                 <ArrowRight className="w-4 h-4" />
               </a>
+            </div>
             </div>
           </div>
         </section>

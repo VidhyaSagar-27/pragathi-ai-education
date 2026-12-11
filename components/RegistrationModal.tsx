@@ -81,7 +81,7 @@ export default function RegistrationModal({ isOpen, onClose }: RegistrationModal
               </span>
             </div>
             <h3 className="text-xl font-bold text-white mt-0.5">
-              Join PRAGATHI AI
+              Join Pragathi Learnspaces
             </h3>
           </div>
           <button
@@ -137,7 +137,7 @@ export default function RegistrationModal({ isOpen, onClose }: RegistrationModal
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <p className="text-xs text-slate-500 leading-relaxed">
-                Fill in the details below to register for the <strong>Pragathi AI Foundation Program</strong>. All applications are validated before student portal access is generated.
+                Fill in the details below to apply for the <strong>Pragathi Learnspaces Foundation Program</strong>. All applications are reviewed before student portal access is generated.
               </p>
 
               {status === 'error' && (

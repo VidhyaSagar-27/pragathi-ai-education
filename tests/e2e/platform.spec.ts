@@ -11,6 +11,21 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     await expect(page).toHaveTitle(/Pragathi/i);
     await expect(page.locator('body')).toBeVisible();
     await expect(page.getByText(/PRAGATHI LEARNSPACES PRIVATE LIMITED/i).first()).toBeVisible();
+    await expect(page.getByText(/Learn • Explore • Create/i).first()).toBeVisible();
+    await expect(page.getByText(/\+91 9347758057/).first()).toBeVisible();
+    await expect(page.getByText(/pragathilearnspaces@gmail\.com/i).first()).toBeVisible();
+
+    // Ensure official logo image loads cleanly with preserved proportions
+    const logoLoaded = await page.locator('header img[src="/images/logo.png"]').first().evaluate((img) => {
+      const el = img as HTMLImageElement;
+      return el.complete && el.naturalWidth > 100 && el.naturalHeight > 100;
+    });
+    expect(logoLoaded).toBeTruthy();
+
+    // Ensure zero old placeholder contacts or PRAGATHI AI UI branding on homepage
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText).not.toContain('hello.pragathiai@gmail.com');
+    expect(bodyText).not.toContain('9618611522');
 
     // Ensure no horizontal overflow across desktop/tablet/mobile viewports
     const overflow = await page.evaluate(() => {
@@ -24,10 +39,45 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     expect((await gsc.text()).trim()).toBe('google-site-verification: google3f97060b3b886551.html');
   });
 
-  test('Enterprise portals (/courses, /projects, /internships) render cleanly without overflow', async ({ page }) => {
-    for (const route of ['/courses', '/projects', '/internships']) {
+  test('About and Contact pages show verified corporate identity, directors, journey, and breadcrumbs', async ({
+    page,
+  }) => {
+    await page.goto('/about');
+    await expect(page.getByText(/U85211AP2026PTC129506/).first()).toBeVisible();
+    await expect(page.getByText(/CHAVATI VIDHYA SAGAR/).first()).toBeVisible();
+    await expect(page.getByText(/MAASIREDDY BHANUPRAKASH REDDY/).first()).toBeVisible();
+    await expect(page.getByText(/14 August 2026/).first()).toBeVisible();
+    await expect(page.getByText(/16 October 2026/).first()).toBeVisible();
+    await expect(page.getByText(/17 November 2026/).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Back/i }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Home', exact: true }).first()).toBeVisible();
+
+    await page.goto('/contact');
+    await expect(page.getByText(/\+91 9347758057/).first()).toBeVisible();
+    await expect(page.getByText(/pragathilearnspaces@gmail\.com/).first()).toBeVisible();
+    await expect(page.getByText(/18-3415, Railway Station Road, Mudigubba/i).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Back/i }).first()).toBeVisible();
+  });
+
+  test('Unapproved public portals (/courses, /projects, /internships) show clean empty states and Back/Home nav without overflow', async ({
+    page,
+  }) => {
+    await page.goto('/courses');
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.getByText(/No Online Courses Published Yet/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Back/i })).toBeVisible();
+
+    await page.goto('/projects');
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.getByText(/No Published Student Projects Yet/i)).toBeVisible();
+
+    await page.goto('/internships');
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.getByText(/No Open Internship Positions Right Now/i)).toBeVisible();
+    await expect(page.locator('button:has-text("Submit Career Application")')).toHaveCount(0);
+
+    for (const route of ['/courses', '/projects', '/internships', '/curriculum', '/partnerships', '/about', '/contact']) {
       await page.goto(route);
-      await expect(page.locator('h1')).toBeVisible();
       const overflow = await page.evaluate(() => {
         return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
       });

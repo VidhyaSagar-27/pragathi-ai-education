@@ -40,7 +40,9 @@ interface HomeClientProps {
 
 export default function HomeClient({ initialData }: HomeClientProps) {
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
-  const { settings, modules, services = [], coursesCount = 4 } = initialData;
+  const { settings, modules, services = [], coursesCount = 0 } = initialData;
+  const officePhone = settings?.phonePrimary || '+91 9347758057';
+  const showHomepageStats = Boolean(settings?.showHomepageStats);
 
   return (
     <div className="flex flex-col min-h-screen bg-slate-50">
@@ -54,24 +56,28 @@ export default function HomeClient({ initialData }: HomeClientProps) {
           settings={settings}
         />
 
-        {/* 2. Key Platform Metrics Bar */}
+        {/* 2. Verified Program Highlights (or Admin-Enabled Stats) */}
         <section className="bg-white border-y border-slate-200 py-6 px-4">
           <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             <div>
-              <p className="text-3xl sm:text-4xl font-black text-teal-700">7</p>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Core Modules</p>
+              <p className="text-2xl sm:text-3xl font-black text-teal-700">{(modules || []).length}</p>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Foundation Modules</p>
             </div>
             <div>
-              <p className="text-3xl sm:text-4xl font-black text-brand-navy">35+</p>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Curriculum Topics</p>
+              <p className="text-2xl sm:text-3xl font-black text-brand-navy">Interactive</p>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Hands-On Labs</p>
             </div>
             <div>
-              <p className="text-3xl sm:text-4xl font-black text-indigo-700">{coursesCount}</p>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Open Online Courses</p>
+              <p className="text-2xl sm:text-3xl font-black text-indigo-700">
+                {showHomepageStats ? coursesCount : 'Guided'}
+              </p>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">
+                {showHomepageStats ? 'Published Online Courses' : 'Faculty Mentorship'}
+              </p>
             </div>
             <div>
-              <p className="text-3xl sm:text-4xl font-black text-emerald-700">100%</p>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Verifiable Credentials</p>
+              <p className="text-2xl sm:text-3xl font-black text-emerald-700">Verified</p>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Digital Certificates</p>
             </div>
           </div>
         </section>
@@ -313,7 +319,7 @@ export default function HomeClient({ initialData }: HomeClientProps) {
                   <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-xs sm:text-sm text-slate-900 font-bold">Verifiable Digital Credentials:</strong>
-                    <p className="text-xs text-slate-500 mt-0.5">Every student who passes curriculum evaluations earns a cryptographically verifiable certificate.</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Every student who passes curriculum evaluations earns an officially verifiable certificate.</p>
                   </div>
                 </div>
               </div>
@@ -396,7 +402,7 @@ export default function HomeClient({ initialData }: HomeClientProps) {
                     Student Achievements & Honors
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Celebrating outstanding accomplishments, National AI Olympiad laureates, and creative capstone prototypes created by Pragathi Learnspaces learners.
+                    Highlights, projects, and recognized milestones published for Pragathi Learnspaces learners.
                   </p>
                 </div>
                 <Link
@@ -446,12 +452,15 @@ export default function HomeClient({ initialData }: HomeClientProps) {
         {/* 8. Helpdesk & Quick Credentials Banner */}
         <section className="py-10 px-4 sm:px-6 lg:px-8 bg-slate-100 border-t border-slate-200">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-            <div className="flex items-center space-x-3 text-slate-600">
-              <Phone className="w-4 h-4 text-teal-600" />
-              <span>
-                Need help or have questions? Call us: <strong>+91 9618611522</strong> | <strong>+91 6281738986</strong>
-              </span>
-            </div>
+              <div className="flex items-center space-x-3 text-slate-600">
+                <Phone className="w-4 h-4 text-teal-600 shrink-0" />
+                <span>
+                  Need help or have questions? Call our office:{' '}
+                  <a href={`tel:${officePhone.replace(/\s+/g, '')}`} className="font-bold text-slate-900 hover:text-teal-700 underline">
+                    {officePhone}
+                  </a>
+                </span>
+              </div>
 
             <div className="flex items-center space-x-4">
               <Link href="/register?tab=status" className="font-bold text-teal-700 hover:underline">

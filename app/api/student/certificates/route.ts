@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
       studentId: session.userId,
       studentName: session.name,
       certificateNumber: `PAI-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
-      programName: 'PRAGATHI AI Foundation Program: Foundations of AI & Machine Learning',
+      programName: 'Pragathi Learnspaces Foundation Program: Foundations of AI & Machine Learning',
       issueDate: new Date().toISOString().slice(0, 10),
       status: 'ISSUED',
     };

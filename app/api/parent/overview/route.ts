@@ -111,9 +111,9 @@ export async function GET(req: NextRequest) {
       children: childrenOverview,
       announcements: (db.announcements || []).slice(0, 5),
       supportContacts: {
-        phonePrimary: db.settings?.phonePrimary || '+91 9618611522',
-        phoneSecondary: db.settings?.phoneSecondary || '+91 6281738986',
-        email: db.settings?.email || 'hello.pragathiai@gmail.com',
+        phonePrimary: db.settings?.phonePrimary || '+91 9347758057',
+        phoneSecondary: db.settings?.phoneSecondary || '',
+        email: db.settings?.email || 'pragathilearnspaces@gmail.com',
       },
     },
     { headers: noCacheHeaders }

@@ -63,7 +63,7 @@ export default function PwaInstallPrompt() {
         </div>
 
         <div className="flex-1 text-xs">
-          <h4 className="font-black text-sm text-white">Download PRAGATHI AI Mobile App</h4>
+          <h4 className="font-black text-sm text-white">Install Pragathi Learnspaces App</h4>
           {isIos ? (
             <p className="text-slate-300 mt-1 leading-relaxed">
               Install on your iPhone/iPad: tap <Share2 className="inline w-3.5 h-3.5 text-teal-400" /> Share, then scroll down and tap <PlusSquare className="inline w-3.5 h-3.5 text-teal-400" /> <strong>Add to Home Screen</strong>.

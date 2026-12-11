@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
-import { INBUILT_COURSES } from '@/lib/db/initialContent';
 import { getCurrentUser, requireAuth } from '@/lib/auth/session';
 import { CourseEnrollment } from '@/lib/db/types';
 
@@ -10,9 +9,7 @@ export const revalidate = 0;
 
 export async function GET() {
   const db = await getDb();
-  const courses = (db.courses && db.courses.length > 0 ? db.courses : INBUILT_COURSES).filter(
-    (c) => c.isPublished
-  );
+  const courses = (db.courses || []).filter((c) => c.isPublished && !c.archived);
   const currentUser = await getCurrentUser().catch(() => null);
   const enrollments = currentUser
     ? (db.courseEnrollments || []).filter((e) => e.userId === currentUser.id)
@@ -45,10 +42,9 @@ export async function POST(req: NextRequest) {
     let updatedEnrollment: CourseEnrollment | null = null;
 
     await updateDb((dbState) => {
-      if (!dbState.courses || dbState.courses.length === 0) {
-        dbState.courses = [...INBUILT_COURSES];
-      }
-      const course = dbState.courses.find((c) => c.id === courseId);
+      const course = (dbState.courses || []).find(
+        (c) => c.id === courseId && c.isPublished && !c.archived
+      );
       if (!course) throw new Error('Course not found');
 
       if (!dbState.courseEnrollments) dbState.courseEnrollments = [];

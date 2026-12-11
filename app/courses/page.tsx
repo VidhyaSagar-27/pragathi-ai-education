@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PageHeaderNav from '@/components/PageHeaderNav';
 import {
   BookOpen,
   Clock,
@@ -88,48 +89,54 @@ export default function CoursesPage() {
 
       <main className="flex-grow">
         {/* Hero */}
-        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-teal-950 text-white py-14 sm:py-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-            <div className="max-w-2xl space-y-4">
-              <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">
-                <BookOpen className="w-4 h-4" />
-                <span>Pragathi Online LMS &amp; Self-Paced Courses</span>
+        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-teal-950 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto space-y-6">
+            <PageHeaderNav
+              variant="dark"
+              breadcrumbs={[{ label: 'Online Courses' }]}
+            />
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+              <div className="max-w-2xl space-y-4">
+                <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">
+                  <BookOpen className="w-4 h-4" />
+                  <span>Pragathi Learnspaces Online Learning</span>
+                </div>
+                <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
+                  Structured Online Courses
+                </h1>
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                  Explore approved self-paced learning modules curated by PRAGATHI LEARNSPACES PRIVATE LIMITED. Verify a learner account to save progress — completely separate from instructor-led school batches.
+                </p>
               </div>
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
-                Structured Online Courses for Modern AI &amp; Technology
-              </h1>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Explore interactive self-paced learning modules curated by PRAGATHI LEARNSPACES PRIVATE LIMITED. Verify an open learner account to save progress — completely separate from paid instructor-led school cohorts.
-              </p>
-            </div>
 
-            <div className="bg-white/10 border border-white/15 backdrop-blur-xs rounded-2xl p-6 max-w-sm space-y-3">
-              <div className="flex items-center space-x-2 text-xs font-bold text-teal-300 uppercase">
-                <ShieldCheck className="w-4 h-4" />
-                <span>{user ? `Signed in as ${user.name}` : 'Open Access Learning Track'}</span>
-              </div>
-              <p className="text-xs text-slate-200 leading-relaxed">
-                {user
-                  ? `Role: ${user.role}. Your lesson completion checkpoints are saved directly in PostgreSQL.`
-                  : 'Create a free Email OTP learner account to track lesson progress without automatic batch enrollment.'}
-              </p>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {user ? (
-                  <Link
-                    href={user.role === 'LEARNER' ? '/learner' : user.role === 'STUDENT' ? '/student' : '/admin'}
-                    className="px-4 py-2 bg-teal-400 hover:bg-teal-300 text-slate-950 rounded-xl text-xs font-bold transition"
-                  >
-                    Open My Dashboard
-                  </Link>
-                ) : (
-                  <Link
-                    href="/register?tab=signup"
-                    className="px-4 py-2 bg-teal-400 hover:bg-teal-300 text-slate-950 rounded-xl text-xs font-bold transition inline-flex items-center space-x-1.5"
-                  >
-                    <span>Create Free Learner Account</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                )}
+              <div className="bg-white/10 border border-white/15 backdrop-blur-xs rounded-2xl p-6 max-w-sm space-y-3">
+                <div className="flex items-center space-x-2 text-xs font-bold text-teal-300 uppercase">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>{user ? `Signed in as ${user.name}` : 'Learner Account Track'}</span>
+                </div>
+                <p className="text-xs text-slate-200 leading-relaxed">
+                  {user
+                    ? `Account Role: ${user.role}. Your completed lesson checkpoints are saved safely in your account.`
+                    : 'Create an Email-verified learner account to save course progress independently of school batch admissions.'}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {user ? (
+                    <Link
+                      href={user.role === 'LEARNER' ? '/learner' : user.role === 'STUDENT' ? '/student' : user.role === 'INSTRUCTOR' ? '/instructor' : user.role === 'PARENT' ? '/parent' : '/admin'}
+                      className="px-4 py-2 bg-teal-400 hover:bg-teal-300 text-slate-950 rounded-xl text-xs font-bold transition"
+                    >
+                      Open My Dashboard
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/register?tab=signup"
+                      className="px-4 py-2 bg-teal-400 hover:bg-teal-300 text-slate-950 rounded-xl text-xs font-bold transition inline-flex items-center space-x-1.5"
+                    >
+                      <span>Create Learner Account</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -140,6 +147,38 @@ export default function CoursesPage() {
           {loading ? (
             <div className="flex justify-center py-16">
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-teal-600" />
+            </div>
+          ) : courses.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-teal-50 text-teal-700 border border-teal-100 flex items-center justify-center mx-auto">
+                <BookOpen className="w-7 h-7" />
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                No Online Courses Published Yet
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Online course programs will appear here once reviewed and published by PRAGATHI LEARNSPACES PRIVATE LIMITED. In the meantime, you can explore the 7-module foundation syllabus or practice in the interactive playground.
+              </p>
+              <div className="pt-2 flex flex-wrap justify-center gap-3">
+                <Link
+                  href="/curriculum"
+                  className="px-5 py-2.5 bg-brand-navy hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition"
+                >
+                  Explore 7-Module Syllabus
+                </Link>
+                <Link
+                  href="/playground"
+                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition"
+                >
+                  Open AI Playground
+                </Link>
+                <Link
+                  href="/contact"
+                  className="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition"
+                >
+                  Contact Office
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="grid lg:grid-cols-12 gap-8 items-start">

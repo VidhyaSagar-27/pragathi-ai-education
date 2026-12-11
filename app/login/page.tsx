@@ -218,7 +218,7 @@ function LoginForm() {
 
       setHelpSuccess(
         data.message ||
-          'Your request has been delivered to PRAGATHI AI administrators. We will send credentials to your registered WhatsApp & Email.'
+          'Your request has been delivered to Pragathi Learnspaces administrators. We will contact you via your registered communication channel.'
       );
     } catch (err: any) {
       setHelpError(err.message || 'Error submitting request. Please try again.');
@@ -368,8 +368,8 @@ function LoginForm() {
         <Link href="/" className="inline-block p-2 bg-white rounded-2xl shadow-sm border border-slate-200/80 mb-4 hover:shadow transition">
           <img
             src="/images/logo.png"
-            alt="PRAGATHI AI"
-            className="h-[90px] sm:h-[105px] w-auto object-contain mx-auto"
+            alt="PRAGATHI LEARNSPACES PRIVATE LIMITED Logo"
+            className="h-[92px] sm:h-[108px] w-auto object-contain mx-auto"
           />
         </Link>
 
@@ -377,7 +377,7 @@ function LoginForm() {
           Pragathi Learnspaces Portal
         </h2>
         <p className="mt-2 text-xs sm:text-sm text-slate-500">
-          PRAGATHI LEARNSPACES PRIVATE LIMITED • Unified role-verified portal authentication
+          PRAGATHI LEARNSPACES PRIVATE LIMITED • Learn • Explore • Create
         </p>
       </div>
 
@@ -720,8 +720,8 @@ function LoginForm() {
         </div>
 
         <div className="text-center mt-6">
-          <Link href="/" className="text-xs text-slate-500 hover:text-teal-700 transition">
-            ← Return to PRAGATHI AI Home
+          <Link href="/" className="text-xs font-semibold text-slate-600 hover:text-teal-700 transition">
+            ← Return to Pragathi Learnspaces Home
           </Link>
         </div>
       </div>
@@ -733,7 +733,7 @@ function LoginForm() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-[10px] font-bold text-teal-700 uppercase tracking-wider block">
-                  PRAGATHI AI Helpdesk
+                  Pragathi Learnspaces Helpdesk
                 </span>
                 <h3 className="text-base font-bold text-slate-900 mt-0.5">
                   Request Credentials or Assistance

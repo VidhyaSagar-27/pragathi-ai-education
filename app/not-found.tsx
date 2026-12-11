@@ -13,18 +13,18 @@ export default function NotFound() {
             <div className="relative h-12 w-12 sm:h-14 sm:w-14 rounded-xl overflow-hidden shadow-sm border border-slate-100 bg-white p-1">
               <Image
                 src="/images/logo.png"
-                alt="PRAGATHI AI Logo"
+                alt="Pragathi Learnspaces Logo"
                 fill
                 className="object-contain"
                 priority
               />
             </div>
             <div>
-              <span className="text-xl font-extrabold tracking-tight text-navy-900 block leading-none">
-                PRAGATHI <span className="text-teal-600">AI</span>
+              <span className="text-lg sm:text-xl font-extrabold tracking-tight text-navy-900 block leading-none">
+                Pragathi <span className="text-teal-600">Learnspaces</span>
               </span>
               <span className="text-[10px] font-semibold tracking-widest text-slate-500 uppercase block mt-1">
-                Learning Portal
+                Learn • Explore • Create
               </span>
             </div>
           </Link>

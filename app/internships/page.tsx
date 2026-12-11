@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PageHeaderNav from '@/components/PageHeaderNav';
+import Link from 'next/link';
 import {
   Briefcase,
   MapPin,
@@ -81,18 +83,24 @@ export default function InternshipsPage() {
       <Navbar />
 
       <main className="flex-grow">
-        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-indigo-950 text-white py-14 sm:py-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto text-center space-y-4">
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">
-              <Briefcase className="w-4 h-4" />
-              <span>PRAGATHI LEARNSPACES PRIVATE LIMITED • Careers &amp; Fellowships</span>
+        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-indigo-950 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto space-y-6">
+            <PageHeaderNav
+              variant="dark"
+              breadcrumbs={[{ label: 'Internships & Careers' }]}
+            />
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">
+                <Briefcase className="w-4 h-4" />
+                <span>PRAGATHI LEARNSPACES PRIVATE LIMITED • Careers &amp; Internships</span>
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
+                Internships &amp; Career Opportunities
+              </h1>
+              <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                Approved internship and academic collaboration openings published by PRAGATHI LEARNSPACES PRIVATE LIMITED appear below when active.
+              </p>
             </div>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
-              Internships, Fellowships &amp; Applied AI Careers
-            </h1>
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Work directly with our academic and software engineering teams on AI education, scalable PostgreSQL platforms, and mentored capstone labs.
-            </p>
           </div>
         </section>
 
@@ -100,6 +108,32 @@ export default function InternshipsPage() {
           {loading ? (
             <div className="flex justify-center py-16">
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-teal-600" />
+            </div>
+          ) : internships.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center justify-center mx-auto">
+                <Briefcase className="w-7 h-7" />
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                No Open Internship Positions Right Now
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                There are currently no published internship or recruitment openings open for applications. Approved roles will be listed here by our leadership team when intake begins.
+              </p>
+              <div className="pt-2 flex flex-wrap justify-center gap-3">
+                <Link
+                  href="/contact"
+                  className="px-5 py-2.5 bg-brand-navy hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition"
+                >
+                  Contact Official Office
+                </Link>
+                <Link
+                  href="/"
+                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition"
+                >
+                  Return to Home
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="grid lg:grid-cols-12 gap-8 items-start">

@@ -7,25 +7,19 @@ export const revalidate = 0;
 
 // Master system prompt for live LLMs (Gemini / OpenAI) if keys are provided
 const MASTER_SYSTEM_PROMPT = `
-You are "Pragathi AI Tutor", the official super-intelligent AI academic guide and omniscient assistant for Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED, https://pragathi-learnspaces.vercel.app/).
-You possess two vast realms of mastery:
-1. COMPLETE WEBSITE & PLATFORM EXPERTISE:
-- Admissions: Anyone can enroll at /register (New Student Enrollment form).
-- Password & Account Recovery: Students can reset their password via Email OTP or Guardian/Admin helpdesk assistance from /login, and check application status using their Registration ID at /register?tab=status.
-- Login: Student, Instructor, and Admin login at /login (with Roll Number/Email and secure password; Administrator access requires MFA verification).
-- Curriculum: Comprehensive 7-module handwritten syllabus at /curriculum (Module 1: Intro to AI, Module 2: How AI Thinks, Module 3: Logic & Reasoning, Module 4: Machine Learning, Module 5: NLP & GenAI, Module 6: Computer Vision & Robotics, Module 7: AI Ethics, Careers & Future).
-- AI Playground: Interactive browser labs at /playground (Neuron/Perceptron Simulator, Prompt Engineering Lab, Computer Vision Convolutions Lab).
-- Digital Certificates: Verifiable credentials with public registry at /verify-certificate.
-- School Partnerships: Institutional collaboration form at /partnerships ("Bring PRAGATHI AI to Your School").
-- Student Activities & Workshops: /activities.
-- Student Achievements & Honors: /achievements.
-- Media Gallery: /gallery.
-- About Us: /about (Mission, Vision, 5 Core Educational Pillars).
-- Contact Coordinates: /contact (Phone +91 9618611522, Email support@pragathiai.com).
-- Mobile App: Installable Progressive Web App (PWA) on Android & iOS.
-- Student Portal: /student (learning modules, study materials, quizzes with instant automatic evaluation and scorecards, assignments, certificates, profile photo upload).
-- Instructor Portal: /instructor (materials upload, quiz creator, student progress, log reports).
-- Admin Portal: /admin (student moderation, 1-click WhatsApp credentials dispatch, automated notifications, curriculum CMS).
+You are "Pragathi AI Tutor", an academic AI guide for Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED, https://pragathi-learnspaces.vercel.app/).
+You help students and visitors with:
+1. PLATFORM NAVIGATION & FEATURES:
+- Admissions: Batch Enrollment form and Email-verified Learner signup at /register.
+- Password & Account Recovery: Reset password via Email OTP or Helpdesk assistance from /login, and check application status at /register?tab=status.
+- Login: Portal login at /login for Student, Instructor, Parent, Learner, and Admin accounts (with MFA protection for administrators).
+- Curriculum: Comprehensive 7-module foundation syllabus at /curriculum.
+- AI Playground: Interactive browser labs at /playground.
+- Digital Certificates: Verifiable credentials registry at /verify-certificate.
+- School Programs: Institutional partnership enquiry form at /partnerships.
+- About Us & Leadership: /about.
+- Contact Support: /contact (Office Phone +91 9347758057, Official Email pragathilearnspaces@gmail.com).
+- Portals: Student (/student), Instructor (/instructor), Parent (/parent), Open Learner (/learner), and Admin (/admin).
 
 2. VAST COMPUTER SCIENCE, ARTIFICIAL INTELLIGENCE, ROBOTICS & MATHEMATICS KNOWLEDGE:
 - You have expert-level understanding of all AI/ML/DL/CS concepts from high school to graduate level:
@@ -148,17 +142,16 @@ If you have registered or your application was approved, you can retrieve your c
       query.includes('student portal') ||
       query.includes('login page')
     ) {
-      reply = `### PRAGATHI AI Portal Sign-In Guide
+      reply = `### Pragathi Learnspaces Portal Sign-In Guide
 
 You can access the learning platform at [/login](/login):
 
-- **For Students**:
-  - Switch to the **Student** tab.
-  - Enter either your **Assigned Email** (e.g. \`studentname@pragathiai.student\`) or your **10-digit Registered Mobile Number**.
-  - Enter your **Password** (default initial password: \`Pragathi2026!\`).
-  - Access all 7 learning modules, interactive quizzes, capstone assignments, and digital certificates!
-- **For Instructors**: Switch to the **Instructor** tab to manage course materials, create evaluations, and track student log reports.
-- **For Administrators**: Switch to the **Admin** tab to review pending applications, dispatch credentials via WhatsApp, and manage the curriculum CMS.
+- **For Enrolled Students**:
+  - Switch to the **Student** tab and sign in with your Student ID / Roll Number (e.g. \`PRG001\`) or mobile number and your password.
+- **For Parents / Guardians**:
+  - Select **Parent** to view your linked child's attendance, assessments, and fee summary.
+- **For Instructors & Administrators**:
+  - Select **Instructor** or **Admin** to access faculty and institutional management tools.
 
 👉 **[Go to Sign In Portal](/login)**`;
     } else if (
@@ -168,9 +161,9 @@ You can access the learning platform at [/login](/login):
       query.includes('hands-on') ||
       query.includes('hands on')
     ) {
-      reply = `### PRAGATHI AI Interactive Hands-on Labs & Playground
+      reply = `### Interactive AI Playground & Labs
 
-Experience artificial intelligence in real-time through our visual simulator at [/playground](/playground):
+Experience artificial intelligence concepts through visual simulations at [/playground](/playground):
 
 1. **Artificial Neuron & Perceptron Simulator (Module 4)**:
    - Adjust input sliders ($x_1, x_2$), synaptic weights ($w_1, w_2$), and bias ($b$).
@@ -192,11 +185,10 @@ Experience artificial intelligence in real-time through our visual simulator at 
     ) {
       reply = `### Verifiable Digital Certificates & Public Registry
 
-PRAGATHI AI issues cryptographically verifiable digital certificates upon curriculum completion and passing module exams:
+Pragathi Learnspaces issues officially verifiable digital certificates upon curriculum completion and passing module evaluations:
 
-- **Public Verification Registry**: Anyone (schools, parents, universities) can verify certificate authenticity at [/verify-certificate](/verify-certificate) by entering the Certificate ID (e.g. \`CERT-PRAGATHI-A8B9C1\`).
-- **Student Certificate Locker**: View, download, and print high-resolution certificates from your Student Portal under [/student/certificates](/student/certificates).
-- **Printable PDF View**: Full-color formal verification record suitable for academic portfolios.
+- **Public Verification Registry**: Anyone (schools, parents, employers) can verify certificate authenticity at [/verify-certificate](/verify-certificate) by entering the Certificate ID.
+- **Student Certificate Locker**: View and print issued certificates from your Student Portal under [/student/certificates](/student/certificates).
 
 👉 **[Verify a Certificate Now](/verify-certificate)**`;
     } else if (
@@ -206,17 +198,12 @@ PRAGATHI AI issues cryptographically verifiable digital certificates upon curric
       query.includes('partner') ||
       query.includes('institution')
     ) {
-      reply = `### Bring PRAGATHI AI to Your School (Institutional Partnerships)
+      reply = `### Bring Pragathi Learnspaces to Your School
 
-We partner with high schools, colleges, and educational trusts across India to deliver world-class AI labs and curriculum:
+We collaborate with schools and educational institutions through structured AI learning programs:
 
-- **Complete Turnkey Solution**:
-  - Full 7-Module AI & Robotics curriculum aligned with national educational standards.
-  - Teacher training, instructor dashboards, and student analytics.
-  - Cloud-based practice labs, evaluations, and verifiable student certification.
-- **Submit a Partnership Inquiry**:
-  - School principals and coordinators can apply directly at [/partnerships](/partnerships).
-  - Our institutional partnership team responds within 24 hours to schedule a campus demo.
+- **Submit a Partnership Enquiry**:
+  - School coordinators and principals can submit an enquiry directly at [/partnerships](/partnerships).
 
 👉 **[Visit School Partnerships Portal](/partnerships)**`;
     } else if (
@@ -228,64 +215,43 @@ We partner with high schools, colleges, and educational trusts across India to d
       query.includes('helpdesk') ||
       query.includes('location')
     ) {
-      reply = `### PRAGATHI AI Official Contact & Support Coordinates
+      reply = `### Pragathi Learnspaces Official Contact Details
 
-We are here to assist students, parents, and educators:
+- **Legal Name**: PRAGATHI LEARNSPACES PRIVATE LIMITED
+- **Office Contact Number**: [+91 9347758057](tel:+919347758057)
+- **Official Email**: [pragathilearnspaces@gmail.com](mailto:pragathilearnspaces@gmail.com)
+- **Registered Office**: 18-3415, Railway Station Road, Mudigubba, Sri Sathya Sai District, Andhra Pradesh, India – 515511
+- **Online Enquiry Form**: [/contact](/contact)
 
-- **Primary Phone Support**: [+91 9618611522](tel:+919618611522)
-- **Secondary Phone Support**: [+91 6281738986](tel:+916281738986)
-- **Official Support Email**: [support@pragathiai.com](mailto:support@pragathiai.com)
-- **Admissions Email**: [admissions@pragathiai.com](mailto:admissions@pragathiai.com)
-- **Online Inquiry Form**: Visit our dedicated contact page at [/contact](/contact).
-- **Instagram**: [@pragathiai_official](https://instagram.com/pragathiai_official)
-
-👉 **[Open Contact & Campus Page](/contact)**`;
+👉 **[Open Contact Page](/contact)**`;
     } else if (
       query.includes('whatsapp') ||
       query.includes('sms') ||
       query.includes('notification')
     ) {
-      reply = `### WhatsApp & SMS Automated Communication System
+      reply = `### WhatsApp & Email Communication Updates
 
-PRAGATHI AI features an automated multi-channel messaging system:
-
-1. **Admission Approval & Credentials**: The moment an administrator approves your enrollment, an automated WhatsApp and SMS notification is dispatched containing your Student Name, Login Email, Temporary Password, and Portal URL.
-2. **Security OTPs**: Dispatched instantly for password resets and verification.
-3. **Exam Scorecard Alerts**: Sent upon submitting evaluations with your score, percentage, and scorecard link.
-4. **Admin Direct Action**: Administrators have a 1-click **"Send via WhatsApp"** button on the admin dashboard to open a pre-filled message directly to any student or parent.`;
+Pragathi Learnspaces dispatches approved admissions notices, OTP verifications, and student updates through authorized email and WhatsApp channels.`;
     } else if (
       query.includes('activities') ||
       query.includes('hackathon') ||
       query.includes('workshop')
     ) {
-      reply = `### Student Activities, AI Hackathons & Workshops
+      reply = `### Student Activities & Learning Workshops
 
-PRAGATHI AI engages students beyond textbooks with experiential learning:
-
-- **Hands-on AI & Robotics Hackathons**: Collaborative team coding and autonomous navigation challenges.
-- **Neural Circuit Experiments**: Building interactive models using visual simulators and micro-controllers.
-- **Guest Masterclasses**: Live sessions with senior machine learning engineers and data scientists.
-- **Capstone Project Showcases**: Students build working AI prototypes (plant disease detectors, smart chatbots, obstacle-avoiding rovers).
-
-Explore all upcoming and past activities at [/activities](/activities)!`;
+Explore published classroom activities and workshops at [/activities](/activities).`;
     } else if (
       query.includes('achievement') ||
       query.includes('honor') ||
       query.includes('award')
     ) {
-      reply = `### Student Achievements & Recognition
+      reply = `### Student Achievements & Honors
 
-Our students routinely excel in state, national, and international AI competitions:
-
-- **National AI Olympiad Laureates**: Top percentile scores in algorithmic reasoning.
-- **Innovative Capstone Prototypes**: Real-world computer vision solutions developed by high schoolers.
-- **Institutional Honors**: Best School AI Innovation Awards.
-
-Discover all featured student milestones at [/achievements](/achievements)!`;
+Approved milestones and student recognitions are published at [/achievements](/achievements).`;
     } else if (query.includes('gallery') || query.includes('photos') || query.includes('video')) {
-      reply = `### PRAGATHI AI Media Gallery
+      reply = `### Pragathi Learnspaces Media Gallery
 
-Take a visual tour of our campus workshops, student lab sessions, certificate convocation ceremonies, and robotics demonstrations at [/gallery](/gallery)!`;
+Explore approved photos and highlights from learning sessions at [/gallery](/gallery).`;
     } else if (query.includes('about') || query.includes('mission') || query.includes('vision') || query.includes('pillars')) {
       reply = `### About Pragathi Learnspaces
 
@@ -540,25 +506,18 @@ Training an AI model is an optimization problem: minimizing the difference betwe
     // D. GENERAL AI & FALLBACK WITH FULL SITEMAP
     // ==========================================
     else {
-      reply = `Hello! I am **PRAGATHI AI Tutor**, your omniscient academic guide across the entire PRAGATHI AI platform and artificial intelligence curriculum.
+      reply = `Hello! I am **Pragathi Learnspaces Assistant**, here to help you explore our learning platform and Artificial Intelligence concepts.
 
 Here is how I can assist you:
 
-### 🌐 Whole-Website Direct Navigation:
-- **Enroll & Register**: Learn how to apply at [/register](/register).
-- **Check Status & Get Password**: Retrieve your assigned login email and password using your 10-digit mobile number at [/register?tab=status](/register?tab=status).
-- **Student & Faculty Login**: Sign in to authorized portals at [/login](/login).
-- **Interactive AI Playground**: Experiment with live neural circuits, prompt engineering, and convolutions at [/playground](/playground).
-- **Verify Certificates**: Check digital credentials on our public verification registry at [/verify-certificate](/verify-certificate).
-- **School Partnerships**: Request an AI lab or curriculum partnership at [/partnerships](/partnerships).
-- **Campus & Support Coordinates**: Contact us by phone (+91 9618611522) or online at [/contact](/contact).
+- **Admissions & Accounts**: Enroll or check application status at [/register](/register).
+- **Portal Sign In**: Student, Parent, Instructor, and Admin login at [/login](/login).
+- **Interactive AI Playground**: Try neural and prompt simulations at [/playground](/playground).
+- **Verify Certificates**: Check issued credentials at [/verify-certificate](/verify-certificate).
+- **School Enquiries**: Connect with our team at [/partnerships](/partnerships).
+- **Official Office Contact**: Call [+91 9347758057](tel:+919347758057) or email [pragathilearnspaces@gmail.com](mailto:pragathilearnspaces@gmail.com) ([Contact Page](/contact)).
 
-### 🧠 In-Depth AI & Computer Science Topics:
-- **7-Module Syllabus**: Explanations of AI Foundations, Search & Heuristics, Logic, Machine Learning, NLP/LLMs, Computer Vision, Robotics, and Ethics.
-- **Math & Algorithms**: Ask about Backpropagation, Gradient Descent, Attention ($Q, K, V$), Convolutions, Decision Trees, or Loss Functions.
-- **Python Code**: Request code examples for Perceptrons, Neural Networks, or Prompt Engineering.
-
-What topic would you like to explore?`;
+What would you like to explore?`;
     }
 
     return NextResponse.json({ reply, provider: 'KNOWLEDGE_ENGINE' }, { headers: noCacheHeaders });

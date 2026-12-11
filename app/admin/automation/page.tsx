@@ -48,8 +48,10 @@ export default function AdminAutomationPage() {
   const [dispatchChannelWa, setDispatchChannelWa] = useState(true);
   const [dispatchChannelEmail, setDispatchChannelEmail] = useState(true);
   const [dispatchAction, setDispatchAction] = useState<'CUSTOM_MESSAGE' | 'SEND_CREDENTIALS'>('CUSTOM_MESSAGE');
-  const [dispatchSubject, setDispatchSubject] = useState('Important Announcement from PRAGATHI AI');
+  const [dispatchSubject, setDispatchSubject] = useState('Important Announcement from Pragathi Learnspaces');
   const [dispatchMessage, setDispatchMessage] = useState('');
+  const [rules, setRules] = useState<Record<string, boolean>>({});
+  const [savingRules, setSavingRules] = useState(false);
   const [dispatchSending, setDispatchSending] = useState(false);
   const [dispatchSuccess, setDispatchSuccess] = useState<string | null>(null);
   const [dispatchError, setDispatchError] = useState<string | null>(null);
@@ -65,6 +67,7 @@ export default function AdminAutomationPage() {
         setLogs(data.logs || []);
         setProviders(data.providers);
         setStats(data.stats);
+        if (data.rules) setRules(data.rules);
       }
     } catch (err) {
       console.error('Failed to load automation data:', err);
@@ -355,6 +358,60 @@ export default function AdminAutomationPage() {
         </div>
       )}
 
+      {/* Automated Notification Rules */}
+      {Object.keys(rules).length > 0 && (
+        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Automated Communication Rules</h2>
+              <p className="text-xs text-slate-500">
+                Enable or pause automatic notifications across admissions, payments, and announcements.
+              </p>
+            </div>
+            {savingRules && <span className="text-xs font-semibold text-teal-700">Saving...</span>}
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {[
+              { key: 'registrationSubmitted', label: 'Application Submitted Notice' },
+              { key: 'registrationAccepted', label: 'Admission Approved Dispatch' },
+              { key: 'registrationRejected', label: 'Application Status Notice' },
+              { key: 'paymentConfirmed', label: 'Fee Receipt Confirmation' },
+              { key: 'announcements', label: 'Announcement Broadcasts' },
+              { key: 'passwordReset', label: 'Password Reset Notices' },
+              { key: 'contactEnquiries', label: 'Contact & CRM Notifications' },
+              { key: 'attendanceAlerts', label: 'Attendance Alerts' },
+            ].map((item) => {
+              const checked = rules[item.key] !== false;
+              return (
+                <label
+                  key={item.key}
+                  className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition ${
+                    checked ? 'bg-teal-50/70 border-teal-200 text-teal-900' : 'bg-slate-50 border-slate-200 text-slate-500'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={async (e) => {
+                      const next = { ...rules, [item.key]: e.target.checked };
+                      setRules(next);
+                      setSavingRules(true);
+                      await fetch('/api/admin/automation', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'UPDATE_RULES', rules: next }),
+                      }).finally(() => setSavingRules(false));
+                    }}
+                    className="w-4 h-4 text-teal-600 rounded"
+                  />
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Direct Notification Dispatch Console (Individual & Broadcast) */}
       <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
@@ -543,7 +600,7 @@ export default function AdminAutomationPage() {
                       type="text"
                       value={manualPhone}
                       onChange={(e) => setManualPhone(e.target.value)}
-                      placeholder="9618611522"
+                      placeholder="+91 9347758057"
                       className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono"
                     />
                   </div>
@@ -603,7 +660,7 @@ export default function AdminAutomationPage() {
                 <div>
                   <span className="block font-bold">WhatsApp Automation</span>
                   <span className="text-[10px] text-slate-500 block">
-                    Official Meta Cloud API (ID: 1372882829235916)
+                    {providers?.whatsapp?.provider || 'Configured WhatsApp Gateway'}
                   </span>
                 </div>
               </label>
@@ -625,7 +682,7 @@ export default function AdminAutomationPage() {
                 <div>
                   <span className="block font-bold">Gmail API Email Automation</span>
                   <span className="text-[10px] text-slate-500 block">
-                    Official Sender: hello.pragathiai@gmail.com
+                    Sender: {providers?.email?.authorizedEmail || 'pragathilearnspaces@gmail.com'}
                   </span>
                 </div>
               </label>
@@ -643,7 +700,7 @@ export default function AdminAutomationPage() {
                 onClick={() => {
                   setDispatchAction('CUSTOM_MESSAGE');
                   setDispatchSubject('Module Exam & Quiz Schedule Announcement');
-                  setDispatchMessage('Dear Students,\n\nPlease note that your upcoming Module Quiz is scheduled this week. Log in to your Pragathi AI portal to review your study materials and complete the quiz on time.');
+                  setDispatchMessage('Dear Students,\n\nPlease note that your upcoming Module Quiz is scheduled this week. Sign in to your Pragathi Learnspaces portal to review your study materials and complete the quiz on time.');
                 }}
                 className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-medium transition cursor-pointer"
               >
@@ -676,7 +733,7 @@ export default function AdminAutomationPage() {
                   type="button"
                   onClick={() => {
                     setDispatchAction('SEND_CREDENTIALS');
-                    setDispatchSubject('Your Pragathi AI Student Login Credentials');
+                    setDispatchSubject('Your Pragathi Learnspaces Student Login Credentials');
                   }}
                   className="px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-lg text-[11px] font-bold border border-teal-200 transition cursor-pointer"
                 >
@@ -698,7 +755,7 @@ export default function AdminAutomationPage() {
                   required
                   value={dispatchSubject}
                   onChange={(e) => setDispatchSubject(e.target.value)}
-                  placeholder="e.g. Important Announcement from PRAGATHI AI"
+                  placeholder="e.g. Important Announcement from Pragathi Learnspaces"
                   className="w-full text-xs px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 font-medium"
                 />
               </div>

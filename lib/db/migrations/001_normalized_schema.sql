@@ -42,6 +42,8 @@ CREATE TABLE IF NOT EXISTS users (
   mfa JSONB,
   student_details JSONB,
   instructor_details JSONB,
+  parent_details JSONB,
+  learner_details JSONB,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -314,3 +316,68 @@ CREATE TABLE IF NOT EXISTS rate_limit_buckets (
   locked_until BIGINT
 );
 CREATE INDEX IF NOT EXISTS idx_rate_limit_reset ON rate_limit_buckets (reset_at);
+
+CREATE TABLE IF NOT EXISTS courses (
+  id TEXT PRIMARY KEY,
+  slug TEXT NOT NULL,
+  level TEXT NOT NULL,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order INT NOT NULL DEFAULT 0,
+  data JSONB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_courses_published ON courses (is_published, sort_order);
+
+CREATE TABLE IF NOT EXISTS course_enrollments (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  progress_percent INT NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL,
+  data JSONB NOT NULL,
+  CONSTRAINT uq_course_user UNIQUE (course_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_course_enrollments_user ON course_enrollments (user_id);
+
+CREATE TABLE IF NOT EXISTS internships (
+  id TEXT PRIMARY KEY,
+  status TEXT NOT NULL DEFAULT 'OPEN',
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  data JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS internship_applications (
+  id TEXT PRIMARY KEY,
+  internship_id TEXT NOT NULL,
+  email TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'SUBMITTED',
+  created_at TEXT NOT NULL,
+  data JSONB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_intern_app_email ON internship_applications (LOWER(email));
+
+CREATE TABLE IF NOT EXISTS student_projects (
+  id TEXT PRIMARY KEY,
+  category TEXT NOT NULL,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TEXT NOT NULL,
+  data JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS crm_leads (
+  id TEXT PRIMARY KEY,
+  source TEXT NOT NULL,
+  stage TEXT NOT NULL DEFAULT 'NEW',
+  priority TEXT NOT NULL DEFAULT 'MEDIUM',
+  assigned_to TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  data JSONB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_crm_leads_stage ON crm_leads (stage, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS service_catalog (
+  id TEXT PRIMARY KEY,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  data JSONB NOT NULL
+);

@@ -15,7 +15,7 @@ import {
   ArrowRight,
   ShieldCheck,
   Sliders,
-  Image,
+  Image as GalleryIcon,
   Bell,
   RotateCw,
 } from 'lucide-react';
@@ -316,7 +316,7 @@ export default function AdminOverviewPage() {
             className="p-4 rounded-xl border border-slate-200 hover:border-teal-500 hover:bg-teal-50/30 transition flex items-center space-x-3"
           >
             <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-              <Image className="w-5 h-5" />
+              <GalleryIcon className="w-5 h-5" />
             </div>
             <div>
               <p className="text-sm font-bold text-slate-900">Upload Gallery</p>

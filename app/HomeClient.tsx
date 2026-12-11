@@ -33,12 +33,14 @@ interface HomeClientProps {
     gallery: any[];
     achievements: any[];
     testimonials: any[];
+    services?: any[];
+    coursesCount?: number;
   };
 }
 
 export default function HomeClient({ initialData }: HomeClientProps) {
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
-  const { settings, modules, activities, achievements } = initialData;
+  const { settings, modules, services = [], coursesCount = 4 } = initialData;
 
   return (
     <div className="flex flex-col min-h-screen bg-slate-50">
@@ -64,8 +66,8 @@ export default function HomeClient({ initialData }: HomeClientProps) {
               <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Curriculum Topics</p>
             </div>
             <div>
-              <p className="text-3xl sm:text-4xl font-black text-indigo-700">10,000+</p>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Concurrent Capacity</p>
+              <p className="text-3xl sm:text-4xl font-black text-indigo-700">{coursesCount}</p>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Open Online Courses</p>
             </div>
             <div>
               <p className="text-3xl sm:text-4xl font-black text-emerald-700">100%</p>
@@ -74,8 +76,64 @@ export default function HomeClient({ initialData }: HomeClientProps) {
           </div>
         </section>
 
+        {/* 2B. Corporate Divisions & Enterprise Offerings */}
+        {services.length > 0 && (
+          <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-b border-slate-200/70">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+              <div>
+                <div className="flex items-center space-x-2 text-xs font-bold text-teal-700 uppercase tracking-wider mb-1.5">
+                  <Building2 className="w-4 h-4 text-teal-600" />
+                  <span>PRAGATHI LEARNSPACES PRIVATE LIMITED</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                  Education &amp; Technology Solutions Suite
+                </h2>
+              </div>
+              <Link
+                href="/projects"
+                className="inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold text-teal-700 hover:text-teal-900"
+              >
+                <span>View Student Projects &amp; Capstones</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {services.map((srv: any) => (
+                <div
+                  key={srv.id}
+                  className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs hover:border-teal-500 hover:shadow-card transition flex flex-col justify-between space-y-4"
+                >
+                  <div className="space-y-2.5">
+                    <span className="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold uppercase tracking-wider">
+                      {srv.audience}
+                    </span>
+                    <h3 className="text-base font-bold text-slate-900">{srv.title}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{srv.summary}</p>
+                    <ul className="space-y-1 pt-1">
+                      {(srv.deliverables || []).map((d: string) => (
+                        <li key={d} className="text-[11px] text-slate-700 flex items-center space-x-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                          <span>{d}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <Link
+                    href={srv.ctaHref || '/contact'}
+                    className="inline-flex items-center space-x-1.5 text-xs font-bold text-brand-navy hover:text-teal-700 pt-2 border-t border-slate-100"
+                  >
+                    <span>{srv.ctaLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* 3. Streamlined 7-Module Curriculum Overview */}
-        <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <section id="syllabus" className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
               <div className="flex items-center space-x-2 text-xs font-bold text-teal-700 uppercase tracking-wider mb-2">

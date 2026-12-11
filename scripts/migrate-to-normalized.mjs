@@ -433,9 +433,67 @@ export async function runBackfillAndVerify(driver, options = { verifyOnly: false
                ON CONFLICT (name) DO UPDATE SET last_value = GREATEST(app_sequences.last_value, EXCLUDED.last_value)`,
         params: [],
       },
+      {
+        text: `INSERT INTO courses (id, slug, level, is_published, sort_order, data)
+               SELECT r->>'id', COALESCE(r->>'slug', r->>'id'), COALESCE(r->>'level', 'Beginner'), COALESCE((r->>'isPublished')::boolean, true), COALESCE((r->>'sortOrder')::int, 0), r
+               FROM jsonb_array_elements($1::jsonb) AS r ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+        params: [JSON.stringify(db.courses || [])],
+      },
+      {
+        text: `INSERT INTO course_enrollments (id, course_id, user_id, progress_percent, updated_at, data)
+               SELECT r->>'id', r->>'courseId', r->>'userId', COALESCE((r->>'progressPercent')::int, 0), COALESCE(r->>'updatedAt', NOW()::text), r
+               FROM jsonb_array_elements($1::jsonb) AS r ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+        params: [JSON.stringify(db.courseEnrollments || [])],
+      },
+      {
+        text: `INSERT INTO internships (id, status, is_published, data)
+               SELECT r->>'id', COALESCE(r->>'status', 'OPEN'), COALESCE((r->>'isPublished')::boolean, true), r
+               FROM jsonb_array_elements($1::jsonb) AS r ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+        params: [JSON.stringify(db.internships || [])],
+      },
+      {
+        text: `INSERT INTO internship_applications (id, internship_id, email, status, created_at, data)
+               SELECT r->>'id', r->>'internshipId', LOWER(r->>'email'), COALESCE(r->>'status', 'SUBMITTED'), COALESCE(r->>'createdAt', NOW()::text), r
+               FROM jsonb_array_elements($1::jsonb) AS r ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+        params: [JSON.stringify(db.internshipApplications || [])],
+      },
+      {
+        text: `INSERT INTO student_projects (id, category, is_published, created_at, data)
+               SELECT r->>'id', COALESCE(r->>'category', 'General'), COALESCE((r->>'isPublished')::boolean, true), COALESCE(r->>'createdAt', NOW()::text), r
+               FROM jsonb_array_elements($1::jsonb) AS r ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+        params: [JSON.stringify(db.studentProjects || [])],
+      },
+      {
+        text: `INSERT INTO crm_leads (id, source, stage, priority, assigned_to, created_at, updated_at, data)
+               SELECT r->>'id', COALESCE(r->>'source', 'DIRECT_ENQUIRY'), COALESCE(r->>'stage', 'NEW'), COALESCE(r->>'priority', 'MEDIUM'), NULLIF(r->>'assignedTo', ''), COALESCE(r->>'createdAt', NOW()::text), COALESCE(r->>'updatedAt', NOW()::text), r
+               FROM jsonb_array_elements($1::jsonb) AS r ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+        params: [JSON.stringify(db.crmLeads || [])],
+      },
+      {
+        text: `INSERT INTO service_catalog (id, sort_order, is_published, data)
+               SELECT r->>'id', COALESCE((r->>'sortOrder')::int, 0), COALESCE((r->>'isPublished')::boolean, true), r
+               FROM jsonb_array_elements($1::jsonb) AS r ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+        params: [JSON.stringify(db.serviceCatalog || [])],
+      },
     ];
 
     await driver.transaction(statements);
+
+    // Apply least-privilege runtime grants for pragathi_runtime if the role exists (production Neon)
+    try {
+      const runtimeCheck = await driver.query("SELECT 1 FROM pg_roles WHERE rolname = 'pragathi_runtime'");
+      if (runtimeCheck && runtimeCheck.length > 0) {
+        await driver.exec(`
+          REVOKE CREATE ON SCHEMA public FROM pragathi_runtime;
+          GRANT USAGE ON SCHEMA public TO pragathi_runtime;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pragathi_runtime;
+          REVOKE DELETE ON TABLE app_database FROM pragathi_runtime;
+          REVOKE ALL ON TABLE app_database_backup_20261006 FROM pragathi_runtime;
+        `);
+      }
+    } catch (grantErr) {
+      console.warn('Skipped pragathi_runtime post-migration grants check:', grantErr?.message || grantErr);
+    }
   }
 
   // Verification Phase: Compare exact counts and key invariants

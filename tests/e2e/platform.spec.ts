@@ -24,6 +24,17 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     expect((await gsc.text()).trim()).toBe('google-site-verification: google3f97060b3b886551.html');
   });
 
+  test('Enterprise portals (/courses, /projects, /internships) render cleanly without overflow', async ({ page }) => {
+    for (const route of ['/courses', '/projects', '/internships']) {
+      await page.goto(route);
+      await expect(page.locator('h1')).toBeVisible();
+      const overflow = await page.evaluate(() => {
+        return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
+      });
+      expect(overflow, `Overflow detected on ${route}`).toBeFalsy();
+    }
+  });
+
   test('Public Certificate Verification workflow preserves existing lookup', async ({ page, request }) => {
     const pgRes = await request.post(PG_ENDPOINT, {
       data: { query: 'SELECT data FROM app_database WHERE id = 1', params: [] },

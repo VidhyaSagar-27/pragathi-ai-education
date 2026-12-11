@@ -85,6 +85,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       group: 'Core Control',
       items: [
         { label: 'Overview', href: '/admin', icon: LayoutDashboard },
+        { label: 'CRM & Enquiries Hub', href: '/admin/crm', icon: Building2 },
         { label: 'Student Registrations', href: '/admin/registrations', icon: UserCheck },
         { label: 'Automation & Logs', href: '/admin/automation', icon: Bell },
         { label: 'School Partnerships', href: '/admin/partnerships', icon: Building2 },
@@ -99,6 +100,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { label: 'Fees & Payments', href: '/admin/fees', icon: CreditCard },
         { label: 'Help & Password Requests', href: '/admin/requests', icon: MessageSquare },
         { label: 'Manage Instructors', href: '/admin/instructors', icon: GraduationCap },
+        { label: 'Parent Portal View', href: '/parent', icon: Users },
+        { label: 'Learner Portal View', href: '/learner', icon: BookOpen },
         { label: 'Student Log Reports', href: '/admin/reports', icon: Trophy },
       ],
     },

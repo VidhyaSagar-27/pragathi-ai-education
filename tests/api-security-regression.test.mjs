@@ -860,7 +860,7 @@ test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Em
   const codeHash = crypto.createHmac('sha256', JWT_SECRET).update(`${otpRows[0].salt}:${activationCode}`).digest('hex');
   await pgQuery('UPDATE otp_challenges SET code_hash = $1 WHERE id = $2', [codeHash, otpRows[0].id]);
 
-  // Verify OTP & activate public student account
+  // Verify OTP & activate public LEARNER account (strictly NOT auto-enrolled in paid student batches!)
   const verifySignupRes = await fetch(`${BASE_URL}/api/auth/register-account`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -872,18 +872,69 @@ test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Em
   });
   assert.equal(verifySignupRes.status, 200);
   const verifySignupJson = await verifySignupRes.json();
-  assert.ok(verifySignupJson.rollNumber?.startsWith('PRG'));
+  assert.equal(verifySignupJson.role, 'LEARNER');
+  assert.equal(verifySignupJson.rollNumber, undefined);
+  assert.equal(verifySignupJson.redirectUrl, '/learner');
   assert.equal(verifySignupJson.user?.emailVerified, true);
   assert.equal(verifySignupJson.user?.passwordHash, undefined);
   const pubCookies = extractCookies(verifySignupRes);
   assert.ok(pubCookies.pragathi_ai_auth_token);
 
-  // Activated student can access own /api/auth/me & /api/student/records immediately
+  // Public LEARNER accesses /api/auth/me and is DENIED paid batch /api/student/records
   const meRes = await fetch(`${BASE_URL}/api/auth/me`, {
     headers: { Cookie: cookieHeader(pubCookies) },
   });
   assert.equal(meRes.status, 200);
   const meJson = await meRes.json();
   assert.equal(meJson.user?.emailVerified, true);
-  assert.equal(meJson.user?.role, 'STUDENT');
+  assert.equal(meJson.user?.role, 'LEARNER');
+
+  const batchBlocked = await fetch(`${BASE_URL}/api/student/records`, {
+    headers: { Cookie: cookieHeader(pubCookies) },
+  });
+  assert.equal(batchBlocked.status, 403, 'Public LEARNER must be denied access to paid student batch records');
+
+  // Public LEARNER CAN track open course progress via /api/courses
+  const crsProgress = await fetch(`${BASE_URL}/api/courses`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(pubCookies) },
+    body: JSON.stringify({ courseId: 'course_ai_foundations', lessonId: 'c1_l1', completed: true }),
+  });
+  assert.equal(crsProgress.status, 200);
+  const crsProgressJson = await crsProgress.json();
+  assert.ok(crsProgressJson.enrollment?.progressPercent > 0);
+
+  // Public Projects & Internships + CRM pipeline verification
+  const projGet = await fetch(`${BASE_URL}/api/projects`);
+  assert.equal(projGet.status, 200);
+  const projJson = await projGet.json();
+  assert.ok((projJson.projects || []).length >= 3);
+
+  const internPost = await fetch(`${BASE_URL}/api/internships`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      internshipId: 'intern_fullstack_edtech',
+      applicantName: 'Isolated Intern Applicant',
+      email: 'intern.applicant@example.com',
+      phone: '9876501234',
+      institutionOrRole: 'IIIT Hyderabad',
+      statement: 'Passionate about accessible AI education platforms and fullstack engineering.',
+    }),
+  });
+  assert.equal(internPost.status, 200);
+
+  // Admin CRM hub sees the new internship lead and parent portal preview works safely
+  const crmGet = await fetch(`${BASE_URL}/api/admin/crm`, {
+    headers: { Cookie: adminCookie },
+  });
+  assert.equal(crmGet.status, 200);
+  const crmJson = await crmGet.json();
+  assert.ok(crmJson.leads.some((l) => l.email === 'intern.applicant@example.com'));
+
+  // Non-parent role blocked from /api/parent/overview
+  const parentBlocked = await fetch(`${BASE_URL}/api/parent/overview`, {
+    headers: { Cookie: cookieHeader(pubCookies) },
+  });
+  assert.equal(parentBlocked.status, 403);
 });

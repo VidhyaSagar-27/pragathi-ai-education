@@ -42,12 +42,11 @@ export default function Navbar({ onOpenRegister }: NavbarProps) {
     { label: 'Home', href: '/' },
     { label: 'About', href: '/about' },
     { label: 'Curriculum', href: '/curriculum' },
-    { label: 'AI Playground', href: '/playground' },
-    { label: 'Activities', href: '/activities' },
-    { label: 'Achievements', href: '/achievements' },
-    { label: 'Gallery', href: '/gallery' },
-    { label: 'School Partnership', href: '/partnerships' },
-    { label: 'Verify Credential', href: '/verify-certificate' },
+    { label: 'Courses', href: '/courses' },
+    { label: 'Projects', href: '/projects' },
+    { label: 'Internships', href: '/internships' },
+    { label: 'Schools', href: '/partnerships' },
+    { label: 'Verify', href: '/verify-certificate' },
     { label: 'Contact', href: '/contact' },
   ];
 
@@ -55,6 +54,8 @@ export default function Navbar({ onOpenRegister }: NavbarProps) {
     if (!sessionUser) return '/login';
     if (sessionUser.role === 'ADMIN') return '/admin';
     if (sessionUser.role === 'INSTRUCTOR') return '/instructor';
+    if (sessionUser.role === 'PARENT') return '/parent';
+    if (sessionUser.role === 'LEARNER') return '/learner';
     return '/student';
   };
 

@@ -25,7 +25,7 @@ export default async function PartnershipsPage() {
               <span>Institutional Onboarding & Collaboration</span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white max-w-3xl mx-auto leading-tight">
-              Bring PRAGATHI AI to Your School
+              Bring Pragathi Learnspaces to Your School
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
               Transform your school into an AI Centre of Excellence. We provide end-to-end curriculum licensing, interactive student laboratories, teacher training, and verifiable certification.
@@ -83,7 +83,7 @@ export default async function PartnershipsPage() {
                 </div>
                 <h3 className="font-bold text-slate-900 text-sm">Co-Branded Digital Credentials</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Students receive verifiable certificates carrying your school&apos;s name and PRAGATHI AI accreditation with a public verification registry.
+                  Students receive verifiable certificates carrying your school&apos;s name and Pragathi Learnspaces accreditation with a public verification registry.
                 </p>
               </div>
             </div>

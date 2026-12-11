@@ -15,8 +15,8 @@ const LoginSchema = z.object({
   email: z.string().trim().min(1, 'Identifier is required').max(160).optional(),
   identifier: z.string().trim().min(1, 'Identifier is required').max(160).optional(),
   password: z.string().min(1, 'Password is required').max(200),
-  roleTab: z.enum(['STUDENT', 'INSTRUCTOR', 'ADMIN']).optional(),
-  role: z.enum(['STUDENT', 'INSTRUCTOR', 'ADMIN']).optional(),
+  roleTab: z.enum(['STUDENT', 'INSTRUCTOR', 'ADMIN', 'PARENT', 'LEARNER']).optional(),
+  role: z.enum(['STUDENT', 'INSTRUCTOR', 'ADMIN', 'PARENT', 'LEARNER']).optional(),
 });
 
 function normalizeDigits(raw?: string): string {
@@ -240,7 +240,14 @@ export async function POST(req: NextRequest) {
       '24h'
     );
 
-    const redirectUrl = matchedUser.role === 'INSTRUCTOR' ? '/instructor' : '/student';
+    const redirectUrl =
+      matchedUser.role === 'INSTRUCTOR'
+        ? '/instructor'
+        : matchedUser.role === 'PARENT'
+        ? '/parent'
+        : matchedUser.role === 'LEARNER'
+        ? '/learner'
+        : '/student';
 
     await recordSecurityAuditLog({
       action: 'LOGIN_SUCCESS',

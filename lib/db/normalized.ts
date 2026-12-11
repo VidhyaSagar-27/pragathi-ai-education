@@ -109,6 +109,13 @@ export async function loadNormalizedDatabase(): Promise<DatabaseSchema | null> {
     revokedRows,
     otpRows,
     rlRows,
+    courseRows,
+    courseEnrollRows,
+    internshipRows,
+    internshipAppRows,
+    projectRows,
+    crmRows,
+    serviceRows,
   ] = await Promise.all([
     sql`SELECT settings, global_revocation_epoch FROM platform_settings WHERE id = 'default' LIMIT 1`,
     sql`SELECT * FROM users ORDER BY created_at ASC, id ASC`,
@@ -139,6 +146,13 @@ export async function loadNormalizedDatabase(): Promise<DatabaseSchema | null> {
     sql`SELECT * FROM revoked_tokens`,
     sql`SELECT * FROM otp_challenges`,
     sql`SELECT * FROM rate_limit_buckets`,
+    sql`SELECT data FROM courses ORDER BY sort_order ASC`,
+    sql`SELECT data FROM course_enrollments`,
+    sql`SELECT data FROM internships`,
+    sql`SELECT data FROM internship_applications ORDER BY created_at DESC`,
+    sql`SELECT data FROM student_projects ORDER BY created_at DESC`,
+    sql`SELECT data FROM crm_leads ORDER BY updated_at DESC`,
+    sql`SELECT data FROM service_catalog ORDER BY sort_order ASC`,
   ]);
 
   if (!settingsRows || settingsRows.length === 0) return null;
@@ -168,6 +182,8 @@ export async function loadNormalizedDatabase(): Promise<DatabaseSchema | null> {
       mfa: r.mfa ? parseJsonVal(r.mfa) : undefined,
       studentDetails: r.student_details ? parseJsonVal(r.student_details) : undefined,
       instructorDetails: r.instructor_details ? parseJsonVal(r.instructor_details) : undefined,
+      parentDetails: r.parent_details ? parseJsonVal(r.parent_details) : undefined,
+      learnerDetails: r.learner_details ? parseJsonVal(r.learner_details) : undefined,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
     };
@@ -315,6 +331,13 @@ export async function loadNormalizedDatabase(): Promise<DatabaseSchema | null> {
     revokedTokens,
     otpChallenges,
     rateLimitBuckets,
+    courses: (courseRows || []).map((r: any) => parseJsonVal<any>(r.data)),
+    courseEnrollments: (courseEnrollRows || []).map((r: any) => parseJsonVal<any>(r.data)),
+    internships: (internshipRows || []).map((r: any) => parseJsonVal<any>(r.data)),
+    internshipApplications: (internshipAppRows || []).map((r: any) => parseJsonVal<any>(r.data)),
+    studentProjects: (projectRows || []).map((r: any) => parseJsonVal<any>(r.data)),
+    crmLeads: (crmRows || []).map((r: any) => parseJsonVal<any>(r.data)),
+    serviceCatalog: (serviceRows || []).map((r: any) => parseJsonVal<any>(r.data)),
   };
 }
 
@@ -394,7 +417,7 @@ export async function syncNormalizedDatabase(db: DatabaseSchema): Promise<void> 
       params: [(db.users || []).map((u) => u.id)],
     },
     {
-      text: `INSERT INTO users (id, name, email, password_hash, role, status, phone, roll_number, must_change_password, is_super_admin, session_version, email_verified, verified_email, last_password_changed_at, last_login, mfa, student_details, instructor_details, created_at, updated_at)
+      text: `INSERT INTO users (id, name, email, password_hash, role, status, phone, roll_number, must_change_password, is_super_admin, session_version, email_verified, verified_email, last_password_changed_at, last_login, mfa, student_details, instructor_details, parent_details, learner_details, created_at, updated_at)
              SELECT
                r->>'id',
                r->>'name',
@@ -414,6 +437,8 @@ export async function syncNormalizedDatabase(db: DatabaseSchema): Promise<void> 
                CASE WHEN r->'mfa' IS NOT NULL AND jsonb_typeof(r->'mfa') != 'null' THEN r->'mfa' ELSE NULL END,
                CASE WHEN r->'studentDetails' IS NOT NULL AND jsonb_typeof(r->'studentDetails') != 'null' THEN r->'studentDetails' ELSE NULL END,
                CASE WHEN r->'instructorDetails' IS NOT NULL AND jsonb_typeof(r->'instructorDetails') != 'null' THEN r->'instructorDetails' ELSE NULL END,
+               CASE WHEN r->'parentDetails' IS NOT NULL AND jsonb_typeof(r->'parentDetails') != 'null' THEN r->'parentDetails' ELSE NULL END,
+               CASE WHEN r->'learnerDetails' IS NOT NULL AND jsonb_typeof(r->'learnerDetails') != 'null' THEN r->'learnerDetails' ELSE NULL END,
                COALESCE(r->>'createdAt', NOW()::text),
                COALESCE(r->>'updatedAt', NOW()::text)
              FROM jsonb_array_elements($1::jsonb) AS r
@@ -435,6 +460,8 @@ export async function syncNormalizedDatabase(db: DatabaseSchema): Promise<void> 
                mfa = EXCLUDED.mfa,
                student_details = EXCLUDED.student_details,
                instructor_details = EXCLUDED.instructor_details,
+               parent_details = EXCLUDED.parent_details,
+               learner_details = EXCLUDED.learner_details,
                updated_at = EXCLUDED.updated_at`,
       params: [JSON.stringify(db.users || [])],
     },
@@ -742,6 +769,83 @@ export async function syncNormalizedDatabase(db: DatabaseSchema): Promise<void> 
              FROM jsonb_array_elements($1::jsonb) AS r
              ON CONFLICT (key) DO UPDATE SET count = EXCLUDED.count, reset_at = EXCLUDED.reset_at, locked_until = EXCLUDED.locked_until`,
       params: [JSON.stringify(rlRows)],
+    },
+    {
+      text: `DELETE FROM courses WHERE NOT (id = ANY($1::text[]))`,
+      params: [(db.courses || []).map((c) => c.id)],
+    },
+    {
+      text: `INSERT INTO courses (id, slug, level, is_published, sort_order, data)
+             SELECT r->>'id', COALESCE(r->>'slug', r->>'id'), COALESCE(r->>'level', 'Beginner'), COALESCE((r->>'isPublished')::boolean, true), COALESCE((r->>'sortOrder')::int, 0), r
+             FROM jsonb_array_elements($1::jsonb) AS r
+             ON CONFLICT (id) DO UPDATE SET slug = EXCLUDED.slug, level = EXCLUDED.level, is_published = EXCLUDED.is_published, sort_order = EXCLUDED.sort_order, data = EXCLUDED.data`,
+      params: [JSON.stringify(db.courses || [])],
+    },
+    {
+      text: `DELETE FROM course_enrollments WHERE NOT (id = ANY($1::text[]))`,
+      params: [(db.courseEnrollments || []).map((e) => e.id)],
+    },
+    {
+      text: `INSERT INTO course_enrollments (id, course_id, user_id, progress_percent, updated_at, data)
+             SELECT r->>'id', r->>'courseId', r->>'userId', COALESCE((r->>'progressPercent')::int, 0), COALESCE(r->>'updatedAt', NOW()::text), r
+             FROM jsonb_array_elements($1::jsonb) AS r
+             ON CONFLICT (id) DO UPDATE SET progress_percent = EXCLUDED.progress_percent, updated_at = EXCLUDED.updated_at, data = EXCLUDED.data`,
+      params: [JSON.stringify(db.courseEnrollments || [])],
+    },
+    {
+      text: `DELETE FROM internships WHERE NOT (id = ANY($1::text[]))`,
+      params: [(db.internships || []).map((i) => i.id)],
+    },
+    {
+      text: `INSERT INTO internships (id, status, is_published, data)
+             SELECT r->>'id', COALESCE(r->>'status', 'OPEN'), COALESCE((r->>'isPublished')::boolean, true), r
+             FROM jsonb_array_elements($1::jsonb) AS r
+             ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, is_published = EXCLUDED.is_published, data = EXCLUDED.data`,
+      params: [JSON.stringify(db.internships || [])],
+    },
+    {
+      text: `DELETE FROM internship_applications WHERE NOT (id = ANY($1::text[]))`,
+      params: [(db.internshipApplications || []).map((a) => a.id)],
+    },
+    {
+      text: `INSERT INTO internship_applications (id, internship_id, email, status, created_at, data)
+             SELECT r->>'id', r->>'internshipId', LOWER(r->>'email'), COALESCE(r->>'status', 'SUBMITTED'), COALESCE(r->>'createdAt', NOW()::text), r
+             FROM jsonb_array_elements($1::jsonb) AS r
+             ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, data = EXCLUDED.data`,
+      params: [JSON.stringify(db.internshipApplications || [])],
+    },
+    {
+      text: `DELETE FROM student_projects WHERE NOT (id = ANY($1::text[]))`,
+      params: [(db.studentProjects || []).map((p) => p.id)],
+    },
+    {
+      text: `INSERT INTO student_projects (id, category, is_published, created_at, data)
+             SELECT r->>'id', COALESCE(r->>'category', 'General'), COALESCE((r->>'isPublished')::boolean, true), COALESCE(r->>'createdAt', NOW()::text), r
+             FROM jsonb_array_elements($1::jsonb) AS r
+             ON CONFLICT (id) DO UPDATE SET category = EXCLUDED.category, is_published = EXCLUDED.is_published, data = EXCLUDED.data`,
+      params: [JSON.stringify(db.studentProjects || [])],
+    },
+    {
+      text: `DELETE FROM crm_leads WHERE NOT (id = ANY($1::text[]))`,
+      params: [(db.crmLeads || []).map((l) => l.id)],
+    },
+    {
+      text: `INSERT INTO crm_leads (id, source, stage, priority, assigned_to, created_at, updated_at, data)
+             SELECT r->>'id', COALESCE(r->>'source', 'DIRECT_ENQUIRY'), COALESCE(r->>'stage', 'NEW'), COALESCE(r->>'priority', 'MEDIUM'), NULLIF(r->>'assignedTo', ''), COALESCE(r->>'createdAt', NOW()::text), COALESCE(r->>'updatedAt', NOW()::text), r
+             FROM jsonb_array_elements($1::jsonb) AS r
+             ON CONFLICT (id) DO UPDATE SET stage = EXCLUDED.stage, priority = EXCLUDED.priority, assigned_to = EXCLUDED.assigned_to, updated_at = EXCLUDED.updated_at, data = EXCLUDED.data`,
+      params: [JSON.stringify(db.crmLeads || [])],
+    },
+    {
+      text: `DELETE FROM service_catalog WHERE NOT (id = ANY($1::text[]))`,
+      params: [(db.serviceCatalog || []).map((s) => s.id)],
+    },
+    {
+      text: `INSERT INTO service_catalog (id, sort_order, is_published, data)
+             SELECT r->>'id', COALESCE((r->>'sortOrder')::int, 0), COALESCE((r->>'isPublished')::boolean, true), r
+             FROM jsonb_array_elements($1::jsonb) AS r
+             ON CONFLICT (id) DO UPDATE SET sort_order = EXCLUDED.sort_order, is_published = EXCLUDED.is_published, data = EXCLUDED.data`,
+      params: [JSON.stringify(db.serviceCatalog || [])],
     },
   ];
 

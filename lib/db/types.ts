@@ -1,4 +1,4 @@
-export type UserRole = 'STUDENT' | 'INSTRUCTOR' | 'ADMIN' | 'PARENT';
+export type UserRole = 'STUDENT' | 'INSTRUCTOR' | 'ADMIN' | 'PARENT' | 'LEARNER';
 export type UserStatus = 'ACTIVE' | 'INACTIVE';
 
 export interface StudentDetails {
@@ -54,6 +54,17 @@ export interface User {
   mfa?: UserMfaConfig;
   studentDetails?: StudentDetails;
   instructorDetails?: InstructorDetails;
+  parentDetails?: {
+    linkedStudentIds?: string[];
+    linkedPhones?: string[];
+    relation?: string;
+    city?: string;
+  };
+  learnerDetails?: {
+    track?: string;
+    organization?: string;
+    location?: string;
+  };
   createdAt: string;
   updatedAt: string;
 }
@@ -538,6 +549,113 @@ export interface PendingSignupRecord {
   createdAt: number;
 }
 
+export interface CourseLessonItem {
+  id: string;
+  title: string;
+  durationMinutes: number;
+  summary: string;
+  keyTakeaway: string;
+}
+
+export interface CourseTrack {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  level: 'Beginner' | 'Intermediate' | 'Advanced' | 'Executive';
+  durationLabel: string;
+  category: string;
+  accessType: 'OPEN' | 'INSTITUTIONAL' | 'COHORT';
+  isPublished: boolean;
+  sortOrder: number;
+  lessons: CourseLessonItem[];
+  createdAt: string;
+}
+
+export interface CourseEnrollment {
+  id: string;
+  courseId: string;
+  userId: string;
+  userEmail?: string;
+  completedLessonIds: string[];
+  progressPercent: number;
+  enrolledAt: string;
+  updatedAt: string;
+}
+
+export interface InternshipPosting {
+  id: string;
+  title: string;
+  department: string;
+  location: string;
+  mode: 'Remote' | 'Hybrid' | 'On-Site';
+  duration: string;
+  stipendLabel: string;
+  skills: string[];
+  description: string;
+  status: 'OPEN' | 'CLOSED';
+  isPublished: boolean;
+  createdAt: string;
+}
+
+export interface InternshipApplication {
+  id: string;
+  internshipId: string;
+  internshipTitle: string;
+  applicantName: string;
+  email: string;
+  phone: string;
+  institutionOrRole: string;
+  portfolioUrl?: string;
+  statement: string;
+  status: 'SUBMITTED' | 'SHORTLISTED' | 'INTERVIEW' | 'OFFERED' | 'ARCHIVED';
+  adminNotes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StudentProjectShowcase {
+  id: string;
+  title: string;
+  category: string;
+  summary: string;
+  techStack: string[];
+  cohortLabel: string;
+  authorLabel: string;
+  demoUrl?: string;
+  isPublished: boolean;
+  createdAt: string;
+}
+
+export interface CrmLeadRecord {
+  id: string;
+  source: 'CONTACT' | 'PARTNERSHIP' | 'INTERNSHIP' | 'DIRECT_ENQUIRY' | 'PUBLIC_LEARNER';
+  referenceId?: string;
+  name: string;
+  organization?: string;
+  email?: string;
+  phone?: string;
+  subject: string;
+  notes?: string;
+  stage: 'NEW' | 'QUALIFIED' | 'PROPOSAL_SENT' | 'CONVERTED' | 'ARCHIVED';
+  priority: 'LOW' | 'MEDIUM' | 'HIGH';
+  assignedTo?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CorporateServiceItem {
+  id: string;
+  title: string;
+  audience: string;
+  summary: string;
+  deliverables: string[];
+  ctaLabel: string;
+  ctaHref: string;
+  sortOrder: number;
+  isPublished: boolean;
+}
+
 export interface DatabaseSchema {
   settings: WebsiteSettings;
   users: User[];
@@ -572,6 +690,13 @@ export interface DatabaseSchema {
   otpChallenges?: OtpChallengeRecord[];
   rateLimitBuckets?: Record<string, RateLimitDbBucket>;
   pendingSignups?: PendingSignupRecord[];
+  courses?: CourseTrack[];
+  courseEnrollments?: CourseEnrollment[];
+  internships?: InternshipPosting[];
+  internshipApplications?: InternshipApplication[];
+  studentProjects?: StudentProjectShowcase[];
+  crmLeads?: CrmLeadRecord[];
+  serviceCatalog?: CorporateServiceItem[];
 }
 
 export type FeePaymentStatus = 'PAID' | 'PARTIALLY_PAID' | 'PENDING' | 'OVERDUE';

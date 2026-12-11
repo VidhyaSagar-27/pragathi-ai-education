@@ -20,7 +20,9 @@ export async function middleware(request: NextRequest) {
   const isProtectedPortal =
     pathname.startsWith('/admin') ||
     pathname.startsWith('/instructor') ||
-    pathname.startsWith('/student');
+    pathname.startsWith('/student') ||
+    pathname.startsWith('/learner') ||
+    pathname.startsWith('/parent');
 
   if (!isProtectedPortal) {
     return NextResponse.next();
@@ -75,7 +77,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Protect Student routes (Admins with verified MFA also permitted)
+  // Protect Student routes (Admins with verified MFA also permitted; public LEARNER accounts excluded)
   if (pathname.startsWith('/student')) {
     const isAdminAllowed = payload?.role === 'ADMIN' && payload?.mfaVerified === true;
     const isStudentAllowed = payload?.role === 'STUDENT';
@@ -83,10 +85,48 @@ export async function middleware(request: NextRequest) {
       if (payload?.role === 'ADMIN' && payload?.mfaSetupRequired) {
         return NextResponse.redirect(new URL('/admin/mfa-setup', request.url));
       }
+      if (payload?.role === 'LEARNER') {
+        return NextResponse.redirect(new URL('/learner', request.url));
+      }
+      if (payload?.role === 'PARENT') {
+        return NextResponse.redirect(new URL('/parent', request.url));
+      }
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('callbackUrl', pathname);
       loginUrl.searchParams.set('role', 'student');
       loginUrl.searchParams.set('error', 'unauthorized_student');
+      return NextResponse.redirect(loginUrl);
+    }
+    return NextResponse.next();
+  }
+
+  // Protect Public Learner routes (LEARNER, STUDENT, or MFA-verified ADMIN)
+  if (pathname.startsWith('/learner')) {
+    const isAdminAllowed = payload?.role === 'ADMIN' && payload?.mfaVerified === true;
+    const isLearnerAllowed = payload?.role === 'LEARNER' || payload?.role === 'STUDENT';
+    if (!payload || (!isLearnerAllowed && !isAdminAllowed)) {
+      if (payload?.role === 'ADMIN' && payload?.mfaSetupRequired) {
+        return NextResponse.redirect(new URL('/admin/mfa-setup', request.url));
+      }
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('callbackUrl', pathname);
+      loginUrl.searchParams.set('role', 'learner');
+      return NextResponse.redirect(loginUrl);
+    }
+    return NextResponse.next();
+  }
+
+  // Protect Parent routes (PARENT or MFA-verified ADMIN)
+  if (pathname.startsWith('/parent')) {
+    const isAdminAllowed = payload?.role === 'ADMIN' && payload?.mfaVerified === true;
+    const isParentAllowed = payload?.role === 'PARENT';
+    if (!payload || (!isParentAllowed && !isAdminAllowed)) {
+      if (payload?.role === 'ADMIN' && payload?.mfaSetupRequired) {
+        return NextResponse.redirect(new URL('/admin/mfa-setup', request.url));
+      }
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('callbackUrl', pathname);
+      loginUrl.searchParams.set('role', 'parent');
       return NextResponse.redirect(loginUrl);
     }
     return NextResponse.next();

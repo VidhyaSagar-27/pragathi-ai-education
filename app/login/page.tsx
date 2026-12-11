@@ -31,11 +31,15 @@ function LoginForm() {
   const passwordParam = searchParams?.get('password') || searchParams?.get('pwd') || '';
 
   const roleParam = searchParams?.get('role')?.toUpperCase();
-  const initialRole: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN' =
+  const initialRole: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN' | 'PARENT' | 'LEARNER' =
     roleParam === 'ADMIN' || callbackUrl.startsWith('/admin')
       ? 'ADMIN'
       : roleParam === 'INSTRUCTOR' || callbackUrl.startsWith('/instructor')
       ? 'INSTRUCTOR'
+      : roleParam === 'PARENT' || callbackUrl.startsWith('/parent')
+      ? 'PARENT'
+      : roleParam === 'LEARNER' || callbackUrl.startsWith('/learner')
+      ? 'LEARNER'
       : roleParam === 'STUDENT' || callbackUrl.startsWith('/student')
       ? 'STUDENT'
       : emailParam.toLowerCase().includes('admin')
@@ -44,7 +48,7 @@ function LoginForm() {
       ? 'INSTRUCTOR'
       : 'STUDENT';
 
-  const [roleTab, setRoleTab] = useState<'STUDENT' | 'INSTRUCTOR' | 'ADMIN'>(initialRole);
+  const [roleTab, setRoleTab] = useState<'STUDENT' | 'INSTRUCTOR' | 'ADMIN' | 'PARENT' | 'LEARNER'>(initialRole);
   const [identifier, setIdentifier] = useState(emailParam);
   const [password, setPassword] = useState(passwordParam);
   const [showPassword, setShowPassword] = useState(false);
@@ -224,7 +228,7 @@ function LoginForm() {
   };
 
   // Pure role change handler: completely isolates credentials, errors, and UI state
-  const handleRoleChange = (newRole: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN') => {
+  const handleRoleChange = (newRole: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN' | 'PARENT' | 'LEARNER') => {
     if (newRole === roleTab) return;
     setRoleTab(newRole);
     setIdentifier('');
@@ -365,10 +369,10 @@ function LoginForm() {
         </Link>
 
         <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          PRAGATHI AI Learning Portal
+          Pragathi Learnspaces Portal
         </h2>
         <p className="mt-2 text-xs sm:text-sm text-slate-500">
-          Sign in to your authorized student, instructor, or administrator portal
+          PRAGATHI LEARNSPACES PRIVATE LIMITED • Unified role-verified portal authentication
         </p>
       </div>
 
@@ -376,7 +380,7 @@ function LoginForm() {
         <div className="bg-white py-8 px-6 sm:px-10 shadow-elevated rounded-2xl border border-slate-200/90">
           
           {/* Role Tabs */}
-          <div className="flex rounded-xl bg-slate-100 p-1 mb-6 border border-slate-200">
+          <div className="flex rounded-xl bg-slate-100 p-1 mb-2 border border-slate-200">
             <button
               type="button"
               onClick={() => handleRoleChange('STUDENT')}
@@ -414,6 +418,31 @@ function LoginForm() {
             >
               <ShieldCheck className="w-3.5 h-3.5 text-brand-purple" />
               <span>Admin</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 mb-6">
+            <button
+              type="button"
+              onClick={() => handleRoleChange('LEARNER')}
+              className={`py-1.5 px-2 text-[11px] font-semibold rounded-lg border transition-all ${
+                roleTab === 'LEARNER'
+                  ? 'bg-teal-50 text-teal-800 border-teal-300 shadow-2xs'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900'
+              }`}
+            >
+              Open Learner Track
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleChange('PARENT')}
+              className={`py-1.5 px-2 text-[11px] font-semibold rounded-lg border transition-all ${
+                roleTab === 'PARENT'
+                  ? 'bg-indigo-50 text-indigo-800 border-indigo-300 shadow-2xs'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900'
+              }`}
+            >
+              Parent / Guardian Portal
             </button>
           </div>
 
@@ -527,6 +556,10 @@ function LoginForm() {
                   ? 'Login ID / Roll Number'
                   : roleTab === 'INSTRUCTOR'
                   ? 'Instructor Email or Mobile'
+                  : roleTab === 'LEARNER'
+                  ? 'Learner Registered Email'
+                  : roleTab === 'PARENT'
+                  ? 'Guardian Email or Mobile'
                   : 'Administrator Email or Mobile'}
               </label>
               <div className="relative">
@@ -546,6 +579,10 @@ function LoginForm() {
                       ? 'e.g. PRG001'
                       : roleTab === 'INSTRUCTOR'
                       ? 'Faculty email or mobile number'
+                      : roleTab === 'LEARNER'
+                      ? 'learner@example.com'
+                      : roleTab === 'PARENT'
+                      ? 'Guardian mobile or email'
                       : 'Administrator email or mobile'
                   }
                   className="w-full text-sm pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition"
@@ -629,7 +666,7 @@ function LoginForm() {
                 <p className="text-xs text-slate-700 leading-relaxed font-medium">
                   Approved student?{' '}
                   <Link href="/register?tab=status" className="font-bold text-teal-700 hover:text-teal-900 underline">
-                    Check approval status & get your password
+                    Check application approval status
                   </Link>
                 </p>
                 <p className="text-xs text-slate-500 leading-relaxed">
@@ -643,7 +680,22 @@ function LoginForm() {
 
             {roleTab === 'INSTRUCTOR' && (
               <p className="text-xs text-slate-500 leading-relaxed">
-                Instructor credentials are provisioned directly by PRAGATHI AI Administrators.
+                Instructor credentials are provisioned directly by Pragathi Learnspaces Administrators.
+              </p>
+            )}
+
+            {roleTab === 'LEARNER' && (
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Open track learner?{' '}
+                <Link href="/register?tab=signup" className="font-semibold text-teal-700 hover:underline">
+                  Verify email with OTP to activate access
+                </Link>
+              </p>
+            )}
+
+            {roleTab === 'PARENT' && (
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Guardian accounts view linked student attendance, verified fee receipts, and exam milestones.
               </p>
             )}
 

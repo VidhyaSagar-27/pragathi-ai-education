@@ -4,7 +4,6 @@ import { z } from 'zod';
 import {
   getDb,
   updateDb,
-  generateNextRollNumber,
   recordSecurityAuditLog,
 } from '@/lib/db';
 import {
@@ -141,35 +140,27 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const rollNumber = await generateNextRollNumber();
       const nowIso = new Date().toISOString();
       const cleanPhone = pending.phone ? pending.phone.replace(/\D/g, '').slice(-10) : '';
 
+      // Policy: Public Email OTP accounts activate as open LEARNER accounts only.
+      // They are NEVER auto-enrolled into paid student batches or assigned a PRGxxx batch roll number.
       const newUser: User = {
-        id: `usr_stu_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        id: `usr_lrn_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
         name: pending.name,
         email: cleanEmail,
         verifiedEmail: cleanEmail,
         emailVerified: true,
         passwordHash: pending.passwordHash,
-        role: 'STUDENT',
+        role: 'LEARNER',
         status: 'ACTIVE',
         phone: cleanPhone || undefined,
-        rollNumber,
         mustChangePassword: false,
         sessionVersion: 1,
-        studentDetails: {
-          rollNumber,
-          studentId: rollNumber,
-          studentCode: rollNumber,
-          classGrade: pending.classGrade || 'Not Specified',
-          schoolName: pending.schoolName || 'Independent Learner',
-          parentName: pending.parentName || '',
+        learnerDetails: {
+          track: pending.classGrade || 'Open Online Track',
+          organization: pending.schoolName || 'Independent Learner',
           location: pending.location || '',
-          parentPhone: cleanPhone || undefined,
-          parentEmail: cleanEmail,
-          group: 'Open Learner Cohort',
-          mustChangePassword: false,
         },
         createdAt: nowIso,
         updatedAt: nowIso,
@@ -185,17 +176,16 @@ export async function POST(req: NextRequest) {
       await deletePendingSignupNormalized(cleanEmail).catch(() => {});
 
       await recordSecurityAuditLog({
-        action: 'PUBLIC_ACCOUNT_ACTIVATED',
+        action: 'PUBLIC_LEARNER_ACTIVATED',
         performedBy: newUser.name,
         targetId: newUser.id,
-        targetType: 'STUDENT',
-        details: { rollNumber, email: cleanEmail, emailVerified: true },
+        targetType: 'LEARNER',
+        details: { email: cleanEmail, emailVerified: true, autoBatchEnrolled: false },
       });
 
       const token = await signJwtToken({
         userId: newUser.id,
         email: newUser.email,
-        rollNumber: newUser.rollNumber,
         role: newUser.role,
         name: newUser.name,
         isSuperAdmin: false,
@@ -205,10 +195,10 @@ export async function POST(req: NextRequest) {
 
       const res = NextResponse.json({
         success: true,
-        message: `Account activated! Your Student ID is ${rollNumber}.`,
-        rollNumber,
+        message: 'Email verified and account activated! Welcome to your open Pragathi Learnspaces portal.',
+        role: 'LEARNER',
         user: sanitizeUser(newUser),
-        redirectUrl: '/student',
+        redirectUrl: '/learner',
       });
 
       res.cookies.set(AUTH_COOKIE_NAME, token, {

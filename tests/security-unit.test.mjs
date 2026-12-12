@@ -104,3 +104,14 @@ test('Environment hygiene: .env.local is gitignored and never tracked by git', (
   const gitignore = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
   assert.equal(gitignore.includes('.env'), true);
 });
+
+test('Gmail OAuth status UI checks sanitized connected/hasRefreshToken flags rather than redacted refreshToken', () => {
+  const settingsPage = fs.readFileSync(path.join(ROOT, 'app', 'admin', 'settings', 'page.tsx'), 'utf8');
+  assert.equal(settingsPage.includes('gm.connected || gm.hasRefreshToken'), true);
+  const sanitizeSrc = fs.readFileSync(path.join(ROOT, 'lib', 'security', 'sanitize.ts'), 'utf8');
+  assert.equal(sanitizeSrc.includes('hasRefreshToken: Boolean(effectiveRefreshToken)'), true);
+  assert.equal(sanitizeSrc.includes('connected: Boolean(effectiveRefreshToken)'), true);
+  assert.equal(sanitizeSrc.includes('GMAIL_SENDER_MAIL'), true);
+  const gmailSrc = fs.readFileSync(path.join(ROOT, 'lib', 'email', 'gmail.ts'), 'utf8');
+  assert.equal(gmailSrc.includes('GMAIL_SENDER_MAIL'), true);
+});

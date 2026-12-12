@@ -59,8 +59,9 @@ export async function getGoogleCredentials() {
     process.env.GMAIL_REFRESH_TOKEN || gmailCfg.refreshToken;
 
   const senderEmail =
-    process.env.GMAIL_SENDER_EMAIL ||
+    process.env.GMAIL_SENDER_MAIL ||
     gmailCfg.authorizedEmail ||
+    process.env.GMAIL_SENDER_EMAIL ||
     GMAIL_TARGET_ACCOUNT;
 
   return {

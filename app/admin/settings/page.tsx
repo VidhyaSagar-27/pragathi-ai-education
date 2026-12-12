@@ -160,7 +160,11 @@ export default function AdminSettingsPage() {
         body: JSON.stringify(settings),
       });
 
-      if (!res.ok) throw new Error('Failed to update settings');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to update settings');
+      if (data.settings) {
+        setSettings(data.settings);
+      }
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3500);
     } catch (err: any) {
@@ -224,6 +228,7 @@ export default function AdminSettingsPage() {
           recipientName: 'Valued User',
           customSubject: testEmailSubject,
           customMessage: testEmailBody,
+          channels: ['EMAIL'],
         }),
       });
 
@@ -248,6 +253,7 @@ export default function AdminSettingsPage() {
   const wa = settings.whatsappConfig || {};
   const em = settings.emailConfig || {};
   const gm = settings.gmailConfig || {};
+  const isGmailConnected = Boolean(gm.connected || gm.hasRefreshToken || gm.refreshToken);
 
   return (
     <div className="max-w-4xl space-y-8">
@@ -642,7 +648,7 @@ export default function AdminSettingsPage() {
                 Email Gateway Configuration
               </h3>
             </div>
-            {gm.refreshToken ? (
+            {isGmailConnected ? (
               gm.authorizedEmail?.toLowerCase() === 'pragathilearnspaces@gmail.com' ? (
                 <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 flex items-center space-x-1.5 self-start sm:self-auto">
                   <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -678,12 +684,12 @@ export default function AdminSettingsPage() {
                   Sends OTPs, admission notices, receipts, and communications from <strong>pragathilearnspaces@gmail.com</strong>.
                 </p>
               </div>
-              {gm.refreshToken && (
+              {isGmailConnected && (
                 <button
                   type="button"
                   onClick={() => {
                     if (confirm(`Disconnect Google OAuth for ${gm.authorizedEmail || 'this Gmail account'}? Make sure the replacement email is ready before disconnecting.`)) {
-                      updateGmail({ refreshToken: '', accessToken: '' });
+                      updateGmail({ refreshToken: '', accessToken: '', hasRefreshToken: false, connected: false });
                     }
                   }}
                   className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-xl border border-rose-200 transition cursor-pointer"
@@ -751,7 +757,7 @@ export default function AdminSettingsPage() {
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
               <div className="text-xs text-slate-500">
-                {gm.refreshToken ? (
+                {isGmailConnected ? (
                   <span className="text-emerald-700 font-bold flex items-center space-x-1">
                     <Check className="w-4 h-4 text-emerald-600" />
                     <span>Google OAuth 2.0 active ({gm.authorizedEmail || 'connected account'}). Target: pragathilearnspaces@gmail.com.</span>
@@ -766,12 +772,12 @@ export default function AdminSettingsPage() {
               <a
                 href="/api/auth/google"
                 className={`inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white transition shadow-xs ${
-                  gm.clientId && gm.clientSecret
+                  gm.clientId && (gm.clientSecret || gm.hasClientSecret)
                     ? 'bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 cursor-pointer'
                     : 'bg-slate-400 cursor-not-allowed opacity-60'
                 }`}
                 onClick={(e) => {
-                  if (!gm.clientId || !gm.clientSecret) {
+                  if (!gm.clientId || (!gm.clientSecret && !gm.hasClientSecret)) {
                     e.preventDefault();
                     alert('Please enter your Google Client ID and Client Secret above, click "Save Settings", and then click Authorize.');
                   }
@@ -779,7 +785,7 @@ export default function AdminSettingsPage() {
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>
-                  {gm.authorizedEmail?.toLowerCase() === 'pragathilearnspaces@gmail.com' && gm.refreshToken
+                  {gm.authorizedEmail?.toLowerCase() === 'pragathilearnspaces@gmail.com' && isGmailConnected
                     ? 'Re-Authorize pragathilearnspaces@gmail.com'
                     : 'Authorize pragathilearnspaces@gmail.com'}
                 </span>

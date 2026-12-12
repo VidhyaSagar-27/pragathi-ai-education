@@ -31,7 +31,11 @@ export async function GET(req: NextRequest) {
       (process.env.GOOGLE_CLIENT_ID || gm?.clientId) &&
       (process.env.GOOGLE_CLIENT_SECRET || gm?.clientSecret)
   );
-  const authorizedGmail = gm?.authorizedEmail || process.env.GMAIL_SENDER_EMAIL || '';
+  const authorizedGmail =
+    gm?.authorizedEmail ||
+    process.env.GMAIL_SENDER_MAIL ||
+    process.env.GMAIL_SENDER_EMAIL ||
+    '';
 
   const providers = {
     whatsapp: {

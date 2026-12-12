@@ -88,6 +88,14 @@ export function sanitizeAdminSettings(settings: WebsiteSettings) {
   const em = settings.emailConfig;
   const gm = settings.gmailConfig;
 
+  const effectiveClientId =
+    gm?.clientId || process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
+  const effectiveClientSecret = gm?.clientSecret || process.env.GOOGLE_CLIENT_SECRET || '';
+  const effectiveRefreshToken = gm?.refreshToken || process.env.GMAIL_REFRESH_TOKEN || '';
+  const hasGmailConfig = Boolean(
+    gm || effectiveClientId || effectiveClientSecret || effectiveRefreshToken
+  );
+
   return {
     ...settings,
     whatsappConfig: wa
@@ -120,15 +128,19 @@ export function sanitizeAdminSettings(settings: WebsiteSettings) {
           hasSmtpPass: Boolean(em.smtpPass),
         }
       : undefined,
-    gmailConfig: gm
+    gmailConfig: hasGmailConfig
       ? {
-          authorizedEmail: gm.authorizedEmail || '',
-          connectedAt: gm.connectedAt || '',
-          clientId: gm.clientId || '',
-          clientSecret: maskSecret(gm.clientSecret),
-          hasClientSecret: Boolean(gm.clientSecret),
-          hasRefreshToken: Boolean(gm.refreshToken),
-          connected: Boolean(gm.refreshToken),
+          authorizedEmail:
+            gm?.authorizedEmail ||
+            process.env.GMAIL_SENDER_MAIL ||
+            process.env.GMAIL_SENDER_EMAIL ||
+            '',
+          connectedAt: gm?.connectedAt || '',
+          clientId: effectiveClientId,
+          clientSecret: maskSecret(effectiveClientSecret),
+          hasClientSecret: Boolean(effectiveClientSecret),
+          hasRefreshToken: Boolean(effectiveRefreshToken),
+          connected: Boolean(effectiveRefreshToken),
         }
       : undefined,
   };

@@ -406,6 +406,9 @@ export interface GmailConfig {
   tokenExpiry?: number;
   authorizedEmail?: string;
   connectedAt?: string;
+  hasClientSecret?: boolean;
+  hasRefreshToken?: boolean;
+  connected?: boolean;
 }
 
 export interface EmailConfig {

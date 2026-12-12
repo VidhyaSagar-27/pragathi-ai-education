@@ -197,6 +197,9 @@ export async function PATCH(req: NextRequest) {
           item.assignedEmail = studentEmail;
           delete (item as any).temporaryPassword;
           item.approvedAt = new Date().toISOString();
+          item.guardianVerificationStatus = 'VERIFIED';
+          item.guardianVerifiedAt = item.approvedAt;
+          item.guardianVerifiedBy = session.name || session.email || 'Admin';
           if (notes) item.notes = notes;
         }
 

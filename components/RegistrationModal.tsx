@@ -26,11 +26,23 @@ export default function RegistrationModal({ isOpen, onClose }: RegistrationModal
   const [successMessage, setSuccessMessage] = useState('');
   const [submittedPhone, setSubmittedPhone] = useState('');
   const [submittedRegId, setSubmittedRegId] = useState('');
+  const [consentAccepted, setConsentAccepted] = useState(false);
+  const [guardianConsentAccepted, setGuardianConsentAccepted] = useState(false);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!consentAccepted) {
+      setStatus('error');
+      setErrorMessage('Please review and accept the Privacy Policy and Terms of Service.');
+      return;
+    }
+    if (!guardianConsentAccepted) {
+      setStatus('error');
+      setErrorMessage('Explicit parent or lawful guardian consent is required for student enrollment.');
+      return;
+    }
     setStatus('loading');
     setErrorMessage('');
 
@@ -39,7 +51,11 @@ export default function RegistrationModal({ isOpen, onClose }: RegistrationModal
       const res = await fetch('/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          consentAccepted,
+          guardianConsentAccepted,
+        }),
       });
 
       const data = await res.json();
@@ -61,6 +77,8 @@ export default function RegistrationModal({ isOpen, onClose }: RegistrationModal
         email: '',
         location: '',
       });
+      setConsentAccepted(false);
+      setGuardianConsentAccepted(false);
     } catch (err: any) {
       setStatus('error');
       setErrorMessage(err.message || 'An error occurred during submission.');
@@ -266,6 +284,54 @@ export default function RegistrationModal({ isOpen, onClose }: RegistrationModal
               <div className="p-3 bg-teal-50/70 border border-teal-200/80 rounded-xl text-xs text-teal-900 flex items-center space-x-2">
                 <Sparkles className="w-4 h-4 text-teal-600 shrink-0" />
                 <span><strong>Student Photo:</strong> You can upload your official profile photo post-registration directly from your Student Portal.</span>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs text-slate-700">
+                <p className="text-[11px] text-slate-600">
+                  Please read our{' '}
+                  <Link
+                    href="/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-teal-700 underline hover:text-teal-900"
+                  >
+                    Privacy Policy
+                  </Link>{' '}
+                  and{' '}
+                  <Link
+                    href="/terms-of-service"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-teal-700 underline hover:text-teal-900"
+                  >
+                    Terms of Service
+                  </Link>{' '}
+                  before submitting.
+                </p>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={consentAccepted}
+                    onChange={(e) => setConsentAccepted(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                  />
+                  <span className="leading-snug">
+                    <strong>Privacy Policy &amp; Terms *:</strong> I agree to the Privacy Policy and Terms of Service.
+                  </span>
+                </label>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={guardianConsentAccepted}
+                    onChange={(e) => setGuardianConsentAccepted(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                  />
+                  <span className="leading-snug">
+                    <strong>Parent / Lawful Guardian Consent *:</strong> I confirm that I am the parent or lawful guardian named above and give separate explicit consent for processing student educational data.
+                  </span>
+                </label>
               </div>
 
               <div className="pt-2">

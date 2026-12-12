@@ -115,3 +115,25 @@ test('Gmail OAuth status UI checks sanitized connected/hasRefreshToken flags rat
   const gmailSrc = fs.readFileSync(path.join(ROOT, 'lib', 'email', 'gmail.ts'), 'utf8');
   assert.equal(gmailSrc.includes('GMAIL_SENDER_MAIL'), true);
 });
+
+test('Official Privacy Policy & Terms of Service routes, footer links, sitemap, and separate registration consents exist', () => {
+  const privacySrc = fs.readFileSync(path.join(ROOT, 'app', 'privacy-policy', 'page.tsx'), 'utf8');
+  const termsSrc = fs.readFileSync(path.join(ROOT, 'app', 'terms-of-service', 'page.tsx'), 'utf8');
+  const footerSrc = fs.readFileSync(path.join(ROOT, 'components', 'Footer.tsx'), 'utf8');
+  const sitemapSrc = fs.readFileSync(path.join(ROOT, 'app', 'sitemap.ts'), 'utf8');
+  const registerSrc = fs.readFileSync(path.join(ROOT, 'app', 'register', 'page.tsx'), 'utf8');
+  const modalSrc = fs.readFileSync(path.join(ROOT, 'components', 'RegistrationModal.tsx'), 'utf8');
+
+  assert.equal(privacySrc.includes('Privacy Policy | Pragathi Learnspaces'), true);
+  assert.equal(privacySrc.includes('https://developers.google.com/terms/api-services-user-data-policy'), true);
+  assert.equal(privacySrc.includes('U85211AP2026PTC129506'), true);
+  assert.equal(termsSrc.includes('Terms of Service | Pragathi Learnspaces'), true);
+  assert.equal(termsSrc.includes('U85211AP2026PTC129506'), true);
+  assert.equal(footerSrc.includes('href="/privacy-policy"'), true);
+  assert.equal(footerSrc.includes('href="/terms-of-service"'), true);
+  assert.equal(sitemapSrc.includes("'/privacy-policy'"), true);
+  assert.equal(sitemapSrc.includes("'/terms-of-service'"), true);
+  assert.equal(registerSrc.includes('useState(false)'), true);
+  assert.equal(registerSrc.includes('guardianConsentAccepted'), true);
+  assert.equal(modalSrc.includes('guardianConsentAccepted'), true);
+});

@@ -64,6 +64,16 @@ export interface User {
     track?: string;
     organization?: string;
     location?: string;
+    isMinor?: boolean;
+    consentAccepted?: boolean;
+    guardianConsentAccepted?: boolean;
+    guardianName?: string;
+    guardianEmail?: string;
+    guardianVerificationStatus?: 'PENDING_GUARDIAN_APPROVAL' | 'VERIFIED';
+    guardianVerificationMethod?: string;
+    guardianVerifiedAt?: string;
+    consentRecordedAt?: string;
+    policyVersion?: string;
   };
   createdAt: string;
   updatedAt: string;
@@ -275,6 +285,14 @@ export interface StudentRegistration {
   duplicateStatus?: 'NONE' | 'POSSIBLE_DUPLICATE' | 'CONFIRMED_DUPLICATE';
   flaggedMatchId?: string;
   matchSignals?: string[];
+  consentAccepted?: boolean;
+  guardianConsentAccepted?: boolean;
+  consentRecordedAt?: string;
+  policyVersion?: string;
+  guardianVerificationStatus?: 'PENDING_GUARDIAN_APPROVAL' | 'VERIFIED' | 'REJECTED';
+  guardianVerificationMethod?: string;
+  guardianVerifiedAt?: string;
+  guardianVerifiedBy?: string;
 }
 
 export interface SchoolPartnership {
@@ -648,6 +666,10 @@ export interface PendingSignupRecord {
   parentName?: string;
   location?: string;
   passwordHash: string;
+  consentAccepted?: boolean;
+  guardianConsentAccepted?: boolean;
+  consentRecordedAt?: string;
+  policyVersion?: string;
   expiresAt: number;
   createdAt: number;
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb, updateDb, generateRegistrationId } from '@/lib/db';
+import { getDb, updateDb, generateRegistrationId, recordSecurityAuditLog } from '@/lib/db';
 import { StudentRegistration, DuplicateMatchInfo } from '@/lib/db/types';
 import { normalizePhone, normalizeEmail, normalizeStudentName } from '@/lib/family/normalization';
 import { triggerAutomationEvent } from '@/lib/automation/engine';
@@ -31,7 +31,23 @@ export async function POST(req: NextRequest) {
       mobileNumber,
       email,
       location,
+      consentAccepted,
+      guardianConsentAccepted,
     } = body;
+
+    if (consentAccepted !== true) {
+      return NextResponse.json(
+        { error: 'Explicit acceptance of the Privacy Policy and Terms of Service is required.' },
+        { status: 400 }
+      );
+    }
+
+    if (guardianConsentAccepted !== true) {
+      return NextResponse.json(
+        { error: 'Explicit parent or lawful guardian consent is required for student enrollment.' },
+        { status: 400 }
+      );
+    }
 
     if (!studentName || !classGrade || !schoolName || !parentName || !mobileNumber || !location) {
       return NextResponse.json(
@@ -128,6 +144,12 @@ export async function POST(req: NextRequest) {
       duplicateMatches: duplicateMatches.length > 0 ? duplicateMatches : undefined,
       duplicateStatus: duplicateMatches.length > 0 ? 'POSSIBLE_DUPLICATE' : 'NONE',
       duplicateConfidence: duplicateMatches.length > 0 ? 85 : 0,
+      consentAccepted: true,
+      guardianConsentAccepted: true,
+      consentRecordedAt: new Date().toISOString(),
+      policyVersion: '2026-12-12',
+      guardianVerificationStatus: 'PENDING_GUARDIAN_APPROVAL',
+      guardianVerificationMethod: 'PENDING_ADMIN_AND_GUARDIAN_VERIFICATION',
       createdAt: new Date().toISOString(),
     };
 
@@ -136,6 +158,20 @@ export async function POST(req: NextRequest) {
       if (!db.registrations) db.registrations = [];
       db.registrations.unshift(newRegistration);
     });
+
+    if (newRegistration.consentAccepted || newRegistration.guardianConsentAccepted) {
+      await recordSecurityAuditLog({
+        action: 'REGISTRATION_CONSENT_RECORDED',
+        performedBy: cleanStudentName,
+        targetId: newRegistration.registrationId || newRegistration.id,
+        targetType: 'REGISTRATION',
+        details: {
+          consentAccepted: Boolean(newRegistration.consentAccepted),
+          guardianConsentAccepted: Boolean(newRegistration.guardianConsentAccepted),
+          policyVersion: newRegistration.policyVersion,
+        },
+      });
+    }
 
     // 4. Trigger automated background notification
     const origin = req.nextUrl?.origin || 'https://pragathi-learnspaces.vercel.app';

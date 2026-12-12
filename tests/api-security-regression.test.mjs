@@ -684,7 +684,37 @@ test('8. Attendance, fee payment integrity, public registration workflow, and /a
   );
   assert.equal(payDel.status, 200);
 
-  // Public registration workflow preserves registration ID generation
+  // Public registration rejects missing/false consent and preserves registration ID + pending guardian verification
+  const missingConsentReg = await fetch(`${BASE_URL}/api/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      studentName: 'Unconsented Student',
+      classGrade: '8',
+      schoolName: 'Pragathi Model School',
+      parentName: 'Test Guardian',
+      mobileNumber: '9111122222',
+      location: 'Hyderabad',
+    }),
+  });
+  assert.equal(missingConsentReg.status, 400);
+
+  const falseConsentReg = await fetch(`${BASE_URL}/api/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      studentName: 'Unconsented Student',
+      classGrade: '8',
+      schoolName: 'Pragathi Model School',
+      parentName: 'Test Guardian',
+      mobileNumber: '9111122222',
+      location: 'Hyderabad',
+      consentAccepted: true,
+      guardianConsentAccepted: false,
+    }),
+  });
+  assert.equal(falseConsentReg.status, 400);
+
   const regPost = await fetch(`${BASE_URL}/api/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -696,6 +726,8 @@ test('8. Attendance, fee payment integrity, public registration workflow, and /a
       mobileNumber: '9111122222',
       email: 'isolated.reg@example.com',
       location: 'Hyderabad',
+      consentAccepted: true,
+      guardianConsentAccepted: true,
     }),
   });
   assert.equal(regPost.status, 200);
@@ -833,6 +865,39 @@ test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Em
   assert.equal(weakPwdRes.status, 400);
 
   const signupPass = 'StrongLearner#2026!';
+  const minorGuardianEmail = 'guardian.public.learner@example.com';
+
+  // Reject missing consent & minor signup lacking distinct guardian verification email
+  const noConsentSignup = await fetch(`${BASE_URL}/api/auth/register-account`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      step: 'request-otp',
+      name: 'Public Learner',
+      email: publicEmail,
+      classGrade: '9',
+      password: signupPass,
+    }),
+  });
+  assert.equal(noConsentSignup.status, 400);
+
+  const selfAssertedMinor = await fetch(`${BASE_URL}/api/auth/register-account`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      step: 'request-otp',
+      name: 'Public Learner',
+      email: publicEmail,
+      classGrade: '9',
+      parentName: 'Guardian Name',
+      guardianEmail: publicEmail,
+      consentAccepted: true,
+      guardianConsentAccepted: true,
+      password: signupPass,
+    }),
+  });
+  assert.equal(selfAssertedMinor.status, 400);
+
   const reqSignupRes = await fetch(`${BASE_URL}/api/auth/register-account`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -842,19 +907,27 @@ test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Em
       email: publicEmail,
       phone: '9000088888',
       classGrade: '9',
+      parentName: 'Guardian Learner',
+      guardianEmail: minorGuardianEmail,
       location: 'Hyderabad',
+      isMinor: true,
+      consentAccepted: true,
+      guardianConsentAccepted: true,
       password: signupPass,
     }),
   });
   assert.equal(reqSignupRes.status, 200);
   const reqSignupJson = await reqSignupRes.json();
   assert.equal(reqSignupJson.deliveryStatus, 'STAGING_BLOCKED');
+  assert.equal(reqSignupJson.guardianVerificationRequired, true);
+  assert.equal(reqSignupJson.pendingGuardianApproval, true);
+  assert.equal(reqSignupJson.verificationTarget, minorGuardianEmail);
 
-  // Set deterministic test code hash in normalized otp_challenges table
+  // Set deterministic test code hash in normalized otp_challenges table (sent to distinct guardian email!)
   const activationCode = '847291';
   const otpRows = await pgQuery(
-    "SELECT id, salt FROM otp_challenges WHERE LOWER(email) = $1 AND purpose = 'ACCOUNT_ACTIVATION' AND used = false LIMIT 1",
-    [publicEmail]
+    "SELECT id, salt, email, identifier FROM otp_challenges WHERE LOWER(email) = $1 AND LOWER(identifier) = $2 AND purpose = 'ACCOUNT_ACTIVATION' AND used = false LIMIT 1",
+    [minorGuardianEmail, publicEmail]
   );
   assert.ok(otpRows.length === 1);
   const codeHash = crypto.createHmac('sha256', JWT_SECRET).update(`${otpRows[0].salt}:${activationCode}`).digest('hex');
@@ -888,6 +961,11 @@ test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Em
   const meJson = await meRes.json();
   assert.equal(meJson.user?.emailVerified, true);
   assert.equal(meJson.user?.role, 'LEARNER');
+  assert.equal(meJson.user?.learnerDetails?.consentAccepted, true);
+  assert.equal(meJson.user?.learnerDetails?.guardianConsentAccepted, true);
+  assert.equal(meJson.user?.learnerDetails?.guardianVerificationStatus, 'VERIFIED');
+  assert.equal(meJson.user?.learnerDetails?.policyVersion, '2026-12-12');
+  assert.ok(meJson.user?.learnerDetails?.consentRecordedAt);
 
   const batchBlocked = await fetch(`${BASE_URL}/api/student/records`, {
     headers: { Cookie: cookieHeader(pubCookies) },

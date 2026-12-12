@@ -36,7 +36,17 @@ const RequestSignupOtpSchema = z.object({
   classGrade: z.string().trim().max(20).optional(),
   schoolName: z.string().trim().max(150).optional(),
   parentName: z.string().trim().max(120).optional(),
+  guardianEmail: z
+    .string()
+    .trim()
+    .email('Please enter a valid parent or guardian email address')
+    .max(160)
+    .optional()
+    .or(z.literal('')),
   location: z.string().trim().max(120).optional(),
+  isMinor: z.boolean().optional(),
+  consentAccepted: z.boolean().optional(),
+  guardianConsentAccepted: z.boolean().optional(),
 });
 
 const VerifySignupOtpSchema = z.object({
@@ -89,27 +99,8 @@ export async function POST(req: NextRequest) {
       }
 
       const cleanEmail = parsedVerify.data.email.trim().toLowerCase();
-      const otpResult = await verifyEmailOtp({
-        email: cleanEmail,
-        code: parsedVerify.data.code,
-        purpose: 'ACCOUNT_ACTIVATION',
-      });
 
-      if (!otpResult.valid) {
-        await recordSecurityAuditLog({
-          action: 'PUBLIC_SIGNUP_OTP_FAILED',
-          performedBy: cleanEmail,
-          targetId: cleanEmail,
-          targetType: 'AUTH',
-          details: { reason: otpResult.reason || 'invalid', clientIp },
-        });
-        return NextResponse.json(
-          { error: otpResult.reason || 'Invalid or expired verification code.' },
-          { status: 400 }
-        );
-      }
-
-      // Retrieve pending signup record
+      // Retrieve pending signup record first so minor guardian verification can be enforced cleanly
       let pending = await getPendingSignupNormalized(cleanEmail);
       if (!pending) {
         const dbNow = await getDb(true);
@@ -122,6 +113,53 @@ export async function POST(req: NextRequest) {
       if (!pending) {
         return NextResponse.json(
           { error: 'Registration session expired. Please request a fresh verification code.' },
+          { status: 400 }
+        );
+      }
+
+      const isMinorSignup =
+        Boolean(pending.parentName) ||
+        ['6', '7', '8', '9', '10', '11', '12'].includes(String(pending.classGrade || '').trim());
+
+      let otpVerificationTargetEmail = cleanEmail;
+      if (isMinorSignup) {
+        const dbChallenges = await getDb(true);
+        const guardianChallenge = (dbChallenges.otpChallenges || []).find(
+          (c) =>
+            c.identifier === cleanEmail &&
+            c.purpose === 'ACCOUNT_ACTIVATION' &&
+            !c.used &&
+            c.email &&
+            c.email.toLowerCase() !== cleanEmail
+        );
+        if (!guardianChallenge) {
+          return NextResponse.json(
+            {
+              error:
+                'Verified parent or lawful guardian approval is required before activating a minor account.',
+            },
+            { status: 403 }
+          );
+        }
+        otpVerificationTargetEmail = guardianChallenge.email.toLowerCase();
+      }
+
+      const otpResult = await verifyEmailOtp({
+        email: otpVerificationTargetEmail,
+        code: parsedVerify.data.code,
+        purpose: 'ACCOUNT_ACTIVATION',
+      });
+
+      if (!otpResult.valid) {
+        await recordSecurityAuditLog({
+          action: 'PUBLIC_SIGNUP_OTP_FAILED',
+          performedBy: cleanEmail,
+          targetId: cleanEmail,
+          targetType: 'AUTH',
+          details: { reason: otpResult.reason || 'invalid', clientIp, isMinorSignup },
+        });
+        return NextResponse.json(
+          { error: otpResult.reason || 'Invalid or expired verification code.' },
           { status: 400 }
         );
       }
@@ -161,6 +199,16 @@ export async function POST(req: NextRequest) {
           track: pending.classGrade || 'Open Online Track',
           organization: pending.schoolName || 'Independent Learner',
           location: pending.location || '',
+          isMinor: isMinorSignup,
+          consentAccepted: true,
+          guardianConsentAccepted: isMinorSignup ? true : undefined,
+          guardianName: pending.parentName || undefined,
+          guardianEmail: isMinorSignup ? otpVerificationTargetEmail : undefined,
+          guardianVerificationStatus: isMinorSignup ? 'VERIFIED' : undefined,
+          guardianVerificationMethod: isMinorSignup ? 'GUARDIAN_EMAIL_OTP' : undefined,
+          guardianVerifiedAt: isMinorSignup ? nowIso : undefined,
+          consentRecordedAt: pending.consentRecordedAt || nowIso,
+          policyVersion: pending.policyVersion || '2026-12-12',
         },
         createdAt: nowIso,
         updatedAt: nowIso,
@@ -180,7 +228,14 @@ export async function POST(req: NextRequest) {
         performedBy: newUser.name,
         targetId: newUser.id,
         targetType: 'LEARNER',
-        details: { email: cleanEmail, emailVerified: true, autoBatchEnrolled: false },
+        details: {
+          email: cleanEmail,
+          emailVerified: true,
+          autoBatchEnrolled: false,
+          isMinorSignup,
+          guardianVerificationMethod: isMinorSignup ? 'GUARDIAN_EMAIL_OTP' : 'NONE',
+          policyVersion: '2026-12-12',
+        },
       });
 
       const token = await signJwtToken({
@@ -222,6 +277,42 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanEmail = parsedReq.data.email.trim().toLowerCase();
+    const minorFlow =
+      parsedReq.data.isMinor === true ||
+      ['6', '7', '8', '9', '10', '11', '12'].includes(String(parsedReq.data.classGrade || '').trim());
+
+    if (parsedReq.data.consentAccepted !== true) {
+      return NextResponse.json(
+        { error: 'Please review and agree to the Privacy Policy and Terms of Service.' },
+        { status: 400 }
+      );
+    }
+
+    const cleanGuardianEmail = String(parsedReq.data.guardianEmail || '').trim().toLowerCase();
+    if (minorFlow) {
+      if (
+        parsedReq.data.guardianConsentAccepted !== true ||
+        !parsedReq.data.parentName ||
+        parsedReq.data.parentName.trim().length < 2
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              'Separate parent or lawful guardian name and explicit parental consent are required for minor registrants.',
+          },
+          { status: 400 }
+        );
+      }
+      if (!cleanGuardianEmail || cleanGuardianEmail === cleanEmail) {
+        return NextResponse.json(
+          {
+            error:
+              'A verified Parent / Lawful Guardian email address (distinct from the student email) is required before a minor account can be activated.',
+          },
+          { status: 400 }
+        );
+      }
+    }
     const cleanPhone = parsedReq.data.phone
       ? parsedReq.data.phone.replace(/\D/g, '').slice(-10)
       : '';
@@ -250,6 +341,7 @@ export async function POST(req: NextRequest) {
     }
 
     const now = Date.now();
+    const nowIsoConsent = new Date(now).toISOString();
     const passwordHash = bcrypt.hashSync(parsedReq.data.password, 10);
     const pendingRecord: PendingSignupRecord = {
       id: `pending_${now}_${Math.random().toString(36).substring(2, 7)}`,
@@ -261,9 +353,30 @@ export async function POST(req: NextRequest) {
       parentName: parsedReq.data.parentName || undefined,
       location: parsedReq.data.location || undefined,
       passwordHash,
+      consentAccepted: parsedReq.data.consentAccepted,
+      guardianConsentAccepted: parsedReq.data.guardianConsentAccepted,
+      consentRecordedAt: parsedReq.data.consentAccepted ? nowIsoConsent : undefined,
+      policyVersion: parsedReq.data.consentAccepted ? '2026-12-12' : undefined,
       expiresAt: now + 30 * 60 * 1000,
       createdAt: now,
     };
+
+    if (parsedReq.data.consentAccepted || parsedReq.data.guardianConsentAccepted) {
+      await recordSecurityAuditLog({
+        action: minorFlow ? 'PUBLIC_SIGNUP_GUARDIAN_PENDING' : 'PUBLIC_SIGNUP_CONSENT_RECORDED',
+        performedBy: parsedReq.data.name,
+        targetId: cleanEmail,
+        targetType: 'AUTH',
+        details: {
+          consentAccepted: Boolean(parsedReq.data.consentAccepted),
+          guardianConsentAccepted: Boolean(parsedReq.data.guardianConsentAccepted),
+          isMinor: minorFlow,
+          hasGuardianName: Boolean(parsedReq.data.parentName),
+          guardianVerificationMethod: minorFlow ? 'GUARDIAN_EMAIL_OTP' : 'NONE',
+          policyVersion: '2026-12-12',
+        },
+      });
+    }
 
     if (await hasNormalizedTables()) {
       await upsertPendingSignupNormalized(pendingRecord);
@@ -277,10 +390,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const otpRecipientEmail = minorFlow ? cleanGuardianEmail : cleanEmail;
+    const otpRecipientName = minorFlow
+      ? parsedReq.data.parentName || 'Parent / Lawful Guardian'
+      : parsedReq.data.name;
+
     const delivery = await issueEmailOtp({
       identifier: cleanEmail,
-      email: cleanEmail,
-      recipientName: parsedReq.data.name,
+      email: otpRecipientEmail,
+      recipientName: otpRecipientName,
       purpose: 'ACCOUNT_ACTIVATION',
     });
 
@@ -310,9 +428,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       deliveryStatus: delivery.deliveryStatus,
+      guardianVerificationRequired: minorFlow,
+      pendingGuardianApproval: minorFlow,
+      verificationTarget: otpRecipientEmail,
       expiresInMinutes: 10,
-      message:
-        'Verification code sent! Enter the 6-digit code sent to your email address to activate your Pragathi Learnspaces account.',
+      message: minorFlow
+        ? `Pending Guardian Verification: A 6-digit approval code was sent to the Parent / Lawful Guardian email (${cleanGuardianEmail}). Minor account activation remains pending until guardian verification completes.`
+        : 'Verification code sent! Enter the 6-digit code sent to your email address to activate your Pragathi Learnspaces account.',
     });
   } catch (err: any) {
     console.error('Public account registration error:', err);

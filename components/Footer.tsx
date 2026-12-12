@@ -247,6 +247,12 @@ export default function Footer({ settings }: FooterProps) {
             © {new Date().getFullYear()} {legalName}. All rights reserved.
           </div>
           <div className="flex flex-wrap items-center gap-4">
+            <Link href="/privacy-policy" className="hover:text-white transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/terms-of-service" className="hover:text-white transition-colors">
+              Terms of Service
+            </Link>
             <Link href="/contact" className="hover:text-white transition-colors">
               Contact Office
             </Link>

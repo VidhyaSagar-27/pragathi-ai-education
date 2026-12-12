@@ -22,6 +22,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/verify-certificate',
     '/login',
     '/contact',
+    '/privacy-policy',
+    '/terms-of-service',
   ];
 
   const divisionRoutes = resolveCorporateDivisions()

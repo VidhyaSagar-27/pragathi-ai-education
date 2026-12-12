@@ -71,6 +71,41 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     const gsc = await request.get('/google3f97060b3b886551.html');
     expect(gsc.status()).toBe(200);
     expect((await gsc.text()).trim()).toBe('google-site-verification: google3f97060b3b886551.html');
+
+    // Footer includes public Privacy Policy and Terms of Service links
+    await expect(page.locator('footer a[href="/privacy-policy"]')).toBeVisible();
+    await expect(page.locator('footer a[href="/terms-of-service"]')).toBeVisible();
+
+    // Sitemap includes legal pages
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapText = await sitemapRes.text();
+    expect(sitemapText).toContain('/privacy-policy');
+    expect(sitemapText).toContain('/terms-of-service');
+  });
+
+  test('Public Privacy Policy and Terms of Service pages render publicly with TOC, links, and zero overflow', async ({
+    page,
+    request,
+  }) => {
+    for (const check of [
+      { path: '/privacy-policy', title: 'Privacy Policy | Pragathi Learnspaces', marker: 'Google OAuth and Gmail API Integration' },
+      { path: '/terms-of-service', title: 'Terms of Service | Pragathi Learnspaces', marker: 'Certificates and Recognition' },
+    ]) {
+      const res = await request.get(check.path);
+      expect(res.status()).toBe(200);
+
+      await page.goto(check.path);
+      await expect(page).toHaveTitle(check.title);
+      await expect(page.getByText(check.marker).first()).toBeVisible();
+      await expect(page.getByText('U85211AP2026PTC129506').first()).toBeVisible();
+      await expect(page.getByRole('button', { name: /Back to Home/i })).toBeVisible();
+
+      const overflow = await page.evaluate(() => {
+        return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
+      });
+      expect(overflow).toBeFalsy();
+    }
   });
 
   test('About and Contact pages show verified corporate identity, directors, journey, and breadcrumbs', async ({
@@ -194,6 +229,8 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     await page.getByRole('button', { name: /Create Account \(OTP\)/i }).click();
     await expect(page.getByText(/Create Your Pragathi Learnspaces Account/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /Send Email Verification Code/i })).toBeVisible();
+    await expect(page.locator('form input[type="checkbox"]')).toHaveCount(2);
+    expect(await page.locator('form input[type="checkbox"]').nth(1).isChecked()).toBe(false);
 
     const overflow = await page.evaluate(() => {
       return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;

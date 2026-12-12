@@ -40,6 +40,11 @@ function RegisterContent() {
     password: '',
     confirmPassword: '',
   });
+  const [signupIsMinor, setSignupIsMinor] = useState(false);
+  const [signupGuardianName, setSignupGuardianName] = useState('');
+  const [signupGuardianEmail, setSignupGuardianEmail] = useState('');
+  const [signupConsent, setSignupConsent] = useState(false);
+  const [signupGuardianConsent, setSignupGuardianConsent] = useState(false);
   const [signupStep, setSignupStep] = useState<'details' | 'otp' | 'activated'>('details');
   const [signupOtpCode, setSignupOtpCode] = useState('');
   const [signupLoading, setSignupLoading] = useState(false);
@@ -58,6 +63,8 @@ function RegisterContent() {
     email: '',
     location: '',
   });
+  const [regConsent, setRegConsent] = useState(false);
+  const [regGuardianConsent, setRegGuardianConsent] = useState(false);
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'duplicate'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -91,6 +98,16 @@ function RegisterContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!regConsent) {
+      setStatus('error');
+      setErrorMessage('Please read and accept the Privacy Policy and Terms of Service before submitting.');
+      return;
+    }
+    if (!regGuardianConsent) {
+      setStatus('error');
+      setErrorMessage('Explicit parent or lawful guardian consent is required for student enrollment.');
+      return;
+    }
     setStatus('loading');
     setErrorMessage('');
 
@@ -98,7 +115,11 @@ function RegisterContent() {
       const res = await fetch('/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          consentAccepted: regConsent,
+          guardianConsentAccepted: regGuardianConsent,
+        }),
       });
 
       const data = await res.json();
@@ -129,6 +150,8 @@ function RegisterContent() {
         email: '',
         location: '',
       });
+      setRegConsent(false);
+      setRegGuardianConsent(false);
     } catch (err: any) {
       setStatus('error');
       setErrorMessage(err.message || 'An error occurred during submission.');
@@ -175,6 +198,31 @@ function RegisterContent() {
       return;
     }
 
+    const minorFlow =
+      signupIsMinor || ['6', '7', '8', '9', '10', '11', '12'].includes(signupForm.classGrade);
+
+    if (!signupConsent) {
+      setSignupError('Please read and accept the Privacy Policy and Terms of Service to continue.');
+      return;
+    }
+
+    if (minorFlow && (!signupGuardianConsent || signupGuardianName.trim().length < 2 || !signupGuardianEmail.trim())) {
+      setSignupError(
+        'Separate Parent / Lawful Guardian name, distinct guardian email, and explicit guardian consent are required for minor registrants.'
+      );
+      return;
+    }
+
+    if (
+      minorFlow &&
+      signupGuardianEmail.trim().toLowerCase() === signupForm.email.trim().toLowerCase()
+    ) {
+      setSignupError(
+        'Parent / Lawful Guardian email must be distinct from the student email so guardian approval can be verified independently.'
+      );
+      return;
+    }
+
     setSignupLoading(true);
     try {
       const res = await fetch('/api/auth/register-account', {
@@ -188,7 +236,12 @@ function RegisterContent() {
           phone: signupForm.phone,
           classGrade: signupForm.classGrade,
           schoolName: signupForm.schoolName,
+          parentName: minorFlow ? signupGuardianName.trim() : undefined,
+          guardianEmail: minorFlow ? signupGuardianEmail.trim() : undefined,
           location: signupForm.location,
+          isMinor: minorFlow,
+          consentAccepted: signupConsent,
+          guardianConsentAccepted: minorFlow ? signupGuardianConsent : undefined,
         }),
       });
       const data = await res.json();
@@ -457,6 +510,134 @@ function RegisterContent() {
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center space-x-2">
                     <Lock className="w-4 h-4 text-teal-600 shrink-0" />
                     <span>Protected by encrypted HMAC-SHA256 Email OTP verification and rate limiting.</span>
+                  </div>
+
+                  {/* Legal Links & Explicit Consent Controls */}
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs text-slate-700">
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      Before creating an account, please review our{' '}
+                      <Link
+                        href="/privacy-policy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-teal-700 underline hover:text-teal-900"
+                      >
+                        Privacy Policy
+                      </Link>{' '}
+                      and{' '}
+                      <Link
+                        href="/terms-of-service"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-teal-700 underline hover:text-teal-900"
+                      >
+                        Terms of Service
+                      </Link>
+                      .
+                    </p>
+
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={signupIsMinor || ['6', '7', '8', '9', '10', '11', '12'].includes(signupForm.classGrade)}
+                        onChange={(e) => {
+                          setSignupIsMinor(e.target.checked);
+                          if (!e.target.checked) setSignupGuardianConsent(false);
+                        }}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                      />
+                      <span className="leading-relaxed">
+                        The registrant is under 18 years of age (requires separate Parent / Lawful Guardian consent).
+                      </span>
+                    </label>
+
+                    {(signupIsMinor || ['6', '7', '8', '9', '10', '11', '12'].includes(signupForm.classGrade)) && (
+                      <div className="pl-6 space-y-2.5 pt-1 border-l-2 border-teal-200">
+                        <div className="grid sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Parent / Lawful Guardian Full Name *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              value={signupGuardianName}
+                              onChange={(e) => setSignupGuardianName(e.target.value)}
+                              placeholder="Full name of parent or lawful guardian"
+                              className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Parent / Lawful Guardian Email *
+                            </label>
+                            <input
+                              type="email"
+                              required
+                              value={signupGuardianEmail}
+                              onChange={(e) => setSignupGuardianEmail(e.target.value)}
+                              placeholder="parent.guardian@example.com"
+                              className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                            />
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug">
+                          Checking this box alone does not activate a minor account. The verification code will be sent to the Parent / Lawful Guardian email above for approval.
+                        </p>
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            required
+                            checked={signupGuardianConsent}
+                            onChange={(e) => setSignupGuardianConsent(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                          />
+                          <span className="leading-relaxed">
+                            <strong>Parental / Lawful Guardian Consent *:</strong> I confirm that I am the parent or lawful guardian named above and provide separate explicit consent for processing the minor&apos;s educational information under the{' '}
+                            <Link
+                              href="/privacy-policy#section-4"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-teal-700 underline"
+                            >
+                              Children&apos;s Privacy
+                            </Link>{' '}
+                            section.
+                          </span>
+                        </label>
+                      </div>
+                    )}
+
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={signupConsent}
+                        onChange={(e) => setSignupConsent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                      />
+                      <span className="leading-relaxed">
+                        <strong>Privacy Policy &amp; Terms Acknowledgment *:</strong> I have read and agree to the{' '}
+                        <Link
+                          href="/privacy-policy"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teal-700 underline"
+                        >
+                          Privacy Policy
+                        </Link>{' '}
+                        and{' '}
+                        <Link
+                          href="/terms-of-service"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teal-700 underline"
+                        >
+                          Terms of Service
+                        </Link>
+                        .
+                      </span>
+                    </label>
                   </div>
 
                   <button
@@ -768,6 +949,82 @@ function RegisterContent() {
                     <p className="text-teal-800">
                       Upon administrative approval, your assigned login email and password will be generated and delivered straight to your registered mobile number via WhatsApp and SMS.
                     </p>
+                  </div>
+
+                  {/* Separate Explicit Policy & Parental Consent Checkboxes */}
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs text-slate-700">
+                    <p className="text-[11px] text-slate-600">
+                      Review our{' '}
+                      <Link
+                        href="/privacy-policy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-teal-700 underline hover:text-teal-900"
+                      >
+                        Privacy Policy
+                      </Link>{' '}
+                      and{' '}
+                      <Link
+                        href="/terms-of-service"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-teal-700 underline hover:text-teal-900"
+                      >
+                        Terms of Service
+                      </Link>{' '}
+                      before submitting.
+                    </p>
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={regConsent}
+                        onChange={(e) => setRegConsent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                      />
+                      <span className="leading-relaxed">
+                        <strong>Privacy Policy &amp; Terms *:</strong> I have read and agree to the{' '}
+                        <Link
+                          href="/privacy-policy"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teal-700 underline"
+                        >
+                          Privacy Policy
+                        </Link>{' '}
+                        and{' '}
+                        <Link
+                          href="/terms-of-service"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teal-700 underline"
+                        >
+                          Terms of Service
+                        </Link>
+                        .
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={regGuardianConsent}
+                        onChange={(e) => setRegGuardianConsent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                      />
+                      <span className="leading-relaxed">
+                        <strong>Parent / Lawful Guardian Consent *:</strong> I confirm that I am the parent or lawful guardian named above and give separate explicit consent for processing the minor student&apos;s personal and educational information under the{' '}
+                        <Link
+                          href="/privacy-policy#section-4"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teal-700 underline"
+                        >
+                          Children&apos;s Privacy Policy
+                        </Link>
+                        .
+                      </span>
+                    </label>
                   </div>
 
                   {/* Submit Button */}

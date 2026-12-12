@@ -268,7 +268,7 @@ export async function sendAutomatedWhatsAppMessage({
       id: messageId,
       type: 'WHATSAPP',
       recipient: normalizedPhone,
-      subject: templateName || 'PRAGATHI AI WhatsApp Automation',
+      subject: templateName || 'Pragathi Learnspaces WhatsApp Automation',
       message,
       status: status,
       timestamp: new Date().toISOString(),

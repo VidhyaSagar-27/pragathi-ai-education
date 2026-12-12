@@ -24,6 +24,13 @@ import {
   DuplicateAttemptLog,
 } from './types';
 import { INBUILT_ASSIGNMENTS, INBUILT_QUIZZES } from './initialContent';
+import {
+  COMPANY_IDENTITY,
+  DEFAULT_COMPANY_JOURNEY,
+  DEFAULT_CORE_VALUES,
+  DEFAULT_DIRECTORS,
+  resolveCompanySettings,
+} from '@/lib/company/identity';
 
 const INITIAL_MODULES: ModuleItem[] = [
   {
@@ -147,24 +154,37 @@ const INITIAL_MODULES: ModuleItem[] = [
 ];
 
 const INITIAL_SETTINGS: WebsiteSettings = {
-  websiteName: 'PRAGATHI AI',
-  programName: 'Pragathi AI Foundation Program',
-  tagline: 'Empowering Students for the AI-Powered Future',
-  heroHeading: 'PRAGATHI AI',
-  heroTagline: 'Empowering Students for the AI-Powered Future',
+  websiteName: COMPANY_IDENTITY.legalName,
+  legalName: COMPANY_IDENTITY.legalName,
+  brandName: COMPANY_IDENTITY.brandName,
+  programName: COMPANY_IDENTITY.programName,
+  tagline: COMPANY_IDENTITY.tagline,
+  cin: COMPANY_IDENTITY.cin,
+  incorporationDate: COMPANY_IDENTITY.incorporationDate,
+  companyType: COMPANY_IDENTITY.companyType,
+  registeredOffice: COMPANY_IDENTITY.registeredOffice,
+  logoUrl: COMPANY_IDENTITY.logoUrl,
+  heroHeading: COMPANY_IDENTITY.brandName,
+  heroTagline: COMPANY_IDENTITY.tagline,
   heroDescription:
-    'Discover the exciting world of Artificial Intelligence through structured learning, interactive activities, practical understanding, creativity, and future-ready skills.',
-  phonePrimary: '+91 9618611522',
-  phoneSecondary: '+91 6281738986',
-  email: 'hello.pragathiai@gmail.com',
-  instagramHandle: '@pragathi_ai',
-  instagramUrl: 'https://instagram.com/pragathi_ai',
+    'Discover Artificial Intelligence through structured learning, interactive activities, practical clarity, creativity, and future-ready skills.',
+  phonePrimary: COMPANY_IDENTITY.officialPhone,
+  phoneSecondary: '',
+  additionalPhones: [...COMPANY_IDENTITY.additionalPhones],
+  showAdditionalContacts: true,
+  email: COMPANY_IDENTITY.officialEmail,
+  instagramHandle: '',
+  instagramUrl: '',
   aboutOverview:
-    'PRAGATHI AI is an Artificial Intelligence education initiative designed to introduce students to Artificial Intelligence in a simple, practical, engaging, and understandable way.',
+    'Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED) is an Artificial Intelligence education initiative designed to introduce students to Artificial Intelligence and technology in a simple, practical, engaging, and understandable way.',
   missionStatement:
     'To make Artificial Intelligence education accessible, engaging, practical, and understandable for students.',
   visionStatement:
-    'To prepare students for an AI-powered future by developing curiosity, creativity, technological awareness, and problem-solving skills.',
+    'To prepare students for a technology-driven future by developing curiosity, creativity, practical understanding, and problem-solving skills.',
+  coreValues: DEFAULT_CORE_VALUES,
+  directors: DEFAULT_DIRECTORS,
+  companyJourney: DEFAULT_COMPANY_JOURNEY,
+  showHomepageStats: false,
   updatedAt: new Date().toISOString(),
 };
 
@@ -389,6 +409,7 @@ export async function getDb(forceFresh = false): Promise<DatabaseSchema> {
 
   const normalizedDb = await loadNormalizedDatabase();
   if (normalizedDb) {
+    normalizedDb.settings = resolveCompanySettings(normalizedDb.settings);
     memoryCache = { data: normalizedDb, timestamp: Date.now() };
     return normalizedDb;
   }
@@ -468,6 +489,7 @@ export async function getDb(forceFresh = false): Promise<DatabaseSchema> {
     if (needsUpdate) {
       await saveDatabase(db);
     }
+    db.settings = resolveCompanySettings(db.settings);
     memoryCache = { data: db, timestamp: Date.now() };
     return db;
   }

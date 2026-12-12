@@ -15,10 +15,10 @@ interface HeroProps {
 
 export default function Hero({ onOpenRegister, settings }: HeroProps) {
   const heading = settings?.heroHeading || 'Pragathi Learnspaces';
-  const tagline = settings?.heroTagline || 'Empowering Students for the AI-Powered Future';
+  const tagline = settings?.heroTagline || 'Learn • Explore • Create';
   const description =
     settings?.heroDescription ||
-    'Discover the exciting world of Artificial Intelligence through structured learning, interactive activities, practical understanding, creativity, and future-ready skills.';
+    'Discover Artificial Intelligence through structured learning, interactive activities, practical clarity, creativity, and future-ready skills.';
 
   return (
     <section id="hero" className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50 to-teal-50/20 pt-8 pb-20 lg:pt-16 lg:pb-32 border-b border-slate-100">
@@ -36,7 +36,7 @@ export default function Hero({ onOpenRegister, settings }: HeroProps) {
               <span className="flex h-2 w-2 rounded-full bg-teal-600 animate-ping mr-0.5" />
               <span>PRAGATHI LEARNSPACES PRIVATE LIMITED</span>
               <span className="text-slate-300 hidden sm:inline">•</span>
-              <span className="text-slate-600 font-normal">Corporate AI &amp; Technology Education</span>
+              <span className="text-slate-600 font-normal">Learn • Explore • Create</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 mb-4 leading-[1.08]">
@@ -96,15 +96,15 @@ export default function Hero({ onOpenRegister, settings }: HeroProps) {
                 <div className="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center text-sky-700 mb-2">
                   <Compass className="w-4 h-4" />
                 </div>
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900">Career Internships</h4>
-                <p className="text-[11px] text-slate-500 mt-0.5">Fellowships &amp; capstones</p>
+                <h4 className="text-xs sm:text-sm font-bold text-slate-900">Guided Mentorship</h4>
+                <p className="text-[11px] text-slate-500 mt-0.5">Classroom &amp; project learning</p>
               </div>
               <div className="p-3.5 rounded-xl bg-white/90 border border-slate-200/70 shadow-subtle">
                 <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-800 mb-2">
                   <Shield className="w-4 h-4" />
                 </div>
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900">Verified Registry</h4>
-                <p className="text-[11px] text-slate-500 mt-0.5">Tamper-resistant credentials</p>
+                <h4 className="text-xs sm:text-sm font-bold text-slate-900">Verified Certificates</h4>
+                <p className="text-[11px] text-slate-500 mt-0.5">Authentic credential lookup</p>
               </div>
             </div>
           </div>
@@ -115,48 +115,48 @@ export default function Hero({ onOpenRegister, settings }: HeroProps) {
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-teal-300 block">
-                    Unified Learning Ecosystem
+                    Structured Learning Portals
                   </span>
                   <h2 className="text-lg font-extrabold text-white mt-0.5">
-                    Enterprise Portal Suite
+                    Pragathi Learnspaces Portals
                   </h2>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px] font-bold">
-                  Multi-Role RBAC
+                  Learn • Explore • Create
                 </span>
               </div>
 
               <div className="space-y-3 text-xs">
                 <a href="/courses" className="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition">
                   <div className="flex items-center justify-between font-bold text-white">
-                    <span>01. Online Courses &amp; Open LMS</span>
+                    <span>01. Online Courses &amp; Learning Space</span>
                     <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
                   </div>
-                  <p className="text-slate-300 mt-1">Self-paced tracks with Email OTP learner profiles.</p>
+                  <p className="text-slate-300 mt-1">Structured self-paced modules with verified email access.</p>
                 </a>
 
                 <a href="/partnerships" className="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition">
                   <div className="flex items-center justify-between font-bold text-white">
-                    <span>02. School Partnerships &amp; Faculty Hub</span>
+                    <span>02. School Programs &amp; Faculty Hub</span>
                     <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
                   </div>
-                  <p className="text-slate-300 mt-1">Turnkey curriculum, attendance &amp; grading tools.</p>
+                  <p className="text-slate-300 mt-1">Foundation curriculum, attendance tracking &amp; faculty tools.</p>
                 </a>
 
                 <a href="/login?role=PARENT" className="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition">
                   <div className="flex items-center justify-between font-bold text-white">
-                    <span>03. Family &amp; Guardian Portal</span>
+                    <span>03. Parent &amp; Guardian Portal</span>
                     <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
                   </div>
-                  <p className="text-slate-300 mt-1">Transparent attendance, receipts &amp; milestones.</p>
+                  <p className="text-slate-300 mt-1">Attendance updates, fee receipts &amp; learning progress.</p>
                 </a>
 
-                <a href="/internships" className="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition">
+                <a href="/projects" className="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition">
                   <div className="flex items-center justify-between font-bold text-white">
-                    <span>04. Projects &amp; Internship Pathways</span>
+                    <span>04. Student Projects &amp; Opportunities</span>
                     <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
                   </div>
-                  <p className="text-slate-300 mt-1">Applied capstones &amp; structured fellowships.</p>
+                  <p className="text-slate-300 mt-1">Explore student showcase builds &amp; verified announcements.</p>
                 </a>
               </div>
 

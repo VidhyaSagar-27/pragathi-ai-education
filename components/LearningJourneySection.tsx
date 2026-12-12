@@ -56,7 +56,7 @@ export default function LearningJourneySection() {
             Path to Mastery
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 tracking-tight">
-            The PRAGATHI AI Learning Journey
+            The Pragathi Learnspaces Learning Journey
           </h2>
           <p className="text-lg text-slate-600 mt-3 leading-relaxed">
             A progressive, five-stage milestone framework that bridges curiosity with practical technological mastery.

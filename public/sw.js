@@ -1,15 +1,15 @@
-// PRAGATHI AI Service Worker for Browser Web Push Notifications
+// Pragathi Learnspaces Service Worker for Browser Web Push Notifications
 
 self.addEventListener('push', (event) => {
   if (!event.data) return;
 
   try {
     const data = event.data.json();
-    const title = data.title || 'PRAGATHI AI';
+    const title = data.title || 'Pragathi Learnspaces';
     const options = {
-      body: data.message || 'You have a new update from PRAGATHI AI.',
-      icon: '/images/logo.png',
-      badge: '/images/logo.png',
+      body: data.message || 'You have a new update from Pragathi Learnspaces.',
+      icon: '/icon-192x192.png',
+      badge: '/favicon-48x48.png',
       data: {
         url: data.url || '/student',
       },
@@ -20,9 +20,9 @@ self.addEventListener('push', (event) => {
   } catch (err) {
     const text = event.data.text();
     event.waitUntil(
-      self.registration.showNotification('PRAGATHI AI', {
+      self.registration.showNotification('Pragathi Learnspaces', {
         body: text,
-        icon: '/images/logo.png',
+        icon: '/icon-192x192.png',
         data: { url: '/student' },
       })
     );

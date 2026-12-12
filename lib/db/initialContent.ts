@@ -23,7 +23,7 @@ export const INBUILT_QUIZZES: Quiz[] = [
     isPublished: true,
     autoDeclareResults: true,
     createdBy: 'usr_admin_master',
-    creatorName: 'PRAGATHI AI Faculty',
+    creatorName: 'Pragathi Learnspaces Faculty',
     createdAt: new Date().toISOString(),
     questions: [
       {
@@ -296,7 +296,7 @@ export const INBUILT_QUIZZES: Quiz[] = [
     isPublished: true,
     autoDeclareResults: true,
     createdBy: 'usr_admin_master',
-    creatorName: 'PRAGATHI AI Faculty',
+    creatorName: 'Pragathi Learnspaces Faculty',
     createdAt: new Date().toISOString(),
     questions: [
       {
@@ -593,7 +593,7 @@ export const INBUILT_COURSES: CourseTrack[] = [
     durationLabel: '4 Hours • 4 Lessons',
     category: 'Generative AI',
     accessType: 'OPEN',
-    isPublished: true,
+    isPublished: false,
     sortOrder: 1,
     createdAt: '2026-12-01T00:00:00.000Z',
     lessons: [
@@ -622,7 +622,7 @@ export const INBUILT_COURSES: CourseTrack[] = [
         id: 'c1_l4',
         title: 'Applied Study Workflow Capstone',
         durationMinutes: 75,
-        summary: 'Combine prompt chains inside the Pragathi AI Playground to simulate real classroom workflows.',
+        summary: 'Combine prompt chains inside the Pragathi Learnspaces Playground to simulate real classroom workflows.',
         keyTakeaway: 'Iterative evaluation improves reliability and clarity across tasks.',
       },
     ],
@@ -636,7 +636,7 @@ export const INBUILT_COURSES: CourseTrack[] = [
     durationLabel: '5 Hours • 3 Lessons',
     category: 'Machine Learning',
     accessType: 'OPEN',
-    isPublished: true,
+    isPublished: false,
     sortOrder: 2,
     createdAt: '2026-12-01T00:00:00.000Z',
     lessons: [
@@ -672,7 +672,7 @@ export const INBUILT_COURSES: CourseTrack[] = [
     durationLabel: '4 Hours • 3 Lessons',
     category: 'Vision & Robotics',
     accessType: 'OPEN',
-    isPublished: true,
+    isPublished: false,
     sortOrder: 3,
     createdAt: '2026-12-01T00:00:00.000Z',
     lessons: [
@@ -708,7 +708,7 @@ export const INBUILT_COURSES: CourseTrack[] = [
     durationLabel: '3 Hours • 3 Lessons',
     category: 'AI Safety & Governance',
     accessType: 'OPEN',
-    isPublished: true,
+    isPublished: false,
     sortOrder: 4,
     createdAt: '2026-12-01T00:00:00.000Z',
     lessons: [
@@ -750,7 +750,7 @@ export const INBUILT_INTERNSHIPS: InternshipPosting[] = [
     description:
       'Support instructor-led Foundation cohorts, mentor Grades 6–12 learners during interactive lab projects, and assist with assessment evaluation rubrics.',
     status: 'OPEN',
-    isPublished: true,
+    isPublished: false,
     createdAt: '2026-12-01T00:00:00.000Z',
   },
   {
@@ -765,7 +765,7 @@ export const INBUILT_INTERNSHIPS: InternshipPosting[] = [
     description:
       'Contribute to accessible learning tools, interactive AI simulations, normalized PostgreSQL backend APIs, and cross-browser Playwright test engineering.',
     status: 'OPEN',
-    isPublished: true,
+    isPublished: false,
     createdAt: '2026-12-01T00:00:00.000Z',
   },
   {
@@ -780,7 +780,7 @@ export const INBUILT_INTERNSHIPS: InternshipPosting[] = [
     description:
       'Design reproducible interactive AI demonstrations, benchmark rubric alignment, and contribute documented learning datasets for school workshops.',
     status: 'OPEN',
-    isPublished: true,
+    isPublished: false,
     createdAt: '2026-12-01T00:00:00.000Z',
   },
 ];
@@ -794,7 +794,7 @@ export const INBUILT_PROJECTS: StudentProjectShowcase[] = [
     techStack: ['Prompt Engineering', 'JavaScript', 'Structured JSON'],
     cohortLabel: 'Pragathi Foundation Track',
     authorLabel: 'Curriculum Capstone Prototype',
-    isPublished: true,
+    isPublished: false,
     createdAt: '2026-12-01T00:00:00.000Z',
   },
   {
@@ -805,7 +805,7 @@ export const INBUILT_PROJECTS: StudentProjectShowcase[] = [
     techStack: ['HTML5 Canvas', 'Linear Algebra', 'Computer Vision'],
     cohortLabel: 'Pragathi Foundation Track',
     authorLabel: 'Applied Vision Capstone',
-    isPublished: true,
+    isPublished: false,
     createdAt: '2026-12-01T00:00:00.000Z',
   },
   {
@@ -816,7 +816,7 @@ export const INBUILT_PROJECTS: StudentProjectShowcase[] = [
     techStack: ['Cyber Safety', 'AI Governance', 'Verification Workflows'],
     cohortLabel: 'Module 7 Honours Track',
     authorLabel: 'Responsible AI Capstone',
-    isPublished: true,
+    isPublished: false,
     createdAt: '2026-12-01T00:00:00.000Z',
   },
 ];
@@ -831,7 +831,7 @@ export const INBUILT_SERVICES: CorporateServiceItem[] = [
     ctaLabel: 'Explore School Partnerships',
     ctaHref: '/partnerships',
     sortOrder: 1,
-    isPublished: true,
+    isPublished: false,
   },
   {
     id: 'srv_online_courses',
@@ -842,7 +842,7 @@ export const INBUILT_SERVICES: CorporateServiceItem[] = [
     ctaLabel: 'Browse Open Courses',
     ctaHref: '/courses',
     sortOrder: 2,
-    isPublished: true,
+    isPublished: false,
   },
   {
     id: 'srv_corporate_upskilling',
@@ -853,7 +853,7 @@ export const INBUILT_SERVICES: CorporateServiceItem[] = [
     ctaLabel: 'Request Institutional Briefing',
     ctaHref: '/contact',
     sortOrder: 3,
-    isPublished: true,
+    isPublished: false,
   },
   {
     id: 'srv_internships_mentorship',
@@ -864,6 +864,6 @@ export const INBUILT_SERVICES: CorporateServiceItem[] = [
     ctaLabel: 'View Open Roles',
     ctaHref: '/internships',
     sortOrder: 4,
-    isPublished: true,
+    isPublished: false,
   },
 ];

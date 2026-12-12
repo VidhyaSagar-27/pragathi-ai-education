@@ -33,7 +33,7 @@ export default function StudentAnnouncementsPage() {
           Announcements & Updates
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Important program notifications, schedule changes, and event notices from PRAGATHI AI.
+          Important program notifications, schedule changes, and event notices from Pragathi Learnspaces.
         </p>
       </div>
 
@@ -68,7 +68,7 @@ export default function StudentAnnouncementsPage() {
           </div>
           <h3 className="text-xl font-bold text-slate-900 mb-2">No Announcements Yet</h3>
           <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-            Stay connected for upcoming PRAGATHI AI updates and schedules.
+            Stay connected for upcoming Pragathi Learnspaces updates and schedules.
           </p>
         </div>
       )}

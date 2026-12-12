@@ -27,7 +27,7 @@ export default function GallerySection({ gallery = [] }: GalleryProps) {
             In Action
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 tracking-tight">
-            PRAGATHI AI Gallery
+            Pragathi Learnspaces Gallery
           </h2>
           <p className="text-lg text-slate-600 mt-3 leading-relaxed">
             A glimpse into actual classroom workshops, student demonstrations, and hands-on AI learning sessions.
@@ -102,15 +102,17 @@ export default function GallerySection({ gallery = [] }: GalleryProps) {
             <div className="w-16 h-16 rounded-2xl bg-white text-teal-700 mx-auto flex items-center justify-center mb-4 border border-slate-200 shadow-sm">
               <Camera className="w-8 h-8" />
             </div>
-            <h3 className="text-xl font-bold text-slate-900 mb-2">
-              PRAGATHI AI Moments Coming Soon
-            </h3>
-            <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              Real learning experiences and activities will be showcased here.
-            </p>
-            <p className="text-xs text-slate-400 mt-4">
-              All visual records are verified and published directly by PRAGATHI AI administrators.
-            </p>
+            <div>
+              <h3 className="text-xl font-bold text-slate-900 mb-2">
+                Pragathi Learnspaces Gallery Coming Soon
+              </h3>
+              <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                Real learning experiences and activities will be showcased here.
+              </p>
+              <p className="text-xs text-slate-400 mt-4">
+                All visual records are verified and published directly by Pragathi Learnspaces administrators.
+              </p>
+            </div>
           </div>
         )}
 

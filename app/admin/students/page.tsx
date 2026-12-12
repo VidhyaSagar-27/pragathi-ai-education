@@ -118,7 +118,7 @@ export default function AdminStudentsPage() {
 
   // Broadcast Modal State (Dispatch to all at once)
   const [broadcastModalOpen, setBroadcastModalOpen] = useState(false);
-  const [broadcastSubject, setBroadcastSubject] = useState('Important Announcement from PRAGATHI AI');
+  const [broadcastSubject, setBroadcastSubject] = useState('Important Announcement from Pragathi Learnspaces');
   const [broadcastMessage, setBroadcastMessage] = useState('');
   const [broadcastChannelWa, setBroadcastChannelWa] = useState(true);
   const [broadcastChannelEmail, setBroadcastChannelEmail] = useState(true);
@@ -186,7 +186,7 @@ export default function AdminStudentsPage() {
   };
 
   const handleOpenBroadcast = () => {
-    setBroadcastSubject('Important Announcement from PRAGATHI AI');
+    setBroadcastSubject('Important Announcement from Pragathi Learnspaces');
     setBroadcastMessage('');
     setBroadcastChannelWa(true);
     setBroadcastChannelEmail(true);
@@ -2119,7 +2119,7 @@ export default function AdminStudentsPage() {
                       type="button"
                       onClick={() => {
                         setBroadcastSubject('Module Exam & Quiz Schedule Announcement');
-                        setBroadcastMessage('Dear Students,\n\nPlease note that your upcoming Module Quiz is scheduled this week. Log in to your Pragathi AI portal to review your study materials and complete the quiz on time.');
+                        setBroadcastMessage('Dear Students,\n\nPlease note that your upcoming Module Quiz is scheduled this week. Sign in to your Pragathi Learnspaces portal to review your study materials and complete the quiz on time.');
                       }}
                       className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-medium transition cursor-pointer"
                     >
@@ -2158,7 +2158,7 @@ export default function AdminStudentsPage() {
                     required
                     value={broadcastSubject}
                     onChange={(e) => setBroadcastSubject(e.target.value)}
-                    placeholder="e.g. Important Announcement from PRAGATHI AI"
+                    placeholder="e.g. Important Announcement from Pragathi Learnspaces"
                     className="w-full text-xs sm:text-sm px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500"
                   />
                 </div>

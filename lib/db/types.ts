@@ -325,6 +325,7 @@ export interface ActivityItem {
   description: string;
   learningOutcomes: string;
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
 }
 
@@ -336,6 +337,7 @@ export interface GalleryItem {
   url: string;
   caption: string;
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
 }
 
@@ -346,6 +348,7 @@ export interface AchievementItem {
   description: string;
   date: string;
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
 }
 
@@ -356,6 +359,7 @@ export interface TestimonialItem {
   schoolOrOrg: string;
   content: string;
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
 }
 
@@ -366,6 +370,8 @@ export interface Announcement {
   targetRole: 'ALL' | 'STUDENT' | 'INSTRUCTOR';
   targetGroup: string;
   authorName: string;
+  isPublished?: boolean;
+  archived?: boolean;
   createdAt: string;
 }
 
@@ -412,21 +418,115 @@ export interface EmailConfig {
   smtpPass?: string;
 }
 
+export type CorporateDivisionId =
+  | 'education-training'
+  | 'software-technology'
+  | 'digital-creative'
+  | 'research-innovation';
+
+export interface CoreValueItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface DirectorProfile {
+  id: string;
+  name: string;
+  role: string;
+  photoUrl?: string;
+  bio?: string;
+  message?: string;
+  linkedinUrl?: string;
+  email?: string;
+}
+
+export interface CompanyMilestone {
+  id: string;
+  date: string;
+  phase?: string;
+  title: string;
+  description?: string;
+}
+
+export interface CorporateDivisionItem {
+  id: CorporateDivisionId;
+  slug: CorporateDivisionId;
+  name: string;
+  shortLabel: string;
+  introduction: string;
+  ctaOptions: string[];
+  sortOrder: number;
+  isPublished?: boolean;
+  archived?: boolean;
+}
+
+export interface CorporateServiceDetailItem {
+  id: string;
+  slug: string;
+  divisionId: CorporateDivisionId;
+  title: string;
+  introduction: string;
+  whatItInvolves: string;
+  focusAreas: string[];
+  audience: string;
+  benefits: string[];
+  ctaLabel: string;
+  whatsappTemplate?: string;
+  sortOrder: number;
+  isPublished: boolean;
+  archived?: boolean;
+  updatedAt?: string;
+}
+
+export interface AutomationRulesConfig {
+  registrationSubmitted?: boolean;
+  registrationAccepted?: boolean;
+  registrationRejected?: boolean;
+  passwordReset?: boolean;
+  paymentConfirmed?: boolean;
+  attendanceAlerts?: boolean;
+  announcements?: boolean;
+  contactEnquiries?: boolean;
+  crmFollowups?: boolean;
+}
+
 export interface WebsiteSettings {
   websiteName: string;
+  legalName?: string;
+  brandName?: string;
   programName: string;
   tagline: string;
+  cin?: string;
+  incorporationDate?: string;
+  companyType?: string;
+  registeredOffice?: string;
+  logoUrl?: string;
   heroHeading: string;
   heroTagline: string;
   heroDescription: string;
   phonePrimary: string;
   phoneSecondary: string;
+  additionalPhones?: string[];
+  showAdditionalContacts?: boolean;
   email: string;
   instagramHandle: string;
   instagramUrl: string;
+  linkedinUrl?: string;
+  whoWeAre?: string;
   aboutOverview: string;
   missionStatement: string;
   visionStatement: string;
+  innovationPhilosophy?: string;
+  coreValues?: string[];
+  coreValuesDetailed?: CoreValueItem[];
+  directors?: DirectorProfile[];
+  companyJourney?: CompanyMilestone[];
+  corporateDivisions?: CorporateDivisionItem[];
+  showHomepageStats?: boolean;
+  privacyNotice?: string;
+  termsNotice?: string;
+  automationRules?: AutomationRulesConfig;
   whatsappConfig?: WhatsAppConfig;
   emailConfig?: EmailConfig;
   gmailConfig?: GmailConfig;
@@ -567,9 +667,11 @@ export interface CourseTrack {
   category: string;
   accessType: 'OPEN' | 'INSTITUTIONAL' | 'COHORT';
   isPublished: boolean;
+  archived?: boolean;
   sortOrder: number;
   lessons: CourseLessonItem[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface CourseEnrollment {
@@ -595,7 +697,9 @@ export interface InternshipPosting {
   description: string;
   status: 'OPEN' | 'CLOSED';
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface InternshipApplication {
@@ -624,36 +728,84 @@ export interface StudentProjectShowcase {
   authorLabel: string;
   demoUrl?: string;
   isPublished: boolean;
+  archived?: boolean;
   createdAt: string;
+  updatedAt?: string;
+}
+
+export type CrmLeadStage =
+  | 'NEW'
+  | 'CONTACTED'
+  | 'UNDER_DISCUSSION'
+  | 'FOLLOW_UP'
+  | 'QUALIFIED'
+  | 'PROPOSAL_SENT'
+  | 'CONVERTED'
+  | 'CLOSED'
+  | 'ARCHIVED';
+
+export interface CrmLeadHistoryEntry {
+  id: string;
+  timestamp: string;
+  action: string;
+  actor: string;
+  note?: string;
 }
 
 export interface CrmLeadRecord {
   id: string;
-  source: 'CONTACT' | 'PARTNERSHIP' | 'INTERNSHIP' | 'DIRECT_ENQUIRY' | 'PUBLIC_LEARNER';
+  source:
+    | 'CONTACT'
+    | 'PARTNERSHIP'
+    | 'INTERNSHIP'
+    | 'CAREER_INTEREST'
+    | 'SERVICE_ENQUIRY'
+    | 'DIRECT_ENQUIRY'
+    | 'PUBLIC_LEARNER';
   referenceId?: string;
+  divisionId?: string;
+  divisionName?: string;
+  serviceSlug?: string;
+  serviceName?: string;
+  category?: string;
+  preferredContactMethod?: 'PHONE' | 'EMAIL' | 'WHATSAPP';
+  consentGiven?: boolean;
+  isMinor?: boolean;
+  guardianName?: string;
+  guardianContact?: string;
+  extraDetails?: Record<string, string>;
   name: string;
   organization?: string;
   email?: string;
   phone?: string;
   subject: string;
   notes?: string;
-  stage: 'NEW' | 'QUALIFIED' | 'PROPOSAL_SENT' | 'CONVERTED' | 'ARCHIVED';
+  stage: CrmLeadStage;
   priority: 'LOW' | 'MEDIUM' | 'HIGH';
   assignedTo?: string;
+  followUpDate?: string;
+  history?: CrmLeadHistoryEntry[];
   createdAt: string;
   updatedAt: string;
 }
 
 export interface CorporateServiceItem {
   id: string;
+  slug?: string;
+  divisionId?: CorporateDivisionId;
   title: string;
   audience: string;
   summary: string;
+  whatItInvolves?: string;
+  focusAreas?: string[];
+  benefits?: string[];
   deliverables: string[];
   ctaLabel: string;
   ctaHref: string;
   sortOrder: number;
   isPublished: boolean;
+  archived?: boolean;
+  updatedAt?: string;
 }
 
 export interface DatabaseSchema {

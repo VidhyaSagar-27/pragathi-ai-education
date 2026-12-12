@@ -1,102 +1,138 @@
 import React from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowRight, Mail, MapPin, MessageSquare, Phone } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ContactSection from '@/components/ContactSection';
+import PageHeaderNav from '@/components/PageHeaderNav';
 import { getDb, getFallbackPublicData } from '@/lib/db';
-import { Phone, Mail, MapPin, Instagram, Sparkles, Clock, MessageSquare } from 'lucide-react';
+import { DatabaseSchema } from '@/lib/db/types';
+import {
+  COMPANY_IDENTITY,
+  getWhatsAppServiceHref,
+  resolveCompanySettings,
+} from '@/lib/company/identity';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+export const metadata: Metadata = {
+  title: `Contact & Business Enquiries | ${COMPANY_IDENTITY.brandName}`,
+  description: `Connect with ${COMPANY_IDENTITY.legalName} regarding education and training, software development, digital creative services, research innovation, or partnerships.`,
+  alternates: { canonical: 'https://pragathi-learnspaces.vercel.app/contact' },
+};
 
 export default async function ContactPage() {
-  const db = await getDb();
-  const settings = db.settings || getFallbackPublicData().settings;
+  let dbData: Partial<DatabaseSchema> = getFallbackPublicData();
+  try {
+    dbData = await getDb();
+  } catch {
+    // Fallback cleanly
+  }
+  const settings = resolveCompanySettings(dbData.settings);
+  const phonePrimary = settings.phonePrimary;
+  const additionalPhones = settings.showAdditionalContacts !== false ? (settings.additionalPhones || COMPANY_IDENTITY.additionalPhones) : [];
+  const email = settings.email;
+  const officeAddress = settings.registeredOffice;
 
   return (
     <div className="flex flex-col min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="flex-grow">
-        {/* Page Hero */}
-        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-teal-950 text-white py-16 sm:py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-          <div className="max-w-7xl mx-auto relative z-10 text-center">
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-400 text-xs font-bold uppercase tracking-wider mb-4">
-              <MessageSquare className="w-4 h-4" />
-              <span>Direct Communication & Support</span>
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white max-w-3xl mx-auto leading-tight">
-              Contact Pragathi Learnspaces
-            </h1>
-            <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Have questions about admissions, school partnerships, student credentials, or curriculum details? Our academic team is here to help.
-            </p>
-          </div>
-        </section>
-
-        {/* Quick Contact Cards */}
-        <section className="py-10 px-4 sm:px-6 lg:px-8 -mt-8 relative z-20">
-          <div className="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold">
-                <Phone className="w-5 h-5" />
+      <main className="flex-grow pt-16">
+        <section className="bg-[#0a2540] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
+          <div className="max-w-7xl mx-auto space-y-6">
+            <PageHeaderNav
+              variant="dark"
+              breadcrumbs={[{ label: 'Contact & Business Enquiries' }]}
+              backHref="/"
+              backLabel="Back to Home"
+            />
+            <div className="max-w-3xl">
+              <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-white">
+                Contact Pragathi Learnspaces
+              </h1>
+              <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+                Discuss educational programs, software solutions, digital creative projects,
+                research initiatives, or institutional collaboration with our team.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/services"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition-colors"
+                >
+                  <span>Explore Our Services</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
-              <h3 className="font-bold text-slate-900 text-sm">Call Us Directly</h3>
-              <a href={`tel:${(settings.phonePrimary || '+919618611522').replace(/\s+/g, '')}`} className="block text-xs font-bold text-teal-700 hover:underline pt-1">
-                {settings.phonePrimary || '+91 9618611522'}
-              </a>
-              <a href={`tel:${(settings.phoneSecondary || '+916281738986').replace(/\s+/g, '')}`} className="block text-xs font-bold text-teal-700 hover:underline">
-                {settings.phoneSecondary || '+91 6281738986'}
-              </a>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
-                <Mail className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-slate-900 text-sm">Email Support</h3>
-              <p className="text-xs text-slate-500">24-hour response turnaround</p>
-              <a href={`mailto:${settings.email || 'support@pragathiai.com'}`} className="block text-xs font-bold text-indigo-700 hover:underline pt-1 truncate">
-                {settings.email || 'support@pragathiai.com'}
-              </a>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
-                <MessageSquare className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-slate-900 text-sm">WhatsApp Helpdesk</h3>
-              <p className="text-xs text-slate-500">Automated updates & alerts</p>
-              <a
-                href={`https://wa.me/91${(settings.phonePrimary || '9618611522').replace(/\D/g, '').slice(-10)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block text-xs font-bold text-emerald-700 hover:underline pt-1"
-              >
-                Chat on WhatsApp →
-              </a>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-pink-50 text-pink-700 flex items-center justify-center font-bold">
-                <Instagram className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-slate-900 text-sm">Social Community</h3>
-              <p className="text-xs text-slate-500">Follow workshops & alerts</p>
-              <a
-                href={settings.instagramUrl || 'https://instagram.com/pragathiai_official'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block text-xs font-bold text-pink-700 hover:underline pt-1"
-              >
-                {settings.instagramHandle || '@pragathiai_official'}
-              </a>
             </div>
           </div>
         </section>
 
-        {/* Contact Form Component */}
-        <div className="py-4">
-          <ContactSection settings={settings} />
-        </div>
+        <section className="py-8 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-xl border border-slate-200 space-y-2">
+              <div className="w-9 h-9 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center">
+                <Phone className="w-4 h-4" />
+              </div>
+              <h2 className="font-semibold text-[#0a2540] text-sm">Contact Numbers</h2>
+              <a
+                href={`tel:${phonePrimary.replace(/\s+/g, '')}`}
+                className="block text-sm font-semibold text-teal-700 hover:underline"
+              >
+                Primary Office: {phonePrimary}
+              </a>
+              {additionalPhones.map((extra) => (
+                <a
+                  key={extra}
+                  href={`tel:${extra.replace(/\s+/g, '')}`}
+                  className="block text-xs font-medium text-slate-700 hover:underline"
+                >
+                  Additional Contact: {extra}
+                </a>
+              ))}
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1.5">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 text-[#0a2540] flex items-center justify-center">
+                <Mail className="w-4 h-4" />
+              </div>
+              <h2 className="font-bold text-slate-900 text-sm">Official Email</h2>
+              <a
+                href={`mailto:${email}`}
+                className="block text-xs font-bold text-[#0a2540] hover:underline break-all"
+              >
+                {email}
+              </a>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1.5">
+              <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                <MessageSquare className="w-4 h-4" />
+              </div>
+              <h2 className="font-bold text-slate-900 text-sm">WhatsApp Enquiry</h2>
+              <a
+                href={getWhatsAppServiceHref('Pragathi Learnspaces Enquiry', phonePrimary)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-xs font-bold text-teal-700 hover:underline"
+              >
+                Open WhatsApp →
+              </a>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1.5">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 text-[#0a2540] flex items-center justify-center">
+                <MapPin className="w-4 h-4" />
+              </div>
+              <h2 className="font-bold text-slate-900 text-sm">Registered Office</h2>
+              <p className="text-[11px] text-slate-600 leading-relaxed">{officeAddress}</p>
+            </div>
+          </div>
+        </section>
+
+        <ContactSection settings={settings} />
       </main>
 
       <Footer settings={settings} />

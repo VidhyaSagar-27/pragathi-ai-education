@@ -41,8 +41,15 @@ export async function PATCH(req: NextRequest) {
       // Whitelist allowed top-level non-secret display/CMS fields cleanly
       const allowedTopLevel = [
         'websiteName',
+        'legalName',
+        'brandName',
         'programName',
         'tagline',
+        'cin',
+        'incorporationDate',
+        'companyType',
+        'registeredOffice',
+        'logoUrl',
         'heroHeading',
         'heroTagline',
         'heroDescription',
@@ -52,16 +59,114 @@ export async function PATCH(req: NextRequest) {
         'instagramHandle',
         'instagramUrl',
         'aboutOverview',
+        'whoWeAre',
         'missionStatement',
         'visionStatement',
+        'innovationPhilosophy',
+        'linkedinUrl',
+        'privacyNotice',
+        'termsNotice',
       ];
       for (const k of allowedTopLevel) {
         if (topLevel[k] !== undefined && typeof topLevel[k] === 'string') {
           (existing as any)[k] =
-            k === 'instagramUrl'
-              ? sanitizeExternalOrRelativeUrl(topLevel[k]) || existing.instagramUrl
+            k === 'instagramUrl' || k === 'logoUrl' || k === 'linkedinUrl'
+              ? sanitizeExternalOrRelativeUrl(topLevel[k]) || ''
               : topLevel[k];
         }
+      }
+
+      if (typeof topLevel.showHomepageStats === 'boolean') {
+        existing.showHomepageStats = topLevel.showHomepageStats;
+      }
+      if (typeof topLevel.showAdditionalContacts === 'boolean') {
+        existing.showAdditionalContacts = topLevel.showAdditionalContacts;
+      }
+
+      if (Array.isArray(topLevel.additionalPhones)) {
+        existing.additionalPhones = topLevel.additionalPhones
+          .map((p: any) => String(p || '').trim())
+          .filter(Boolean)
+          .slice(0, 5);
+      }
+
+      if (Array.isArray(topLevel.coreValues)) {
+        existing.coreValues = topLevel.coreValues
+          .map((v: any) => String(v || '').trim())
+          .filter(Boolean)
+          .slice(0, 12);
+      }
+
+      if (Array.isArray(topLevel.coreValuesDetailed)) {
+        existing.coreValuesDetailed = topLevel.coreValuesDetailed
+          .filter((v: any) => v && v.title)
+          .map((v: any, idx: number) => ({
+            id: String(v.id || `val_${idx + 1}`),
+            title: String(v.title || '').trim(),
+            description: String(v.description || '').trim(),
+          }))
+          .slice(0, 12);
+      }
+
+      if (Array.isArray(topLevel.corporateDivisions)) {
+        existing.corporateDivisions = topLevel.corporateDivisions
+          .filter((d: any) => d && d.id && (d.name || d.title))
+          .map((d: any, idx: number) => ({
+            id: String(d.id).trim(),
+            slug: String(d.slug || d.id).trim(),
+            name: String(d.name || d.title || '').trim(),
+            shortLabel: String(d.shortLabel || `Division 0${idx + 1}`).trim(),
+            introduction: String(d.introduction || d.overview || '').trim(),
+            ctaOptions: Array.isArray(d.ctaOptions) ? d.ctaOptions.map((c: any) => String(c)) : undefined,
+            sortOrder: Number(d.sortOrder || idx + 1),
+            isPublished: d.isPublished !== false,
+            archived: Boolean(d.archived),
+          }))
+          .slice(0, 8);
+      }
+
+      if (Array.isArray(topLevel.directors)) {
+        existing.directors = topLevel.directors
+          .filter((d: any) => d && d.name)
+          .map((d: any, idx: number) => ({
+            id: String(d.id || `dir_${idx + 1}`),
+            name: String(d.name || '').trim(),
+            role: String(d.role || 'Director').trim(),
+            photoUrl: sanitizeExternalOrRelativeUrl(d.photoUrl || '') || '',
+            bio: String(d.bio || '').trim(),
+            message: String(d.message || '').trim(),
+            linkedinUrl: sanitizeExternalOrRelativeUrl(d.linkedinUrl || '') || '',
+            email: String(d.email || '').trim(),
+          }))
+          .slice(0, 10);
+      }
+
+      if (Array.isArray(topLevel.companyJourney)) {
+        existing.companyJourney = topLevel.companyJourney
+          .filter((j: any) => j && j.date && j.title)
+          .map((j: any, idx: number) => ({
+            id: String(j.id || `journey_${idx + 1}`),
+            date: String(j.date || '').trim(),
+            phase: String(j.phase || '').trim(),
+            title: String(j.title || '').trim(),
+            description: String(j.description || '').trim(),
+          }))
+          .slice(0, 12);
+      }
+
+      if (topLevel.automationRules && typeof topLevel.automationRules === 'object') {
+        existing.automationRules = {
+          ...(existing.automationRules || {}),
+          registrationSubmitted: topLevel.automationRules.registrationSubmitted !== false,
+          registrationAccepted: topLevel.automationRules.registrationAccepted !== false,
+          registrationRejected: topLevel.automationRules.registrationRejected !== false,
+          passwordReset: topLevel.automationRules.passwordReset !== false,
+          paymentConfirmed: topLevel.automationRules.paymentConfirmed !== false,
+          attendanceAlerts: topLevel.automationRules.attendanceAlerts !== false,
+          announcements: topLevel.automationRules.announcements !== false,
+          contactEnquiries: topLevel.automationRules.contactEnquiries !== false,
+          crmFollowups: topLevel.automationRules.crmFollowups !== false,
+        };
       }
 
       if (whatsappConfig && typeof whatsappConfig === 'object') {

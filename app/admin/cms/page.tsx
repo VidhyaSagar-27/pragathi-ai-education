@@ -36,6 +36,7 @@ export default function AdminCMSPage() {
   const [galMediaType, setGalMediaType] = useState<'IMAGE' | 'VIDEO'>('IMAGE');
   const [galUrl, setGalUrl] = useState('');
   const [galCaption, setGalCaption] = useState('');
+  const [showArchivedCms, setShowArchivedCms] = useState(false);
 
   // Achievement Add modal
   const [achModalOpen, setAchModalOpen] = useState(false);
@@ -108,7 +109,7 @@ export default function AdminCMSPage() {
           mediaType: galMediaType,
           url: galUrl,
           caption: galCaption,
-          isPublished: true,
+          isPublished: false,
         },
       }),
     });
@@ -116,6 +117,19 @@ export default function AdminCMSPage() {
     setGalTitle('');
     setGalUrl('');
     setGalCaption('');
+    loadAll();
+  };
+
+  const handleToggleCmsState = async (
+    type: 'gallery' | 'achievement' | 'testimonial',
+    id: string,
+    patch: { isPublished?: boolean; archived?: boolean }
+  ) => {
+    await fetch('/api/admin/cms', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, id, data: patch }),
+    });
     loadAll();
   };
 
@@ -138,7 +152,7 @@ export default function AdminCMSPage() {
           category: achCategory,
           description: achDescription,
           date: achDate || new Date().toISOString().split('T')[0],
-          isPublished: true,
+          isPublished: false,
         },
       }),
     });
@@ -167,7 +181,7 @@ export default function AdminCMSPage() {
           authorRole: testAuthorRole,
           schoolOrOrg: testSchoolOrOrg,
           content: testContent,
-          isPublished: true,
+          isPublished: false,
         },
       }),
     });
@@ -319,15 +333,25 @@ export default function AdminCMSPage() {
               About, Mission & Vision Statements
             </h3>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">About PRAGATHI AI Overview</label>
-              <textarea
-                rows={3}
-                value={settings.aboutOverview}
-                onChange={(e) => setSettings({ ...settings, aboutOverview: e.target.value })}
-                className="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
-              />
-            </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Who We Are (Corporate Narrative)</label>
+                <textarea
+                  rows={4}
+                  value={settings.whoWeAre || settings.aboutOverview || ''}
+                  onChange={(e) => setSettings({ ...settings, whoWeAre: e.target.value, aboutOverview: e.target.value })}
+                  className="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Innovation &amp; Technology Philosophy</label>
+                <textarea
+                  rows={3}
+                  value={settings.innovationPhilosophy || ''}
+                  onChange={(e) => setSettings({ ...settings, innovationPhilosophy: e.target.value })}
+                  className="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                />
+              </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
@@ -351,6 +375,372 @@ export default function AdminCMSPage() {
               </div>
             </div>
           </div>
+
+          {/* Official Corporate Details & Stats Control */}
+          <div className="space-y-4 pt-4 border-t border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                Official Company Identity &amp; Founders
+              </h3>
+              <a href="/about" target="_blank" className="text-xs font-bold text-teal-700 hover:underline inline-flex items-center space-x-1">
+                <span>Preview About Us</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Legal Company Name</label>
+                <input
+                  type="text"
+                  value={settings.legalName || 'PRAGATHI LEARNSPACES PRIVATE LIMITED'}
+                  onChange={(e) => setSettings({ ...settings, legalName: e.target.value })}
+                  className="w-full text-xs sm:text-sm px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">CIN</label>
+                <input
+                  type="text"
+                  value={settings.cin || ''}
+                  onChange={(e) => setSettings({ ...settings, cin: e.target.value })}
+                  className="w-full text-xs sm:text-sm px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Incorporation Date</label>
+                <input
+                  type="text"
+                  value={settings.incorporationDate || ''}
+                  onChange={(e) => setSettings({ ...settings, incorporationDate: e.target.value })}
+                  className="w-full text-xs sm:text-sm px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Registered Office Address</label>
+              <input
+                type="text"
+                value={settings.registeredOffice || ''}
+                onChange={(e) => setSettings({ ...settings, registeredOffice: e.target.value })}
+                className="w-full text-xs sm:text-sm px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+              />
+            </div>
+
+            <label className="flex items-center space-x-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(settings.showHomepageStats)}
+                onChange={(e) => setSettings({ ...settings, showHomepageStats: e.target.checked })}
+                className="w-4 h-4 text-teal-600 rounded"
+              />
+              <span>Publish online course count statistic on the public Homepage (keep unchecked unless approved)</span>
+            </label>
+
+            {/* Directors Editor */}
+            <div className="space-y-3">
+              <span className="text-xs font-bold text-slate-700 block">Founders &amp; Directors (Editable Profiles)</span>
+              <div className="grid sm:grid-cols-2 gap-4">
+                {(settings.directors || []).map((dir, dIdx) => (
+                  <div key={dir.id} className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+                    <input
+                      type="text"
+                      value={dir.name}
+                      onChange={(e) => {
+                        const next = [...(settings.directors || [])];
+                        next[dIdx] = { ...next[dIdx], name: e.target.value };
+                        setSettings({ ...settings, directors: next });
+                      }}
+                      placeholder="Director Name"
+                      className="w-full text-xs font-bold px-3 py-2 bg-white border border-slate-300 rounded-lg"
+                    />
+                    <input
+                      type="text"
+                      value={dir.role}
+                      onChange={(e) => {
+                        const next = [...(settings.directors || [])];
+                        next[dIdx] = { ...next[dIdx], role: e.target.value };
+                        setSettings({ ...settings, directors: next });
+                      }}
+                      placeholder="Designation"
+                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg"
+                    />
+                    <input
+                      type="text"
+                      value={dir.photoUrl || ''}
+                      onChange={(e) => {
+                        const next = [...(settings.directors || [])];
+                        next[dIdx] = { ...next[dIdx], photoUrl: e.target.value };
+                        setSettings({ ...settings, directors: next });
+                      }}
+                      placeholder="Photo URL (optional, e.g. /images/... or https://...)"
+                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg"
+                    />
+                    <textarea
+                      rows={2}
+                      value={dir.bio || ''}
+                      onChange={(e) => {
+                        const next = [...(settings.directors || [])];
+                        next[dIdx] = { ...next[dIdx], bio: e.target.value };
+                        setSettings({ ...settings, directors: next });
+                      }}
+                      placeholder="Approved director biography (leave blank until provided)"
+                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg"
+                    />
+                    <input
+                      type="text"
+                      value={dir.message || ''}
+                      onChange={(e) => {
+                        const next = [...(settings.directors || [])];
+                        next[dIdx] = { ...next[dIdx], message: e.target.value };
+                        setSettings({ ...settings, directors: next });
+                      }}
+                      placeholder="Founder message (optional)"
+                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg"
+                    />
+                    <input
+                      type="text"
+                      value={dir.linkedinUrl || ''}
+                      onChange={(e) => {
+                        const next = [...(settings.directors || [])];
+                        next[dIdx] = { ...next[dIdx], linkedinUrl: e.target.value };
+                        setSettings({ ...settings, directors: next });
+                      }}
+                      placeholder="Professional profile URL (optional)"
+                      className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Official Contact Numbers, Visibility, Social & Legal Notices */}
+            <div className="space-y-4 pt-4 border-t border-slate-100">
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                Contact Numbers, Additional Number Visibility &amp; Footer Notices
+              </h3>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Primary Office Phone</label>
+                  <input
+                    type="text"
+                    value={settings.phonePrimary || ''}
+                    onChange={(e) => setSettings({ ...settings, phonePrimary: e.target.value })}
+                    className="w-full text-xs sm:text-sm px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Official Email Address</label>
+                  <input
+                    type="email"
+                    value={settings.email || ''}
+                    onChange={(e) => setSettings({ ...settings, email: e.target.value })}
+                    className="w-full text-xs sm:text-sm px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                <label className="flex items-center space-x-2.5 text-xs font-semibold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.showAdditionalContacts !== false}
+                    onChange={(e) =>
+                      setSettings({ ...settings, showAdditionalContacts: e.target.checked })
+                    }
+                    className="w-4 h-4 text-teal-600 rounded"
+                  />
+                  <span>
+                    Display Additional Company Contact Numbers Publicly (enabled by default; uncheck to hide publicly)
+                  </span>
+                </label>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Additional Contact Numbers (comma-separated, kept private until checkbox enabled)
+                  </label>
+                  <input
+                    type="text"
+                    value={(settings.additionalPhones || []).join(', ')}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        additionalPhones: e.target.value
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                    className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Instagram URL (optional)</label>
+                  <input
+                    type="text"
+                    value={settings.instagramUrl || ''}
+                    onChange={(e) => setSettings({ ...settings, instagramUrl: e.target.value })}
+                    placeholder="https://instagram.com/..."
+                    className="w-full text-xs px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">LinkedIn URL (optional)</label>
+                  <input
+                    type="text"
+                    value={settings.linkedinUrl || ''}
+                    onChange={(e) => setSettings({ ...settings, linkedinUrl: e.target.value })}
+                    placeholder="https://linkedin.com/company/..."
+                    className="w-full text-xs px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Footer Privacy Notice (approved text only)</label>
+                  <textarea
+                    rows={2}
+                    value={settings.privacyNotice || ''}
+                    onChange={(e) => setSettings({ ...settings, privacyNotice: e.target.value })}
+                    placeholder="Leave empty until legal policy text is approved"
+                    className="w-full text-xs px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Footer Terms Notice (approved text only)</label>
+                  <textarea
+                    rows={2}
+                    value={settings.termsNotice || ''}
+                    onChange={(e) => setSettings({ ...settings, termsNotice: e.target.value })}
+                    placeholder="Leave empty until terms text is approved"
+                    className="w-full text-xs px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 8 Core Values Editor */}
+            {Array.isArray(settings.coreValuesDetailed) && settings.coreValuesDetailed.length > 0 && (
+              <div className="space-y-3 pt-4 border-t border-slate-100">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                  Core Values ({settings.coreValuesDetailed.length})
+                </span>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {settings.coreValuesDetailed.map((val, vIdx) => (
+                    <div key={val.id} className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                      <input
+                        type="text"
+                        value={val.title}
+                        onChange={(e) => {
+                          const next = [...(settings.coreValuesDetailed || [])];
+                          next[vIdx] = { ...next[vIdx], title: e.target.value };
+                          setSettings({ ...settings, coreValuesDetailed: next });
+                        }}
+                        className="w-full text-xs font-bold px-3 py-1.5 bg-white border border-slate-300 rounded-lg"
+                      />
+                      <input
+                        type="text"
+                        value={val.description}
+                        onChange={(e) => {
+                          const next = [...(settings.coreValuesDetailed || [])];
+                          next[vIdx] = { ...next[vIdx], description: e.target.value };
+                          setSettings({ ...settings, coreValuesDetailed: next });
+                        }}
+                        className="w-full text-xs px-3 py-1.5 bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 4 Corporate Divisions Overview Editor */}
+            {Array.isArray(settings.corporateDivisions) && settings.corporateDivisions.length > 0 && (
+              <div className="space-y-3 pt-4 border-t border-slate-100">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                  Four Business Divisions
+                </span>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {settings.corporateDivisions.map((div, dIdx) => (
+                    <div key={div.id} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                      <input
+                        type="text"
+                        value={div.name}
+                        onChange={(e) => {
+                          const next = [...(settings.corporateDivisions || [])];
+                          next[dIdx] = { ...next[dIdx], name: e.target.value };
+                          setSettings({ ...settings, corporateDivisions: next });
+                        }}
+                        className="w-full text-xs font-bold px-3 py-1.5 bg-white border border-slate-300 rounded-lg"
+                      />
+                      <textarea
+                        rows={2}
+                        value={div.introduction}
+                        onChange={(e) => {
+                          const next = [...(settings.corporateDivisions || [])];
+                          next[dIdx] = { ...next[dIdx], introduction: e.target.value };
+                          setSettings({ ...settings, corporateDivisions: next });
+                        }}
+                        className="w-full text-xs px-3 py-1.5 bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Company Journey Editor */}
+            {Array.isArray(settings.companyJourney) && settings.companyJourney.length > 0 && (
+              <div className="space-y-3 pt-4 border-t border-slate-100">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                  Company Journey Milestones
+                </span>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {settings.companyJourney.map((step, jIdx) => (
+                    <div key={step.id} className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={step.date}
+                          onChange={(e) => {
+                            const next = [...(settings.companyJourney || [])];
+                            next[jIdx] = { ...next[jIdx], date: e.target.value };
+                            setSettings({ ...settings, companyJourney: next });
+                          }}
+                          className="text-xs font-bold px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg"
+                        />
+                        <input
+                          type="text"
+                          value={step.title}
+                          onChange={(e) => {
+                            const next = [...(settings.companyJourney || [])];
+                            next[jIdx] = { ...next[jIdx], title: e.target.value };
+                            setSettings({ ...settings, companyJourney: next });
+                          }}
+                          className="text-xs font-semibold px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg"
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={step.description}
+                        onChange={(e) => {
+                          const next = [...(settings.companyJourney || [])];
+                          next[jIdx] = { ...next[jIdx], description: e.target.value };
+                          setSettings({ ...settings, companyJourney: next });
+                        }}
+                        className="w-full text-xs px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </form>
       )}
 
@@ -370,30 +760,50 @@ export default function AdminCMSPage() {
             </button>
           </div>
 
-          {gallery.length > 0 ? (
+          {gallery.filter((g) => showArchivedCms || !g.archived).length > 0 ? (
             <div className="grid sm:grid-cols-3 gap-6">
-              {gallery.map((item) => (
-                <div key={item.id} className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-subtle flex flex-col justify-between">
-                  <div className="aspect-video bg-slate-100 relative">
-                    <img src={item.url} alt={item.title} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="p-4 flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-bold text-teal-700 uppercase">{item.category}</span>
-                      <h4 className="text-sm font-bold text-slate-900">{item.title}</h4>
+              {gallery
+                .filter((g) => showArchivedCms || !g.archived)
+                .map((item) => (
+                  <div key={item.id} className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-subtle flex flex-col justify-between">
+                    <div className="aspect-video bg-slate-100 relative">
+                      <img src={item.url} alt={item.title} className="w-full h-full object-cover" />
                     </div>
-                    <button onClick={() => handleDeleteGallery(item.id)} className="text-slate-400 hover:text-rose-600 p-1">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="p-4 space-y-2.5">
+                      <div>
+                        <span className="text-[10px] font-bold text-teal-700 uppercase">{item.category}</span>
+                        <h4 className="text-sm font-bold text-slate-900">{item.title}</h4>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCmsState('gallery', item.id, { isPublished: !item.isPublished })}
+                            className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${item.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+                          >
+                            {item.isPublished ? 'Published' : 'Draft'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCmsState('gallery', item.id, { archived: !item.archived })}
+                            className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 text-slate-700 cursor-pointer"
+                          >
+                            {item.archived ? 'Restore' : 'Archive'}
+                          </button>
+                        </div>
+                        <button onClick={() => handleDeleteGallery(item.id)} className="text-slate-400 hover:text-rose-600 p-1 cursor-pointer">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
             </div>
           ) : (
             <div className="bg-white rounded-2xl p-12 text-center max-w-xl mx-auto border border-dashed border-slate-300 shadow-subtle">
               <ImageIcon className="w-8 h-8 text-teal-600 mx-auto mb-3" />
               <h3 className="text-base font-bold text-slate-900 mb-1">0 Gallery Items</h3>
-              <p className="text-xs text-slate-500">The public website is safely presenting the professional empty state: "PRAGATHI AI Moments Coming Soon". Click "Add Media Item" to publish real photos.</p>
+              <p className="text-xs text-slate-500">New items save as unpublished drafts until approved. Click "Add Media Item" to prepare an entry.</p>
             </div>
           )}
 
@@ -480,29 +890,47 @@ export default function AdminCMSPage() {
             </button>
           </div>
 
-          {achievements.length > 0 ? (
+          {achievements.filter((a) => showArchivedCms || !a.archived).length > 0 ? (
             <div className="grid sm:grid-cols-2 gap-6">
-              {achievements.map((item) => (
-                <div key={item.id} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-subtle flex flex-col justify-between">
-                  <div>
-                    <div className="flex justify-between items-start mb-2">
-                      <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">{item.category}</span>
-                      <button onClick={() => handleDeleteAchievement(item.id)} className="text-slate-400 hover:text-rose-600">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+              {achievements
+                .filter((a) => showArchivedCms || !a.archived)
+                .map((item) => (
+                  <div key={item.id} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-subtle flex flex-col justify-between">
+                    <div>
+                      <div className="flex justify-between items-start mb-2">
+                        <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">{item.category}</span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCmsState('achievement', item.id, { isPublished: !item.isPublished })}
+                            className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${item.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+                          >
+                            {item.isPublished ? 'Published' : 'Draft'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCmsState('achievement', item.id, { archived: !item.archived })}
+                            className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 text-slate-700 cursor-pointer"
+                          >
+                            {item.archived ? 'Restore' : 'Archive'}
+                          </button>
+                          <button onClick={() => handleDeleteAchievement(item.id)} className="text-slate-400 hover:text-rose-600 p-1 cursor-pointer">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <h4 className="text-base font-bold text-slate-900">{item.title}</h4>
+                      <p className="text-xs text-slate-600 mt-2">{item.description}</p>
                     </div>
-                    <h4 className="text-base font-bold text-slate-900">{item.title}</h4>
-                    <p className="text-xs text-slate-600 mt-2">{item.description}</p>
+                    <div className="text-[11px] text-slate-400 pt-3 border-t mt-4">{item.date}</div>
                   </div>
-                  <div className="text-[11px] text-slate-400 pt-3 border-t mt-4">{item.date}</div>
-                </div>
-              ))}
+                ))}
             </div>
           ) : (
             <div className="bg-white rounded-2xl p-12 text-center max-w-xl mx-auto border border-dashed border-slate-300 shadow-subtle">
               <Trophy className="w-8 h-8 text-amber-600 mx-auto mb-3" />
               <h3 className="text-base font-bold text-slate-900 mb-1">0 Achievements</h3>
-              <p className="text-xs text-slate-500">Displaying official empty state: "PRAGATHI AI Achievements Coming Soon". Add real milestone entries when verified.</p>
+              <p className="text-xs text-slate-500">New entries remain drafts until approved and published. Displaying professional empty state publicly.</p>
             </div>
           )}
 
@@ -587,24 +1015,42 @@ export default function AdminCMSPage() {
             </button>
           </div>
 
-          {testimonials.length > 0 ? (
+          {testimonials.filter((t) => showArchivedCms || !t.archived).length > 0 ? (
             <div className="grid sm:grid-cols-2 gap-6">
-              {testimonials.map((t) => (
-                <div key={t.id} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-subtle flex flex-col justify-between">
-                  <div>
-                    <div className="flex justify-between items-start mb-3">
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-900">{t.authorName}</h4>
-                        <span className="text-xs text-teal-700 font-medium">{t.authorRole} • {t.schoolOrOrg}</span>
+              {testimonials
+                .filter((t) => showArchivedCms || !t.archived)
+                .map((t) => (
+                  <div key={t.id} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-subtle flex flex-col justify-between">
+                    <div>
+                      <div className="flex justify-between items-start mb-3 gap-2">
+                        <div>
+                          <h4 className="text-sm font-bold text-slate-900">{t.authorName}</h4>
+                          <span className="text-xs text-teal-700 font-medium">{t.authorRole} • {t.schoolOrOrg}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCmsState('testimonial', t.id, { isPublished: !t.isPublished })}
+                            className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${t.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+                          >
+                            {t.isPublished ? 'Published' : 'Draft'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCmsState('testimonial', t.id, { archived: !t.archived })}
+                            className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 text-slate-700 cursor-pointer"
+                          >
+                            {t.archived ? 'Restore' : 'Archive'}
+                          </button>
+                          <button onClick={() => handleDeleteTestimonial(t.id)} className="text-slate-400 hover:text-rose-600 p-1 cursor-pointer">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
-                      <button onClick={() => handleDeleteTestimonial(t.id)} className="text-slate-400 hover:text-rose-600">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <p className="text-xs sm:text-sm text-slate-600 italic">&ldquo;{t.content}&rdquo;</p>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-600 italic">"{t.content}"</p>
                   </div>
-                </div>
-              ))}
+                ))}
             </div>
           ) : (
             <div className="bg-white rounded-2xl p-12 text-center max-w-xl mx-auto border border-dashed border-slate-300 shadow-subtle">

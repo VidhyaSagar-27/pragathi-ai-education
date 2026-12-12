@@ -2,6 +2,7 @@ import React from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SyllabusSection from '@/components/SyllabusSection';
+import PageHeaderNav from '@/components/PageHeaderNav';
 import Link from 'next/link';
 import { getDb, getFallbackPublicData } from '@/lib/db';
 import { BookOpen, Sparkles, ArrowRight, Award, CheckCircle2, Cpu, FileCheck } from 'lucide-react';
@@ -19,8 +20,10 @@ export default async function CurriculumPage() {
 
       <main className="flex-grow">
         {/* Page Hero */}
-        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-teal-950 text-white py-16 sm:py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-          <div className="max-w-7xl mx-auto relative z-10 text-center">
+        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-teal-950 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+          <div className="max-w-7xl mx-auto relative z-10 space-y-6">
+            <PageHeaderNav variant="dark" breadcrumbs={[{ label: '7-Module Curriculum' }]} />
+            <div className="text-center">
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-400 text-xs font-bold uppercase tracking-wider mb-4">
               <BookOpen className="w-4 h-4" />
               <span>Official Academic Syllabus</span>
@@ -48,6 +51,7 @@ export default async function CurriculumPage() {
                 <span>Try Hands-On AI Playground</span>
               </Link>
             </div>
+            </div>
           </div>
         </section>
 
@@ -55,16 +59,16 @@ export default async function CurriculumPage() {
         <div className="bg-white border-b border-slate-200 py-6 px-4">
           <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             <div>
-              <p className="text-2xl font-black text-teal-700">7</p>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Core Modules</p>
+              <p className="text-2xl font-black text-teal-700">{modules.length}</p>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Foundation Modules</p>
             </div>
             <div>
-              <p className="text-2xl font-black text-brand-navy">35+</p>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Curriculum Topics</p>
+              <p className="text-2xl font-black text-brand-navy">{modules.reduce((acc, m) => acc + (m.topics?.length || 0), 0)}</p>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Structured Topics</p>
             </div>
             <div>
-              <p className="text-2xl font-black text-indigo-700">100%</p>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Hands-On Labs</p>
+              <p className="text-2xl font-black text-indigo-700">Interactive</p>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Browser Practice Labs</p>
             </div>
             <div>
               <p className="text-2xl font-black text-emerald-700">Verified</p>

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth/session';
-import { getDb, noCacheHeaders } from '@/lib/db';
+import { getDb, updateDb, noCacheHeaders } from '@/lib/db';
 import { retryAutomationNotification } from '@/lib/automation/engine';
+import { GMAIL_TARGET_ACCOUNT } from '@/lib/email/gmail';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -12,34 +13,60 @@ export async function GET(req: NextRequest) {
 
   const db = await getDb();
   const logs = db.automationLogs || [];
+  const wa = db.settings?.whatsappConfig;
+  const gm = db.settings?.gmailConfig;
+  const em = db.settings?.emailConfig;
 
-  // Provider configuration detection
+  const hasWa = Boolean(
+    process.env.WHATSAPP_API_TOKEN ||
+      process.env.TWILIO_AUTH_TOKEN ||
+      wa?.metaAccessToken ||
+      wa?.metaApiToken ||
+      (wa?.ultramsgInstanceId && wa?.ultramsgToken) ||
+      (wa?.twilioAccountSid && wa?.twilioAuthToken)
+  );
+
+  const hasGmailOAuth = Boolean(
+    (process.env.GMAIL_REFRESH_TOKEN || gm?.refreshToken) &&
+      (process.env.GOOGLE_CLIENT_ID || gm?.clientId) &&
+      (process.env.GOOGLE_CLIENT_SECRET || gm?.clientSecret)
+  );
+  const authorizedGmail = gm?.authorizedEmail || process.env.GMAIL_SENDER_EMAIL || '';
+
   const providers = {
     whatsapp: {
-      provider: process.env.WHATSAPP_API_TOKEN
-        ? 'Meta WhatsApp Cloud API'
-        : process.env.TWILIO_AUTH_TOKEN
-        ? 'Twilio WhatsApp API'
-        : 'Not Configured',
-      configured: Boolean(
-        (process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) ||
-          (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_WHATSAPP_FROM)
-      ),
+      provider:
+        wa?.provider === 'ULTRAMSG' && wa?.ultramsgInstanceId
+          ? 'WhatsApp QR Linked Gateway'
+          : wa?.metaAccessToken || process.env.WHATSAPP_API_TOKEN
+          ? 'Meta WhatsApp Cloud API'
+          : wa?.twilioAuthToken || process.env.TWILIO_AUTH_TOKEN
+          ? 'Twilio WhatsApp API'
+          : 'Not Configured',
+      configured: hasWa,
     },
     email: {
-      provider: process.env.RESEND_API_KEY
+      provider: hasGmailOAuth
+        ? `Gmail OAuth (${authorizedGmail || GMAIL_TARGET_ACCOUNT})`
+        : process.env.RESEND_API_KEY || em?.resendApiKey
         ? 'Resend Transactional API'
-        : process.env.SMTP_HOST
+        : process.env.SMTP_HOST || em?.smtpHost
         ? 'SMTP Host'
         : 'Not Configured',
-      configured: Boolean(process.env.RESEND_API_KEY || process.env.SMTP_HOST),
+      configured: Boolean(
+        hasGmailOAuth || process.env.RESEND_API_KEY || em?.resendApiKey || process.env.SMTP_HOST || em?.smtpHost
+      ),
+      authorizedEmail: authorizedGmail || null,
+      targetEmail: GMAIL_TARGET_ACCOUNT,
+      migrationComplete:
+        hasGmailOAuth && authorizedGmail.toLowerCase() === GMAIL_TARGET_ACCOUNT.toLowerCase(),
     },
     inApp: {
-      provider: 'Pragathi AI In-App Database Engine',
+      provider: 'Pragathi Learnspaces In-App Notification Engine',
       configured: true,
     },
     push: {
-      provider: 'Web Push (VAPID Service Worker)',
+      provider: 'Web Push Notifications',
       configured: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
     },
   };
@@ -58,7 +85,19 @@ export async function GET(req: NextRequest) {
     },
   };
 
-  return NextResponse.json({ logs, providers, stats }, { headers: noCacheHeaders });
+  const rules = db.settings?.automationRules || {
+    registrationSubmitted: true,
+    registrationAccepted: true,
+    registrationRejected: true,
+    passwordReset: true,
+    paymentConfirmed: true,
+    attendanceAlerts: true,
+    announcements: true,
+    contactEnquiries: true,
+    crmFollowups: true,
+  };
+
+  return NextResponse.json({ logs, providers, stats, rules }, { headers: noCacheHeaders });
 }
 
 export async function POST(req: NextRequest) {
@@ -67,6 +106,25 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
+    if (body?.action === 'UPDATE_RULES' && body.rules && typeof body.rules === 'object') {
+      await updateDb((dbState) => {
+        if (!dbState.settings) dbState.settings = {} as any;
+        dbState.settings.automationRules = {
+          ...(dbState.settings.automationRules || {}),
+          registrationSubmitted: body.rules.registrationSubmitted !== false,
+          registrationAccepted: body.rules.registrationAccepted !== false,
+          registrationRejected: body.rules.registrationRejected !== false,
+          passwordReset: body.rules.passwordReset !== false,
+          paymentConfirmed: body.rules.paymentConfirmed !== false,
+          attendanceAlerts: body.rules.attendanceAlerts !== false,
+          announcements: body.rules.announcements !== false,
+          contactEnquiries: body.rules.contactEnquiries !== false,
+          crmFollowups: body.rules.crmFollowups !== false,
+        };
+      });
+      return NextResponse.json({ success: true });
+    }
+
     const { logId } = body;
     if (!logId) {
       return NextResponse.json({ error: 'logId is required' }, { status: 400 });

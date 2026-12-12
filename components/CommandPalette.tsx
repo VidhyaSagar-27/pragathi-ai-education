@@ -144,7 +144,7 @@ export default function CommandPalette() {
 
         <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
           <span>Tip: Press <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono">Ctrl+K</kbd> anywhere to search</span>
-          <span>PRAGATHI AI Navigation</span>
+          <span>Pragathi Learnspaces Quick Nav</span>
         </div>
       </div>
     </div>

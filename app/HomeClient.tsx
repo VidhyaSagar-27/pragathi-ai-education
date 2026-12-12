@@ -1,409 +1,677 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import Navbar from '@/components/Navbar';
-import Hero from '@/components/Hero';
-import Footer from '@/components/Footer';
-import RegistrationModal from '@/components/RegistrationModal';
 import {
-  BookOpen,
-  Cpu,
-  Sparkles,
   ArrowRight,
-  ShieldCheck,
   Award,
+  BookOpen,
   Building2,
-  Users,
+  Calendar,
+  Code2,
+  Compass,
+  Cpu,
+  ExternalLink,
+  FolderKanban,
+  Handshake,
+  HeartHandshake,
+  Lightbulb,
+  Palette,
+  ShieldCheck,
   Target,
-  Trophy,
-  Phone,
-  MessageSquare,
-  ChevronRight,
-  CheckCircle2,
-  Layers,
-  GraduationCap,
+  User,
 } from 'lucide-react';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
+import ContactSection from '@/components/ContactSection';
+import {
+  ActivityItem,
+  CorporateDivisionItem,
+  GalleryItem,
+  StudentProjectShowcase,
+  WebsiteSettings,
+} from '@/lib/db/types';
+import {
+  COMPANY_IDENTITY,
+  DEFAULT_COMPANY_JOURNEY,
+  DEFAULT_CORE_VALUES_DETAILED,
+  DEFAULT_DIRECTORS,
+  INNOVATION_TEXT,
+  MISSION_TEXT,
+  VISION_TEXT,
+  WHO_WE_ARE_TEXT,
+} from '@/lib/company/identity';
 
 interface HomeClientProps {
-  initialData: {
-    settings: any;
-    modules: any[];
-    activities: any[];
-    gallery: any[];
-    achievements: any[];
-    testimonials: any[];
-    services?: any[];
-    coursesCount?: number;
-  };
+  settings: WebsiteSettings;
+  divisions: CorporateDivisionItem[];
+  publishedProjects: StudentProjectShowcase[];
+  publishedActivities: ActivityItem[];
+  publishedGallery: GalleryItem[];
 }
 
-export default function HomeClient({ initialData }: HomeClientProps) {
-  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
-  const { settings, modules, services = [], coursesCount = 4 } = initialData;
+const DIVISION_ICONS: Record<string, React.ReactNode> = {
+  'education-training': <BookOpen className="w-5 h-5 text-teal-700" />,
+  'software-technology': <Code2 className="w-5 h-5 text-teal-700" />,
+  'digital-creative': <Palette className="w-5 h-5 text-teal-700" />,
+  'research-innovation': <Lightbulb className="w-5 h-5 text-teal-700" />,
+};
+
+export default function HomeClient({
+  settings,
+  divisions,
+  publishedProjects,
+  publishedActivities,
+  publishedGallery,
+}: HomeClientProps) {
+  const brandName = settings.brandName || COMPANY_IDENTITY.brandName;
+  const legalName = settings.legalName || COMPANY_IDENTITY.legalName;
+  const tagline = settings.tagline || COMPANY_IDENTITY.tagline;
+  const heroHeading = settings.heroHeading || COMPANY_IDENTITY.heroHeading;
+  const heroDescription = settings.heroDescription || COMPANY_IDENTITY.heroDescription;
+
+  const whoWeAre = settings.whoWeAre || WHO_WE_ARE_TEXT;
+  const mission = settings.missionStatement || MISSION_TEXT;
+  const vision = settings.visionStatement || VISION_TEXT;
+  const innovation = settings.innovationPhilosophy || INNOVATION_TEXT;
+
+  const coreValues =
+    Array.isArray(settings.coreValuesDetailed) && settings.coreValuesDetailed.length > 0
+      ? settings.coreValuesDetailed
+      : DEFAULT_CORE_VALUES_DETAILED;
+
+  const directors =
+    Array.isArray(settings.directors) && settings.directors.length > 0
+      ? settings.directors
+      : DEFAULT_DIRECTORS;
+
+  const journey =
+    Array.isArray(settings.companyJourney) && settings.companyJourney.length > 0
+      ? settings.companyJourney
+      : DEFAULT_COMPANY_JOURNEY;
+
+  const hasGenuineHighlights =
+    publishedProjects.length > 0 || publishedActivities.length > 0 || publishedGallery.length > 0;
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
-      {/* Sticky Header */}
-      <Navbar onOpenRegister={() => setIsRegisterOpen(true)} />
+    <div className="min-h-screen flex flex-col bg-white text-slate-900">
+      {/* 1. Corporate Navigation */}
+      <Navbar />
 
-      <main className="flex-grow">
-        {/* 1. Hero Section */}
-        <Hero
-          onOpenRegister={() => setIsRegisterOpen(true)}
-          settings={settings}
-        />
+      <main className="flex-1 pt-16">
+        {/* 2. Redesigned Corporate Hero (Restrained Editorial Hierarchy, No White Box Card, No Heavy Gradients) */}
+        <section className="bg-[#0a2540] text-white border-b border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+              <div className="lg:col-span-7 space-y-6">
+                <p className="text-xs font-medium tracking-[0.2em] uppercase text-teal-300">
+                  {tagline}
+                </p>
 
-        {/* 2. Key Platform Metrics Bar */}
-        <section className="bg-white border-y border-slate-200 py-6 px-4">
-          <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            <div>
-              <p className="text-3xl sm:text-4xl font-black text-teal-700">7</p>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Core Modules</p>
-            </div>
-            <div>
-              <p className="text-3xl sm:text-4xl font-black text-brand-navy">35+</p>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Curriculum Topics</p>
-            </div>
-            <div>
-              <p className="text-3xl sm:text-4xl font-black text-indigo-700">{coursesCount}</p>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Open Online Courses</p>
-            </div>
-            <div>
-              <p className="text-3xl sm:text-4xl font-black text-emerald-700">100%</p>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">Verifiable Credentials</p>
+                <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-tight leading-[1.16] text-white">
+                  {heroHeading}
+                </h1>
+
+                <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed font-normal">
+                  {heroDescription}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                  <Link
+                    href="/services"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition-colors"
+                  >
+                    <span>Explore Our Services</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <a
+                    href="#contact"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-transparent hover:bg-white/10 text-white text-sm font-medium border border-white/25 transition-colors"
+                  >
+                    <span>Connect With Us</span>
+                  </a>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-6 sm:p-7 space-y-4">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                    <span className="text-xs font-medium tracking-wider uppercase text-teal-300">
+                      Business Divisions
+                    </span>
+                    <Link
+                      href="/services"
+                      className="text-xs text-slate-300 hover:text-white transition-colors"
+                    >
+                      All Services →
+                    </Link>
+                  </div>
+
+                  <div className="divide-y divide-white/10">
+                    {divisions.map((div) => (
+                      <Link
+                        key={div.id}
+                        href={`/services/${div.slug}`}
+                        className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1 group"
+                      >
+                        <div>
+                          <div className="text-sm font-medium text-white group-hover:text-teal-300 transition-colors">
+                            {div.name}
+                          </div>
+                          <div className="text-xs text-slate-400 line-clamp-1 mt-0.5">
+                            {div.shortLabel}
+                          </div>
+                        </div>
+                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-teal-300 shrink-0 transition-colors" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 2B. Corporate Divisions & Enterprise Offerings */}
-        {services.length > 0 && (
-          <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-b border-slate-200/70">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        {/* 3. Who We Are */}
+        <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div className="lg:col-span-8 space-y-4">
+              <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-teal-700">
+                <Building2 className="w-4 h-4" />
+                <span>Who We Are</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540]">
+                Connecting Learning, Technology, Creativity &amp; Innovation
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line max-w-3xl">
+                {whoWeAre}
+              </p>
+              <div className="pt-2">
+                <Link
+                  href="/about"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-teal-700 hover:text-[#0a2540] transition-colors"
+                >
+                  <span>About {brandName}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-4 rounded-2xl bg-slate-50 border border-slate-200 p-6 space-y-3">
+              <div className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                Registered Corporate Details
+              </div>
+              <div className="text-sm font-semibold text-[#0a2540]">{legalName}</div>
+              <div className="text-xs font-mono text-teal-800">
+                CIN: {settings.cin || COMPANY_IDENTITY.cin}
+              </div>
+              <div className="text-xs text-slate-600">
+                Incorporated: {settings.incorporationDate || COMPANY_IDENTITY.incorporationDate}
+              </div>
+              <div className="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-200">
+                {settings.registeredOffice || COMPANY_IDENTITY.registeredOffice}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Our Services & Solutions — Four Divisions */}
+        <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
-                <div className="flex items-center space-x-2 text-xs font-bold text-teal-700 uppercase tracking-wider mb-1.5">
-                  <Building2 className="w-4 h-4 text-teal-600" />
-                  <span>PRAGATHI LEARNSPACES PRIVATE LIMITED</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  Education &amp; Technology Solutions Suite
+                <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
+                  Our Services &amp; Solutions
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
+                  Four Core Business Divisions
                 </h2>
+                <p className="text-sm text-slate-600 mt-1.5 max-w-2xl">
+                  Explore our four divisions to review individual service scope, focus areas, and
+                  submit structured enquiries.
+                </p>
               </div>
               <Link
-                href="/projects"
-                className="inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold text-teal-700 hover:text-teal-900"
+                href="/services"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0a2540] hover:bg-[#113961] text-white text-xs font-medium shrink-0 transition-colors"
               >
-                <span>View Student Projects &amp; Capstones</span>
+                <span>View All Services</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
-              {services.map((srv: any) => (
-                <div
-                  key={srv.id}
-                  className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs hover:border-teal-500 hover:shadow-card transition flex flex-col justify-between space-y-4"
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {divisions.map((div) => (
+                <Link
+                  key={div.id}
+                  href={`/services/${div.slug}`}
+                  className="group rounded-2xl bg-white border border-slate-200 p-6 sm:p-7 hover:border-teal-500/60 transition-colors flex flex-col justify-between"
                 >
-                  <div className="space-y-2.5">
-                    <span className="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold uppercase tracking-wider">
-                      {srv.audience}
-                    </span>
-                    <h3 className="text-base font-bold text-slate-900">{srv.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{srv.summary}</p>
-                    <ul className="space-y-1 pt-1">
-                      {(srv.deliverables || []).map((d: string) => (
-                        <li key={d} className="text-[11px] text-slate-700 flex items-center space-x-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                          <span>{d}</span>
-                        </li>
-                      ))}
-                    </ul>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center">
+                        {DIVISION_ICONS[div.id] || <BookOpen className="w-5 h-5 text-teal-700" />}
+                      </div>
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                        {div.shortLabel}
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-semibold text-[#0a2540] group-hover:text-teal-700 transition-colors">
+                      {div.name}
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">{div.introduction}</p>
                   </div>
-                  <Link
-                    href={srv.ctaHref || '/contact'}
-                    className="inline-flex items-center space-x-1.5 text-xs font-bold text-brand-navy hover:text-teal-700 pt-2 border-t border-slate-100"
-                  >
-                    <span>{srv.ctaLabel}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-medium text-teal-700">
+                    <span>Explore Division</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Mission & Vision */}
+        <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-7 sm:p-8 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-teal-700">
+                <Target className="w-5 h-5" />
+              </div>
+              <h2 className="text-xl font-semibold text-[#0a2540]">Our Mission</h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{mission}</p>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-7 sm:p-8 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0a2540]">
+                <Compass className="w-5 h-5" />
+              </div>
+              <h2 className="text-xl font-semibold text-[#0a2540]">Our Vision</h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{vision}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* 6. Our Core Values */}
+        <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-teal-700">
+                <HeartHandshake className="w-4 h-4" />
+                <span>Our Core Values</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
+                Guided by Purpose and Responsibility
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {coreValues.map((val) => (
+                <div
+                  key={val.id}
+                  className="rounded-xl bg-white border border-slate-200 p-5 space-y-1.5"
+                >
+                  <div className="flex items-center gap-2 font-semibold text-sm text-[#0a2540]">
+                    <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" />
+                    <span>{val.title}</span>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">{val.description}</p>
                 </div>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 7. Learn • Explore • Create Approach */}
+        <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="max-w-2xl">
+              <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
+                Our Approach
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
+                {tagline}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-6 space-y-2">
+                <span className="text-xs font-semibold tracking-widest text-teal-700 uppercase">
+                  LEARN
+                </span>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Build knowledge through understanding, structured education and continuous
+                  development.
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-6 space-y-2">
+                <span className="text-xs font-semibold tracking-widest text-teal-700 uppercase">
+                  EXPLORE
+                </span>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Discover possibilities through curiosity, creativity, experimentation and emerging
+                  technologies.
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-6 space-y-2">
+                <span className="text-xs font-semibold tracking-widest text-teal-700 uppercase">
+                  CREATE
+                </span>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Transform knowledge and ideas into practical applications, innovative solutions
+                  and meaningful outcomes.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 8. Innovation & Technology */}
+        <section className="py-14 sm:py-16 bg-[#0a2540] text-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-8 space-y-3">
+              <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-teal-300">
+                <Cpu className="w-4 h-4" />
+                <span>Innovation &amp; Technology</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+                Practical &amp; Responsible Technology Application
+              </h2>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{innovation}</p>
+            </div>
+            <div className="lg:col-span-4 flex lg:justify-end">
+              <Link
+                href="/services/research-innovation"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition-colors"
+              >
+                <span>Research &amp; Innovation</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 9. Our Initiatives */}
+        <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
+                Our Initiatives
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
+                Educational Programs &amp; Platforms
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between space-y-4">
+                <div>
+                  <h3 className="text-base font-semibold text-[#0a2540]">
+                    Pragathi AI Foundation Program
+                  </h3>
+                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                    An educational initiative introduced to help school students understand
+                    Artificial Intelligence through structured learning, practical examples,
+                    classroom activities and guided exploration.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3 pt-2 border-t border-slate-100">
+                  <Link
+                    href="/curriculum"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-[#0a2540]"
+                  >
+                    Explore Program <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-[#0a2540]"
+                  >
+                    Admissions
+                  </Link>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between space-y-4">
+                <div>
+                  <h3 className="text-base font-semibold text-[#0a2540]">
+                    Pragathi Digital Learning Platform
+                  </h3>
+                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                    A technology-supported learning environment developed to connect learners,
+                    instructors, administrators and parents across educational resources,
+                    assessments, attendance and academic communication.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3 pt-2 border-t border-slate-100">
+                  <Link
+                    href="/login"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-[#0a2540]"
+                  >
+                    Portal Login <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/verify-certificate"
+                    className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-[#0a2540]"
+                  >
+                    Verify Certificate
+                  </Link>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between space-y-4">
+                <div>
+                  <h3 className="text-base font-semibold text-[#0a2540]">
+                    Student Projects &amp; Practical Innovation
+                  </h3>
+                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                    An initiative encouraging learners to transform theoretical knowledge into
+                    practical projects through experimentation, creativity and problem-solving.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3 pt-2 border-t border-slate-100">
+                  <Link
+                    href="/projects"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-[#0a2540]"
+                  >
+                    Student Projects <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/playground"
+                    className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-[#0a2540]"
+                  >
+                    AI Playground
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 10. Genuine Achievements & Activities (Hidden completely when empty) */}
+        {hasGenuineHighlights && (
+          <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
+                    Our Achievements &amp; Activities
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
+                    Turning Ideas into Meaningful Progress
+                  </h2>
+                  <p className="text-sm text-slate-600 mt-1.5 max-w-2xl">
+                    Our journey reflects a commitment to practical education, technological
+                    development, creativity and continuous improvement.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3 text-xs font-medium">
+                  {publishedActivities.length > 0 && (
+                    <Link href="/activities" className="text-teal-700 hover:underline">
+                      Activities →
+                    </Link>
+                  )}
+                  {publishedGallery.length > 0 && (
+                    <Link href="/gallery" className="text-teal-700 hover:underline">
+                      Gallery →
+                    </Link>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {publishedProjects.slice(0, 3).map((proj) => (
+                  <div
+                    key={proj.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 space-y-2"
+                  >
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-700">
+                      <FolderKanban className="w-3.5 h-3.5" />
+                      <span>{proj.category}</span>
+                    </div>
+                    <h3 className="text-base font-semibold text-[#0a2540]">{proj.title}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{proj.summary}</p>
+                  </div>
+                ))}
+
+                {publishedActivities.slice(0, 3).map((act) => (
+                  <div
+                    key={act.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 space-y-2"
+                  >
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0a2540]">
+                      <Award className="w-3.5 h-3.5 text-teal-700" />
+                      <span>{act.category}</span>
+                    </div>
+                    <h3 className="text-base font-semibold text-[#0a2540]">{act.title}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{act.description}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
         )}
 
-        {/* 3. Streamlined 7-Module Curriculum Overview */}
-        <section id="syllabus" className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-            <div>
-              <div className="flex items-center space-x-2 text-xs font-bold text-teal-700 uppercase tracking-wider mb-2">
-                <BookOpen className="w-4 h-4 text-teal-600" />
-                <span>Foundational to Advanced AI</span>
-              </div>
-              <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                7-Module Comprehensive AI Curriculum
+        {/* 11. Founders & Leadership */}
+        <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="max-w-3xl">
+              <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
+                Founders &amp; Leadership
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
+                The People Behind Pragathi Learnspaces
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 mt-2 max-w-xl">
-                Transcribed from our official handwritten syllabus—designed to take school students from the basics of state-space search to deep learning, robotics, and LLMs.
+              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                Pragathi Learnspaces was founded with a shared commitment to education, technology,
+                creativity and innovation. Our leadership focuses on building meaningful
+                initiatives, developing practical solutions and creating sustainable opportunities
+                for growth.
               </p>
             </div>
 
-            <Link
-              href="/curriculum"
-              className="inline-flex items-center space-x-2 px-5 py-2.5 bg-brand-navy hover:bg-slate-900 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-sm shrink-0 w-fit"
-            >
-              <span>Explore Full 7-Module Syllabus</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          {/* Module Grid Preview (Compact Cards) */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {(modules || []).slice(0, 7).map((m: any) => (
-              <Link
-                key={m.id}
-                href="/curriculum"
-                className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-teal-500 hover:shadow-md transition flex flex-col justify-between group"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="w-8 h-8 rounded-lg bg-teal-50 text-teal-800 flex items-center justify-center text-xs font-black group-hover:bg-teal-600 group-hover:text-white transition">
-                      0{m.number || m.id}
-                    </span>
-                    <span className="text-[11px] font-semibold text-slate-400">
-                      {(m.topics || []).length} Topics
-                    </span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {directors.map((director) => (
+                <div
+                  key={director.id}
+                  className="rounded-xl bg-white border border-slate-200 p-6 flex items-start gap-4"
+                >
+                  <div className="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                    {director.photoUrl ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={director.photoUrl}
+                        alt={director.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <User className="w-6 h-6 text-slate-500" />
+                    )}
                   </div>
-                  <h3 className="font-bold text-slate-900 text-sm group-hover:text-teal-700 transition">
-                    {m.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
-                    {m.description || m.learningOutcome || (m.topics || []).slice(0, 3).join(', ')}
-                  </p>
+                  <div className="space-y-1.5">
+                    <h3 className="text-base font-semibold text-[#0a2540]">{director.name}</h3>
+                    <div className="text-xs font-medium text-teal-700">{director.role}</div>
+                    {director.bio && (
+                      <p className="text-xs text-slate-600 leading-relaxed pt-1">{director.bio}</p>
+                    )}
+                    {director.message && (
+                      <p className="text-xs italic text-slate-600 border-l-2 border-teal-500 pl-3 mt-1.5">
+                        &ldquo;{director.message}&rdquo;
+                      </p>
+                    )}
+                    {director.linkedinUrl && (
+                      <a
+                        href={director.linkedinUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline pt-1"
+                      >
+                        <span>Profile</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
                 </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
-                <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-teal-700">
-                  <span>View Details</span>
-                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition" />
+        {/* 12. Company Journey */}
+        <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-teal-700">
+                Milestones
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0a2540] mt-1">
+                Our Company Journey
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {journey.map((step) => (
+                <div
+                  key={step.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 space-y-2"
+                >
+                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-800">
+                    <Calendar className="w-3.5 h-3.5 text-teal-700" />
+                    <span>{step.date}</span>
+                  </div>
+                  <h3 className="text-sm font-semibold text-[#0a2540]">{step.title}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">{step.description}</p>
                 </div>
-              </Link>
-            ))}
+              ))}
+            </div>
+          </div>
+        </section>
 
-            {/* View Full Curriculum Card */}
-            <Link
-              href="/curriculum"
-              className="bg-gradient-to-br from-brand-navy to-teal-900 text-white rounded-2xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between group"
-            >
-              <div>
-                <span className="w-8 h-8 rounded-lg bg-white/20 text-white flex items-center justify-center text-xs font-black mb-3">
-                  ★
-                </span>
-                <h3 className="font-bold text-white text-sm">
-                  Complete Curriculum Guide
-                </h3>
-                <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
-                  View full topic syllabi, learning outcomes, and multi-mode assessment rubrics across all 7 modules.
+        {/* 13. Partnerships & Collaboration */}
+        <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="rounded-2xl bg-[#0a2540] text-white p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="space-y-3 max-w-3xl">
+                <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-teal-300">
+                  <Handshake className="w-4 h-4" />
+                  <span>Partnerships &amp; Collaboration</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+                  Growing Through Collaboration
+                </h2>
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                  We believe meaningful collaboration creates opportunities for shared learning,
+                  technological development and innovation. Pragathi Learnspaces welcomes
+                  discussions with schools, colleges, educational institutions, businesses,
+                  organisations, educators and technology communities interested in exploring
+                  mutually beneficial opportunities.
                 </p>
               </div>
-
-              <div className="pt-4 mt-4 border-t border-white/20 flex items-center justify-between text-xs font-bold text-teal-300">
-                <span>Explore Full Syllabus</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition" />
-              </div>
-            </Link>
-          </div>
-        </section>
-
-        {/* 4. Interactive AI Playground Spotlight */}
-        <section className="py-14 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-slate-900 via-brand-navy to-teal-950 text-white">
-          <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-10 items-center">
-            <div className="space-y-5">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-400 text-xs font-bold uppercase tracking-wider">
-                <Cpu className="w-4 h-4" />
-                <span>Zero-Installation Browser Labs</span>
-              </div>
-              <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-                Hands-on AI Playground: Experience Algorithms Live
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-lg">
-                Why just read about artificial intelligence when you can simulate it? Our interactive laboratory allows students to adjust weights, train artificial neurons, test prompt engineering personas, and run computer vision convolution filters in real time.
-              </p>
-
-              <div className="grid sm:grid-cols-3 gap-3 pt-2">
-                <div className="p-3 bg-white/10 rounded-xl border border-white/10 text-xs">
-                  <strong className="block text-teal-300">1. Artificial Neuron</strong>
-                  <span className="text-slate-300 text-[11px]">Weights, bias & activations</span>
-                </div>
-                <div className="p-3 bg-white/10 rounded-xl border border-white/10 text-xs">
-                  <strong className="block text-teal-300">2. Prompt Lab</strong>
-                  <span className="text-slate-300 text-[11px]">Personas & temperature</span>
-                </div>
-                <div className="p-3 bg-white/10 rounded-xl border border-white/10 text-xs">
-                  <strong className="block text-teal-300">3. Convolutions</strong>
-                  <span className="text-slate-300 text-[11px]">Sobel edge & filter kernels</span>
-                </div>
-              </div>
-
-              <div className="pt-2">
+              <div className="shrink-0">
                 <Link
-                  href="/playground"
-                  className="inline-flex items-center space-x-2 px-6 py-3.5 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold rounded-xl text-xs sm:text-sm transition shadow-lg cursor-pointer"
+                  href="/partnerships"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium transition-colors"
                 >
-                  <Cpu className="w-4 h-4" />
-                  <span>Launch Interactive AI Playground</span>
-                </Link>
-              </div>
-            </div>
-
-            {/* Visual Interactive Teaser Card */}
-            <div className="bg-slate-800/80 rounded-3xl p-6 border border-slate-700 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-700 text-xs">
-                <span className="font-mono text-teal-400 font-bold">● Perceptron Neural Circuit</span>
-                <span className="text-slate-400 text-[11px]">Activation: ReLU</span>
-              </div>
-              <div className="bg-slate-950/70 p-4 rounded-2xl border border-slate-800 space-y-3 font-mono text-xs">
-                <div className="flex justify-between text-slate-400 text-[11px]">
-                  <span>Formula: z = (x₁·w₁ + x₂·w₂) + b</span>
-                  <span className="text-emerald-400 font-bold">Output: ŷ = 1.40</span>
-                </div>
-                <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-teal-400 to-emerald-400 w-3/4 animate-pulse"></div>
-                </div>
-              </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Try moving sliders to see how real-world artificial neural networks learn patterns and classify images.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. About & Educational Pillars Spotlight */}
-        <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-5">
-              <div className="flex items-center space-x-2 text-xs font-bold text-teal-700 uppercase tracking-wider">
-                <Target className="w-4 h-4 text-teal-600" />
-                <span>Our Purpose & Philosophy</span>
-              </div>
-              <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                Empowering India&apos;s School Students with AI Literacy
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED) is an educational technology initiative designed to introduce artificial intelligence in a simple, practical, engaging, and understandable way. We bridge the gap between abstract academic theory and hands-on technological creation.
-              </p>
-
-              <div className="space-y-3 pt-1">
-                <div className="flex items-start space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-xs sm:text-sm text-slate-900 font-bold">Hands-On Before Theory:</strong>
-                    <p className="text-xs text-slate-500 mt-0.5">Students build neural models, prompt personas, and vision filters before deep mathematical abstraction.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-xs sm:text-sm text-slate-900 font-bold">Ethical & Cyber Safety First:</strong>
-                    <p className="text-xs text-slate-500 mt-0.5">Comprehensive grounding in bias mitigation, synthetic media deepfakes, and responsible AI usage.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-xs sm:text-sm text-slate-900 font-bold">Verifiable Digital Credentials:</strong>
-                    <p className="text-xs text-slate-500 mt-0.5">Every student who passes curriculum evaluations earns a cryptographically verifiable certificate.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-3">
-                <Link
-                  href="/about"
-                  className="inline-flex items-center space-x-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-sm"
-                >
-                  <span>Learn More About Pragathi Learnspaces</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-            </div>
-
-            {/* 5 Core Pillars Mini Grid */}
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
-                <span className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-sm">01</span>
-                <h3 className="font-bold text-slate-900 text-sm">AI Awareness</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">Demystifying how smart systems interpret sensory signals and make predictions.</p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
-                <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-sm">02</span>
-                <h3 className="font-bold text-slate-900 text-sm">Algorithmic Logic</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">Cultivating systematic problem-solving, search trees, and computational thinking.</p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
-                <span className="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-sm">03</span>
-                <h3 className="font-bold text-slate-900 text-sm">Creative Building</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">Inspiring students to design original AI applications and robotics prototypes.</p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
-                <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm">04</span>
-                <h3 className="font-bold text-slate-900 text-sm">Career Trajectories</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">Connecting school curriculum to high-demand trajectories in ML and data science.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 6. Activities & Achievements Section Teasers */}
-        <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-white border-t border-slate-200">
-          <div className="max-w-7xl mx-auto space-y-12">
-            <div className="grid md:grid-cols-2 gap-8">
-              {/* Activities Teaser Card */}
-              <div className="bg-slate-50 rounded-3xl p-6 sm:p-8 border border-slate-200 flex flex-col justify-between space-y-6">
-                <div className="space-y-3">
-                  <div className="flex items-center space-x-2 text-xs font-bold text-indigo-700 uppercase tracking-wider">
-                    <Sparkles className="w-4 h-4" />
-                    <span>Hands-On Workshops</span>
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900">
-                    Student Activities & AI Workshops
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Explore interactive robotics challenges, neural circuit hackathons, and guest masterclasses that foster team engineering and creativity.
-                  </p>
-                </div>
-                <Link
-                  href="/activities"
-                  className="inline-flex items-center space-x-2 font-bold text-xs sm:text-sm text-indigo-700 hover:text-indigo-900"
-                >
-                  <span>Explore All Activities & Projects</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-
-              {/* Achievements Teaser Card */}
-              <div className="bg-slate-50 rounded-3xl p-6 sm:p-8 border border-slate-200 flex flex-col justify-between space-y-6">
-                <div className="space-y-3">
-                  <div className="flex items-center space-x-2 text-xs font-bold text-amber-700 uppercase tracking-wider">
-                    <Trophy className="w-4 h-4" />
-                    <span>Excellence & Recognition</span>
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900">
-                    Student Achievements & Honors
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Celebrating outstanding accomplishments, National AI Olympiad laureates, and creative capstone prototypes created by Pragathi Learnspaces learners.
-                  </p>
-                </div>
-                <Link
-                  href="/achievements"
-                  className="inline-flex items-center space-x-2 font-bold text-xs sm:text-sm text-amber-700 hover:text-amber-900"
-                >
-                  <span>View All Student Achievements</span>
+                  <span>Connect for Collaboration</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -411,68 +679,14 @@ export default function HomeClient({ initialData }: HomeClientProps) {
           </div>
         </section>
 
-        {/* 7. Bring Pragathi Learnspaces to Your School Banner */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-brand-navy to-indigo-950 text-white">
-          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-8">
-            <div className="space-y-3 max-w-xl">
-              <span className="px-3 py-1 rounded-full bg-teal-500/20 text-teal-400 text-xs font-bold uppercase tracking-wider">
-                For School Principals & Institutions
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-white leading-tight">
-                Bring Pragathi Learnspaces to Your School Campus
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Empower your students with a turnkey AI curriculum, teacher training certification, and interactive cloud labs aligned with national curriculum guidelines.
-              </p>
-            </div>
-
-            <div className="shrink-0 flex flex-col gap-3">
-              <Link
-                href="/partnerships"
-                className="px-6 py-3.5 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold rounded-xl text-xs sm:text-sm transition shadow-md text-center"
-              >
-                Submit School Partnership Form
-              </Link>
-              <Link
-                href="/contact"
-                className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl text-xs sm:text-sm border border-white/20 transition text-center"
-              >
-                Contact Admissions Team
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* 8. Helpdesk & Quick Credentials Banner */}
-        <section className="py-10 px-4 sm:px-6 lg:px-8 bg-slate-100 border-t border-slate-200">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-            <div className="flex items-center space-x-3 text-slate-600">
-              <Phone className="w-4 h-4 text-teal-600" />
-              <span>
-                Need help or have questions? Call us: <strong>+91 9618611522</strong> | <strong>+91 6281738986</strong>
-              </span>
-            </div>
-
-            <div className="flex items-center space-x-4">
-              <Link href="/register?tab=status" className="font-bold text-teal-700 hover:underline">
-                Retrieve Login Password →
-              </Link>
-              <Link href="/contact" className="font-bold text-slate-700 hover:underline">
-                Campus Coordinates & Support →
-              </Link>
-            </div>
-          </div>
-        </section>
+        {/* 14. Business Enquiry Section */}
+        <div className="bg-white">
+          <ContactSection settings={settings} />
+        </div>
       </main>
 
-      {/* Footer */}
+      {/* 15. Corporate Footer */}
       <Footer settings={settings} />
-
-      {/* Registration Modal */}
-      <RegistrationModal
-        isOpen={isRegisterOpen}
-        onClose={() => setIsRegisterOpen(false)}
-      />
     </div>
   );
 }

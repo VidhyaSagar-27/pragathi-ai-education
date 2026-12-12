@@ -103,12 +103,12 @@ export default function CommunicationModal({
         mode === 'BROADCAST'
           ? targetRole === 'INSTRUCTOR'
             ? 'Important Notice for Faculty'
-            : 'Important Announcement from PRAGATHI AI'
+            : 'Important Announcement from Pragathi Learnspaces'
           : targetRole === 'INSTRUCTOR'
-          ? 'Notice from Pragathi AI Administration'
+          ? 'Notice from Pragathi Learnspaces Administration'
           : currentUserRole === 'INSTRUCTOR'
-          ? 'Update regarding your AI Foundation Course'
-          : 'Official Notice from PRAGATHI AI';
+          ? 'Update regarding your Foundation Program'
+          : 'Official Notice from Pragathi Learnspaces';
 
       setSubject(defaultSubject);
       setMessage('');
@@ -418,7 +418,7 @@ export default function CommunicationModal({
                       type="tel"
                       value={manualPhone}
                       onChange={(e) => setManualPhone(e.target.value)}
-                      placeholder="e.g. 9618611522"
+                      placeholder="e.g. +91 9347758057"
                       className="w-full text-xs px-3 py-1.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none font-mono"
                     />
                   </div>
@@ -592,7 +592,7 @@ export default function CommunicationModal({
                         <button
                           type="button"
                           onClick={() => {
-                            setSubject('Pragathi AI — Faculty Meeting & Sync');
+                            setSubject('Pragathi Learnspaces — Faculty Meeting & Sync');
                             setMessage('Please join our upcoming faculty curriculum sync on Google Meet to review student module progress and upcoming labs.');
                           }}
                           className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-medium transition cursor-pointer"
@@ -602,8 +602,8 @@ export default function CommunicationModal({
                         <button
                           type="button"
                           onClick={() => {
-                            setSubject('Pragathi AI — Curriculum Updates & Lab Guidelines');
-                            setMessage('New hands-on prompt engineering and vision AI modules have been published. Please review the updated lesson guides in your instructor portal.');
+                            setSubject('Pragathi Learnspaces — Curriculum Updates & Lab Guidelines');
+                            setMessage('New hands-on curriculum modules have been published. Please review the updated lesson guides in your instructor portal.');
                           }}
                           className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-medium transition cursor-pointer"
                         >
@@ -612,8 +612,8 @@ export default function CommunicationModal({
                         <button
                           type="button"
                           onClick={() => {
-                            setSubject('Pragathi AI — Student Submissions Grading Reminder');
-                            setMessage('Kindly review and submit grading scores for the recent module projects and student photo rosters on the instructor dashboard.');
+                            setSubject('Pragathi Learnspaces — Student Submissions Grading Reminder');
+                            setMessage('Kindly review and submit grading scores for the recent module assessments on the instructor dashboard.');
                           }}
                           className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-medium transition cursor-pointer"
                         >
@@ -626,7 +626,7 @@ export default function CommunicationModal({
                           type="button"
                           onClick={() => {
                             setSubject('Module Exam & Quiz Schedule Announcement');
-                            setMessage('Please note that your upcoming Module Quiz is scheduled this week. Log in to your Pragathi AI portal to review study materials and complete the quiz.');
+                            setMessage('Please note that your upcoming Module Quiz is scheduled this week. Sign in to your Pragathi Learnspaces portal to review study materials and complete the quiz.');
                           }}
                           className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-medium transition cursor-pointer"
                         >

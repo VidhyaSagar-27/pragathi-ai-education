@@ -1,158 +1,262 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Phone, Mail, Instagram, ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { Building2, Mail, MapPin, MessageSquare, Phone } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
+import {
+  COMPANY_IDENTITY,
+  DEFAULT_DIVISIONS,
+  getWhatsAppServiceHref,
+} from '@/lib/company/identity';
+import { WebsiteSettings } from '@/lib/db/types';
 
 interface FooterProps {
-  settings?: {
-    phonePrimary?: string;
-    phoneSecondary?: string;
-    email?: string;
-    instagramHandle?: string;
-    instagramUrl?: string;
-  };
+  settings?: Partial<WebsiteSettings>;
 }
 
 export default function Footer({ settings }: FooterProps) {
-  const phone1 = settings?.phonePrimary || '+91 9618611522';
-  const phone2 = settings?.phoneSecondary || '+91 6281738986';
-  const email = settings?.email || 'hello.pragathiai@gmail.com';
-  const instaHandle = settings?.instagramHandle || '@pragathi_ai';
-  const instaUrl = settings?.instagramUrl || 'https://instagram.com/pragathi_ai';
+  const [live, setLive] = useState<Partial<WebsiteSettings>>(settings || {});
 
-  const quickLinks = [
-    { label: 'Home', href: '/' },
-    { label: 'About Us', href: '/about' },
-    { label: '7-Module Curriculum', href: '/curriculum' },
-    { label: 'AI Playground', href: '/playground' },
-    { label: 'Student Activities', href: '/activities' },
-    { label: 'Achievements & Honors', href: '/achievements' },
-    { label: 'Media Gallery', href: '/gallery' },
-    { label: 'School Partnership', href: '/partnerships' },
-    { label: 'Student Registration', href: '/register' },
-    { label: 'Retrieve Password', href: '/register?tab=status' },
-    { label: 'Verify Certificate', href: '/verify-certificate' },
-    { label: 'Portal Login', href: '/login' },
-    { label: 'Contact & Support', href: '/contact' },
-  ];
+  useEffect(() => {
+    if (settings) {
+      setLive(settings);
+      return;
+    }
+    let active = true;
+    fetch('/api/public/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && d?.settings) setLive(d.settings);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [settings]);
+
+  const legalName = live.legalName || COMPANY_IDENTITY.legalName;
+  const brandName = live.brandName || COMPANY_IDENTITY.brandName;
+  const tagline = live.tagline || COMPANY_IDENTITY.tagline;
+  const heroHeading = live.heroHeading || COMPANY_IDENTITY.heroHeading;
+  const cin = live.cin || COMPANY_IDENTITY.cin;
+  const registeredOffice = live.registeredOffice || COMPANY_IDENTITY.registeredOffice;
+  const phonePrimary = live.phonePrimary || COMPANY_IDENTITY.officialPhone;
+  const email = live.email || COMPANY_IDENTITY.officialEmail;
+  const logoUrl = live.logoUrl || COMPANY_IDENTITY.logoUrl;
+  const divisions =
+    Array.isArray(live.corporateDivisions) && live.corporateDivisions.length > 0
+      ? live.corporateDivisions.filter((d) => d.isPublished !== false && !d.archived)
+      : DEFAULT_DIVISIONS;
+  const showAdditionalContacts = live.showAdditionalContacts !== false;
+  const additionalPhones =
+    showAdditionalContacts && Array.isArray(live.additionalPhones) && live.additionalPhones.length > 0
+      ? live.additionalPhones
+      : showAdditionalContacts
+      ? [...COMPANY_IDENTITY.additionalPhones]
+      : [];
 
   return (
-    <footer className="bg-brand-navy text-slate-300 border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
-          
-          {/* Brand Column */}
-          <div className="lg:col-span-4 space-y-4">
-            <Link href="/" className="inline-block p-2 bg-white rounded-2xl shadow-sm hover:opacity-95 transition">
-              <img
-                src="/images/logo.png"
-                alt="Pragathi Learnspaces Logo"
-                className="h-[80px] sm:h-[95px] w-auto object-contain"
-              />
-            </Link>
+    <footer className="bg-[#0a2540] text-slate-300 border-t border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
+          {/* Corporate Identity Column */}
+          <div className="space-y-4">
+            <BrandLogo variant="dark" showTagline />
 
-            <h3 className="text-xl font-extrabold text-white tracking-tight">
-              Pragathi Learnspaces
-            </h3>
-            <p className="text-teal-300 text-sm font-medium">
-              Empowering Students for the AI-Powered Future
-            </p>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              PRAGATHI LEARNSPACES PRIVATE LIMITED is an Artificial Intelligence education and experiential learning initiative introducing school students to AI, computational reasoning, practical problem-solving, and future-ready capabilities.
-            </p>
+            <p className="text-xs text-slate-300 leading-relaxed pt-1">{heroHeading}</p>
+
+            <div className="text-[11px] text-slate-300 space-y-1.5 pt-1 border-t border-slate-700/80">
+              <div className="flex items-center gap-1.5 font-mono text-teal-300">
+                <Building2 className="w-3.5 h-3.5 shrink-0" />
+                <span>CIN: {cin}</span>
+              </div>
+              <div className="flex items-start gap-1.5 leading-relaxed">
+                <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-teal-300" />
+                <span>{registeredOffice}</span>
+              </div>
+            </div>
           </div>
 
-          {/* Quick Links Column */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-              Quick Links
-            </h4>
-            <ul className="space-y-1.5">
-              {quickLinks.map((link) => (
-                <li key={link.label}>
+          {/* Four Business Divisions */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              Service Divisions
+            </h3>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <Link href="/services" className="hover:text-teal-300 transition-colors font-semibold">
+                  All Services &amp; Solutions
+                </Link>
+              </li>
+              {divisions.map((div) => (
+                <li key={div.id}>
                   <Link
-                    href={link.href}
-                    className="text-xs text-slate-300 hover:text-teal-400 transition-colors inline-flex items-center"
+                    href={`/services/${div.slug}`}
+                    className="hover:text-teal-300 transition-colors"
                   >
-                    <span>{link.label}</span>
+                    {div.name}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Contact Column */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-              Contact
-            </h4>
-            <div className="space-y-2.5 text-sm">
-              <div className="flex items-center space-x-2.5">
-                <Phone className="w-4 h-4 text-teal-400 shrink-0" />
-                <div>
-                  <a
-                    href={`tel:${phone1.replace(/\s+/g, '')}`}
-                    className="block hover:text-white transition-colors"
-                  >
-                    {phone1}
-                  </a>
-                  <a
-                    href={`tel:${phone2.replace(/\s+/g, '')}`}
-                    className="block hover:text-white transition-colors"
-                  >
-                    {phone2}
-                  </a>
-                </div>
-              </div>
+          {/* Company & Educational Resources */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              Company &amp; Initiatives
+            </h3>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <Link href="/about" className="hover:text-teal-300 transition-colors">
+                  About Us &amp; Leadership
+                </Link>
+              </li>
+              <li>
+                <Link href="/curriculum" className="hover:text-teal-300 transition-colors">
+                  Pragathi AI Foundation Program
+                </Link>
+              </li>
+              <li>
+                <Link href="/courses" className="hover:text-teal-300 transition-colors">
+                  Online Courses
+                </Link>
+              </li>
+              <li>
+                <Link href="/projects" className="hover:text-teal-300 transition-colors">
+                  Student Projects
+                </Link>
+              </li>
+              <li>
+                <Link href="/partnerships" className="hover:text-teal-300 transition-colors">
+                  Partnerships &amp; Collaboration
+                </Link>
+              </li>
+              <li>
+                <Link href="/internships" className="hover:text-teal-300 transition-colors">
+                  Internships &amp; Careers
+                </Link>
+              </li>
+              <li>
+                <Link href="/verify-certificate" className="hover:text-teal-300 transition-colors font-semibold text-teal-300">
+                  Verify Certificate
+                </Link>
+              </li>
+            </ul>
+          </div>
 
-              <div className="flex items-center space-x-2.5 pt-1">
-                <Mail className="w-4 h-4 text-teal-400 shrink-0" />
+          {/* Official Contact & Portals */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              Official Contact &amp; Portals
+            </h3>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <a
+                  href={`tel:${phonePrimary.replace(/\s+/g, '')}`}
+                  className="inline-flex items-center gap-2 hover:text-teal-300 transition-colors font-medium text-white"
+                >
+                  <Phone className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                  <span>Primary Office: {phonePrimary}</span>
+                </a>
+              </li>
+              {additionalPhones.map((extra) => (
+                <li key={extra}>
+                  <a
+                    href={`tel:${extra.replace(/\s+/g, '')}`}
+                    className="inline-flex items-center gap-2 hover:text-teal-300 transition-colors"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>Additional Contact: {extra}</span>
+                  </a>
+                </li>
+              ))}
+              <li>
                 <a
                   href={`mailto:${email}`}
-                  className="hover:text-white transition-colors"
+                  className="inline-flex items-center gap-2 hover:text-teal-300 transition-colors break-all"
                 >
-                  {email}
+                  <Mail className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                  <span>{email}</span>
                 </a>
-              </div>
-            </div>
+              </li>
+              <li>
+                <a
+                  href={getWhatsAppServiceHref('Pragathi Learnspaces Services', phonePrimary)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-teal-300 hover:text-white transition-colors font-semibold"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                  <span>WhatsApp Office</span>
+                </a>
+              </li>
+              <li className="pt-2 border-t border-slate-700/70">
+                <Link href="/login" className="hover:text-teal-300 transition-colors font-semibold">
+                  Student / Faculty / Parent / Learner Portals →
+                </Link>
+              </li>
+              {live.instagramUrl && (
+                <li>
+                  <a
+                    href={live.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-teal-300 transition-colors"
+                  >
+                    Instagram {live.instagramHandle ? `(${live.instagramHandle})` : ''}
+                  </a>
+                </li>
+              )}
+              {live.linkedinUrl && (
+                <li>
+                  <a
+                    href={live.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-teal-300 transition-colors"
+                  >
+                    LinkedIn
+                  </a>
+                </li>
+              )}
+            </ul>
           </div>
-
-          {/* Social Media Column */}
-          <div className="lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-              Follow Pragathi Learnspaces
-            </h4>
-            <a
-              href={instaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition-colors"
-            >
-              <Instagram className="w-4 h-4 text-teal-300" />
-              <span>Instagram: {instaHandle}</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
-            </a>
-
-            <div className="pt-4">
-              <Link
-                href="/login"
-                className="inline-flex items-center space-x-1.5 text-xs text-slate-400 hover:text-teal-300 transition-colors"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Admin & Staff Access</span>
-              </Link>
-            </div>
-          </div>
-
         </div>
 
-        {/* Bottom Bar */}
-        <div className="mt-12 pt-8 border-t border-slate-800 text-center sm:flex sm:justify-between sm:items-center text-xs text-slate-400">
-          <p>© 2026 PRAGATHI LEARNSPACES PRIVATE LIMITED. All Rights Reserved.</p>
-          <p className="mt-2 sm:mt-0">
-            Pragathi Learnspaces Foundation Program • Next-Generation Learning Spaces
-          </p>
+        {(live.privacyNotice || live.termsNotice) && (
+          <div className="mt-8 pt-6 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-6 text-[11px] text-slate-400">
+            {live.privacyNotice && (
+              <div>
+                <div className="font-semibold text-slate-200 mb-1">Privacy Notice</div>
+                <p className="leading-relaxed">{live.privacyNotice}</p>
+              </div>
+            )}
+            {live.termsNotice && (
+              <div>
+                <div className="font-semibold text-slate-200 mb-1">Terms Notice</div>
+                <p className="leading-relaxed">{live.termsNotice}</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="mt-8 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
+          <div>
+            © {new Date().getFullYear()} {legalName}. All rights reserved.
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/contact" className="hover:text-white transition-colors">
+              Contact Office
+            </Link>
+            <Link href="/verify-certificate" className="hover:text-white transition-colors">
+              Certificate Verification
+            </Link>
+            <Link href="/admin" className="hover:text-white transition-colors">
+              Admin Portal
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

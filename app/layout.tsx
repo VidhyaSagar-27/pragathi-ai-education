@@ -16,9 +16,9 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/',
   },
-  title: 'Pragathi Learnspaces | Empowering Students for the AI-Powered Future',
+  title: 'Pragathi Learnspaces | Learn • Explore • Create',
   description:
-    'Pragathi Learnspaces (PRAGATHI LEARNSPACES PRIVATE LIMITED) is an Artificial Intelligence education and experiential learning initiative empowering school students with practical AI, machine learning, and future-ready skills.',
+    'PRAGATHI LEARNSPACES PRIVATE LIMITED — Empowering Education. Enabling Technology. Driving Innovation. Learn • Explore • Create.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
@@ -28,31 +28,35 @@ export const metadata: Metadata = {
   keywords: [
     'Pragathi Learnspaces',
     'PRAGATHI LEARNSPACES PRIVATE LIMITED',
-    'Artificial Intelligence Education',
-    'AI Education for Students',
-    'AI Foundation Program',
-    'Future-Ready Skills',
-    'Technology Education',
-    'Pragathi AI',
-    'School AI Curriculum',
+    'Learn Explore Create',
+    'Education and Training',
+    'Software and Technology',
+    'Digital and Creative Services',
+    'Research and Innovation',
   ],
   authors: [{ name: 'PRAGATHI LEARNSPACES PRIVATE LIMITED' }],
   icons: {
-    icon: '/favicon.png',
-    apple: '/favicon.png',
+    icon: [
+      { url: '/favicon.ico?v=3', sizes: 'any' },
+      { url: '/favicon-16x16.png?v=3', type: 'image/png', sizes: '16x16' },
+      { url: '/favicon-32x32.png?v=3', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-48x48.png?v=3', type: 'image/png', sizes: '48x48' },
+    ],
+    shortcut: '/favicon.ico?v=3',
+    apple: [{ url: '/apple-touch-icon.png?v=3', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
-    title: 'Pragathi Learnspaces | Empowering Students for the AI-Powered Future',
+    title: 'Pragathi Learnspaces | Learn • Explore • Create',
     description:
-      'Pragathi Learnspaces: Empowering school students with artificial intelligence, machine learning, and future-ready skills.',
+      'PRAGATHI LEARNSPACES PRIVATE LIMITED — Empowering Education. Enabling Technology. Driving Innovation.',
     url: 'https://pragathi-learnspaces.vercel.app',
     siteName: 'Pragathi Learnspaces',
     images: [
       {
         url: '/images/logo.png',
-        width: 800,
-        height: 800,
-        alt: 'Pragathi Learnspaces Official Logo',
+        width: 1024,
+        height: 1024,
+        alt: 'PRAGATHI LEARNSPACES PRIVATE LIMITED Official Logo',
       },
     ],
     locale: 'en_IN',

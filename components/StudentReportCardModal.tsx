@@ -84,7 +84,7 @@ export default function StudentReportCardModal({
             <div className="flex items-center space-x-4">
               <img
                 src="/images/logo.png"
-                alt="PRAGATHI AI"
+                alt="Pragathi Learnspaces Official Logo"
                 className="h-16 w-auto object-contain"
               />
               <div>
@@ -206,7 +206,7 @@ export default function StudentReportCardModal({
               <span className="text-xs font-black text-slate-700 uppercase tracking-wider">
                 Module Evaluation & Assessment Scores
               </span>
-              <span className="text-[10px] font-bold text-slate-500">Graded by Pragathi AI Rubric</span>
+              <span className="text-[10px] font-bold text-slate-500">Graded by Pragathi Learnspaces Rubric</span>
             </div>
             <table className="w-full text-xs text-left">
               <thead>
@@ -241,7 +241,7 @@ export default function StudentReportCardModal({
             <div>
               <div className="h-10 border-b border-slate-400 mx-6"></div>
               <span className="block mt-1 font-bold text-slate-700">Class Instructor</span>
-              <span className="text-[10px] text-slate-400">Pragathi AI Faculty</span>
+              <span className="text-[10px] text-slate-400">Pragathi Learnspaces Faculty</span>
             </div>
             <div className="flex flex-col items-center justify-center">
               <div className="w-12 h-12 rounded-full border-2 border-dashed border-teal-700 flex items-center justify-center text-[10px] font-black text-teal-800 uppercase">

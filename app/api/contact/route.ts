@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Thank you for contacting PRAGATHI AI! Your message has been received.',
+      message: 'Thank you for contacting Pragathi Learnspaces! Your message has been received.',
     });
   } catch (error) {
     console.error('Contact submission error:', error);

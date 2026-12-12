@@ -49,7 +49,7 @@ export default function ActivitiesSection({ activities = [] }: ActivitiesProps) 
             Experiential Learning
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 tracking-tight">
-            PRAGATHI AI Activities & Labs
+            Pragathi Learnspaces Activities &amp; Labs
           </h2>
           <p className="text-lg text-slate-600 mt-3 leading-relaxed">
             Curated hands-on experiences, algorithmic problem-solving tasks, and collaborative team challenges.
@@ -112,7 +112,7 @@ export default function ActivitiesSection({ activities = [] }: ActivitiesProps) 
               <Sparkles className="w-8 h-8" />
             </div>
             <h3 className="text-xl font-bold text-slate-900 mb-2">
-              PRAGATHI AI Activities Coming Soon
+              Student Activities Coming Soon
             </h3>
             <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
               Real classroom activities, team hackathons, and challenge briefs will be published here as session schedules are released.

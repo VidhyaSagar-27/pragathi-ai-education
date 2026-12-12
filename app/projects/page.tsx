@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PageHeaderNav from '@/components/PageHeaderNav';
 import {
   Cpu,
   ExternalLink,
@@ -79,36 +80,42 @@ export default function ProjectsShowcasePage() {
       <Navbar />
 
       <main className="flex-grow">
-        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-teal-950 text-white py-14 sm:py-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto text-center space-y-4">
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">
-              <Cpu className="w-4 h-4" />
-              <span>Student Projects &amp; Applied Capstones</span>
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
-              Pragathi Innovation Showcase
-            </h1>
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Practical computer vision, natural language processing, and AI safety capstones built across school cohorts and open learner tracks.
-            </p>
-            <div className="pt-2 flex flex-wrap justify-center gap-3">
-              <Link
-                href="/playground"
-                className="px-5 py-2.5 bg-teal-400 hover:bg-teal-300 text-slate-950 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center space-x-1.5"
-              >
-                <span>Open Interactive AI Playground</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              {user && (
-                <button
-                  type="button"
-                  onClick={() => setShowForm(!showForm)}
-                  className="px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center space-x-1.5 cursor-pointer"
+        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-teal-950 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto space-y-6">
+            <PageHeaderNav
+              variant="dark"
+              breadcrumbs={[{ label: 'Student Projects' }]}
+            />
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">
+                <Cpu className="w-4 h-4" />
+                <span>Student Projects &amp; Showcase</span>
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
+                Pragathi Innovation Showcase
+              </h1>
+              <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                Approved student projects and hands-on learning prototypes reviewed by PRAGATHI LEARNSPACES PRIVATE LIMITED faculty.
+              </p>
+              <div className="pt-2 flex flex-wrap justify-center gap-3">
+                <Link
+                  href="/playground"
+                  className="px-5 py-2.5 bg-teal-400 hover:bg-teal-300 text-slate-950 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center space-x-1.5"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Submit Capstone Project</span>
-                </button>
-              )}
+                  <span>Open Interactive AI Playground</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => setShowForm(!showForm)}
+                    className="px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center space-x-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Submit Student Project</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </section>
@@ -204,6 +211,18 @@ export default function ProjectsShowcasePage() {
           {loading ? (
             <div className="flex justify-center py-12">
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-teal-600" />
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-teal-50 text-teal-700 border border-teal-100 flex items-center justify-center mx-auto">
+                <Cpu className="w-7 h-7" />
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                No Published Student Projects Yet
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Verified student showcase projects will appear here after faculty review and administrative approval.
+              </p>
             </div>
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

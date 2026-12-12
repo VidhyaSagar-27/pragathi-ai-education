@@ -7,6 +7,7 @@ import {
   Send,
   Bot,
   User,
+  MessageCircle,
   Minimize2,
   Maximize2,
   HelpCircle,
@@ -105,22 +106,16 @@ export default function AiChatbot() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 print:hidden font-sans">
-      {/* Launcher Button */}
+    <div className="fixed bottom-4 right-4 z-40 print:hidden font-sans">
+      {/* Compact Unobtrusive Launcher */}
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="group relative flex items-center space-x-2.5 px-4 py-3 bg-gradient-to-r from-teal-600 to-teal-800 hover:from-teal-500 hover:to-teal-700 text-white rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-white/20"
+          title="Assistant — Pragathi Learnspaces"
           aria-label="Open Pragathi Learnspaces Assistant"
+          className="flex items-center justify-center w-11 h-11 rounded-full bg-[#0a2540] hover:bg-[#113961] text-white shadow-md hover:shadow-lg border border-white/15 transition-colors"
         >
-          <div className="relative">
-            <Sparkles className="w-5 h-5 text-amber-300 animate-pulse" />
-            <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
-            </span>
-          </div>
-          <span className="text-xs font-black tracking-wide hidden sm:inline">Ask Pragathi Learnspaces</span>
+          <MessageCircle className="w-5 h-5 text-teal-300" />
         </button>
       )}
 

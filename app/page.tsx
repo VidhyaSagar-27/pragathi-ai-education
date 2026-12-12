@@ -1,39 +1,53 @@
 import React from 'react';
-import { getDb, getFallbackPublicData } from '@/lib/db';
-import { INBUILT_COURSES, INBUILT_SERVICES } from '@/lib/db/initialContent';
+import type { Metadata } from 'next';
 import HomeClient from './HomeClient';
+import { getDb, getFallbackPublicData } from '@/lib/db';
+import { DatabaseSchema } from '@/lib/db/types';
+import {
+  COMPANY_IDENTITY,
+  resolveCompanySettings,
+  resolveCorporateDivisions,
+} from '@/lib/company/identity';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
-export default async function HomePage() {
+export const metadata: Metadata = {
+  title: `${COMPANY_IDENTITY.brandName} | ${COMPANY_IDENTITY.legalName}`,
+  description: COMPANY_IDENTITY.heroDescription,
+  alternates: { canonical: 'https://pragathi-learnspaces.vercel.app/' },
+};
+
+export default async function Home() {
+  let dbData: Partial<DatabaseSchema> = getFallbackPublicData();
   try {
-    const db = await getDb();
-
-    const publicData = {
-      settings: db.settings || getFallbackPublicData().settings,
-      modules: (db.modules && db.modules.length > 0) ? db.modules : getFallbackPublicData().modules,
-      activities: (db.activities || []).filter((a) => a.isPublished),
-      gallery: (db.gallery || []).filter((g) => g.isPublished),
-      achievements: (db.achievements || []).filter((a) => a.isPublished),
-      testimonials: (db.testimonials || []).filter((t) => t.isPublished),
-      services: (db.serviceCatalog && db.serviceCatalog.length > 0 ? db.serviceCatalog : INBUILT_SERVICES).filter(
-        (s) => s.isPublished
-      ),
-      coursesCount: (db.courses && db.courses.length > 0 ? db.courses : INBUILT_COURSES).filter((c) => c.isPublished)
-        .length,
-    };
-
-    return <HomeClient initialData={publicData} />;
-  } catch (error) {
-    console.error('Failed to load database for homepage, using fallback:', error);
-    return (
-      <HomeClient
-        initialData={{
-          ...getFallbackPublicData(),
-          services: INBUILT_SERVICES,
-          coursesCount: INBUILT_COURSES.length,
-        }}
-      />
-    );
+    dbData = await getDb();
+  } catch {
+    // Fallback cleanly to initial company snapshot
   }
+
+  const settings = resolveCompanySettings(dbData.settings);
+  const divisions = resolveCorporateDivisions(settings.corporateDivisions).filter(
+    (d) => d.isPublished !== false && !d.archived
+  );
+
+  const publishedProjects = (dbData.studentProjects || []).filter(
+    (p) => p.isPublished === true && !p.archived
+  );
+  const publishedActivities = (dbData.activities || []).filter(
+    (a) => a.isPublished !== false && !a.archived
+  );
+  const publishedGallery = (dbData.gallery || []).filter(
+    (g) => g.isPublished !== false && !g.archived
+  );
+
+  return (
+    <HomeClient
+      settings={settings}
+      divisions={divisions}
+      publishedProjects={publishedProjects}
+      publishedActivities={publishedActivities}
+      publishedGallery={publishedGallery}
+    />
+  );
 }

@@ -60,7 +60,7 @@ export default function AdminMessagesPage() {
           Contact Inquiries & Messages
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Direct inquiries submitted via the public contact section of the PRAGATHI AI website.
+          Direct enquiries submitted via the public contact section of the Pragathi Learnspaces website.
         </p>
       </div>
 

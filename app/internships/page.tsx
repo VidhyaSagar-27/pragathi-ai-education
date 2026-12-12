@@ -3,6 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PageHeaderNav from '@/components/PageHeaderNav';
+import ServiceEnquiryForm from '@/components/ServiceEnquiryForm';
+import Link from 'next/link';
 import {
   Briefcase,
   MapPin,
@@ -81,18 +84,24 @@ export default function InternshipsPage() {
       <Navbar />
 
       <main className="flex-grow">
-        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-indigo-950 text-white py-14 sm:py-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto text-center space-y-4">
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">
-              <Briefcase className="w-4 h-4" />
-              <span>PRAGATHI LEARNSPACES PRIVATE LIMITED • Careers &amp; Fellowships</span>
+        <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-indigo-950 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto space-y-6">
+            <PageHeaderNav
+              variant="dark"
+              breadcrumbs={[{ label: 'Internships & Careers' }]}
+            />
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">
+                <Briefcase className="w-4 h-4" />
+                <span>PRAGATHI LEARNSPACES PRIVATE LIMITED • Careers &amp; Internships</span>
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
+                Internships &amp; Careers
+              </h1>
+              <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                Explore opportunities to learn, contribute and grow with Pragathi Learnspaces.
+              </p>
             </div>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
-              Internships, Fellowships &amp; Applied AI Careers
-            </h1>
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Work directly with our academic and software engineering teams on AI education, scalable PostgreSQL platforms, and mentored capstone labs.
-            </p>
           </div>
         </section>
 
@@ -100,6 +109,30 @@ export default function InternshipsPage() {
           {loading ? (
             <div className="flex justify-center py-16">
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-teal-600" />
+            </div>
+          ) : internships.length === 0 ? (
+            <div className="max-w-4xl mx-auto space-y-8">
+              <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 sm:p-8 flex flex-col sm:flex-row items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center shrink-0">
+                  <Briefcase className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="text-lg sm:text-xl font-bold text-[#0a2540]">
+                    No Published Vacancies Currently Listed
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    There are currently no open internship or recruitment vacancies listed. Submitting
+                    your profile below registers a general expression of interest for future
+                    consideration and does not indicate open recruitment or guaranteed placement.
+                  </p>
+                </div>
+              </div>
+
+              <ServiceEnquiryForm
+                source="CAREER_INTEREST"
+                defaultCategory="Internships & Careers"
+                ctaLabel="Register General Interest"
+              />
             </div>
           ) : (
             <div className="grid lg:grid-cols-12 gap-8 items-start">

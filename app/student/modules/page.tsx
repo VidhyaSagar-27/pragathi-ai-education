@@ -138,7 +138,7 @@ export default function StudentModulesPage() {
               </div>
               <div className="mt-4 pt-4 border-t border-teal-100/80 text-[11px] text-teal-700 flex items-center space-x-1">
                 <CheckCircle2 className="w-4 h-4 text-teal-600" />
-                <span>Standardized PRAGATHI AI Syllabus</span>
+                <span>Standardized Pragathi Learnspaces Syllabus</span>
               </div>
             </div>
           </div>

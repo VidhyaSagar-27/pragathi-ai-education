@@ -31,8 +31,8 @@ export default function AdminSettingsPage() {
   const [success, setSuccess] = useState(false);
 
   // WhatsApp Automation Testing State
-  const [testPhone, setTestPhone] = useState('9618611522');
-  const [testType, setTestType] = useState<'CREDENTIALS' | 'OTP' | 'CUSTOM'>('CREDENTIALS');
+  const [testPhone, setTestPhone] = useState('');
+  const [testType, setTestType] = useState<'CREDENTIALS' | 'OTP' | 'CUSTOM'>('CUSTOM');
   const [testCustomMsg, setTestCustomMsg] = useState('');
   const [sendingWa, setSendingWa] = useState(false);
   const [waResult, setWaResult] = useState<any | null>(null);
@@ -40,9 +40,9 @@ export default function AdminSettingsPage() {
 
   // Email Automation Testing State
   const [testEmailAddr, setTestEmailAddr] = useState('');
-  const [testEmailSubject, setTestEmailSubject] = useState('PRAGATHI AI System Test Notice');
+  const [testEmailSubject, setTestEmailSubject] = useState('Pragathi Learnspaces System Test Notice');
   const [testEmailBody, setTestEmailBody] = useState(
-    'This is a verification dispatch from the PRAGATHI AI automated notification system.'
+    'This is a verification dispatch from the Pragathi Learnspaces automated notification system.'
   );
   const [sendingEmail, setSendingEmail] = useState(false);
   const [emailResult, setEmailResult] = useState<any | null>(null);
@@ -66,9 +66,9 @@ export default function AdminSettingsPage() {
         }
         if (!s.emailConfig) {
           s.emailConfig = {
-            provider: 'RESEND',
+            provider: 'GMAIL_API',
             resendApiKey: '',
-            fromEmail: 'admissions@pragathiai.com',
+            fromEmail: 'pragathilearnspaces@gmail.com',
             smtpHost: '',
             smtpPort: 587,
             smtpUser: '',
@@ -79,7 +79,7 @@ export default function AdminSettingsPage() {
           s.gmailConfig = {
             clientId: '',
             clientSecret: '',
-            authorizedEmail: 'hello.pragathiai@gmail.com',
+            authorizedEmail: 'pragathilearnspaces@gmail.com',
           };
         }
         setSettings(s);
@@ -102,9 +102,9 @@ export default function AdminSettingsPage() {
 
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('gmail') === 'connected') {
-        const acc = params.get('account') || 'hello.pragathiai@gmail.com';
-        setGmailBanner(`Google account (${acc}) successfully connected via Google OAuth 2.0! Automated emails will now be dispatched from this account.`);
+      if (params.get('gmail_connected') === 'true' || params.get('gmail') === 'connected') {
+        const acc = params.get('email') || params.get('account') || 'pragathilearnspaces@gmail.com';
+        setGmailBanner(`Google account (${acc}) successfully connected via Google OAuth 2.0!`);
       }
       if (params.get('gmail_error')) {
         setGmailErrorBanner(`Google OAuth Error: ${params.get('gmail_error')}`);
@@ -178,13 +178,13 @@ export default function AdminSettingsPage() {
 
     let msg = '';
     if (testType === 'CREDENTIALS') {
-      msg = `*PRAGATHI LEARNSPACES - ADMISSION APPROVED*\n\nDear Student,\nCongratulations! Your application has been approved by the administration.\n\nHere are your official login credentials:\nStudent Name: Student\nLogin Email / ID: student@pragathiai.student\nPassword: Pragathi2026!\n\n👉 Direct 1-Click Access to Student Portal:\nhttps://pragathi-learnspaces.vercel.app/register?tab=status\n\n👉 Portal Login:\nhttps://pragathi-learnspaces.vercel.app/login?email=student@pragathiai.student&role=STUDENT\n\nPlease access your student dashboard and begin your learning journey!`;
+      msg = `Pragathi Learnspaces — Test Portal Access Notice\n\nOfficial Portal Login:\nhttps://pragathi-learnspaces.vercel.app/login\n\nOfficial Office Support: +91 9347758057`;
     } else if (testType === 'OTP') {
-      msg = `Your PRAGATHI AI verification code for portal access is: ${Math.floor(
+      msg = `Your Pragathi Learnspaces verification code is: ${Math.floor(
         100000 + Math.random() * 900000
       )}. Valid for 10 minutes. Do not share this code.`;
     } else {
-      msg = testCustomMsg || 'Hello from PRAGATHI AI Automated Notification System! Your learning journey awaits.';
+      msg = testCustomMsg || 'Hello from Pragathi Learnspaces! This is a test notification.';
     }
 
     try {
@@ -194,7 +194,7 @@ export default function AdminSettingsPage() {
         body: JSON.stringify({
           recipientMobile: testPhone,
           message: msg,
-          templateName: `PRAGATHI AI ${testType} Automated Alert`,
+          templateName: `Pragathi Learnspaces ${testType} Test Alert`,
         }),
       });
 
@@ -366,13 +366,13 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Secondary Phone (+91) *
+                Secondary Phone (Optional)
               </label>
               <input
                 type="text"
-                required
-                value={settings.phoneSecondary}
+                value={settings.phoneSecondary || ''}
                 onChange={(e) => setSettings({ ...settings, phoneSecondary: e.target.value })}
+                placeholder="Optional alternate phone"
                 className="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono focus:bg-white focus:ring-2 focus:ring-teal-500"
               />
             </div>
@@ -394,13 +394,13 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Official Instagram Handle *
+                Official Instagram Handle (Optional)
               </label>
               <input
                 type="text"
-                required
-                value={settings.instagramHandle}
+                value={settings.instagramHandle || ''}
                 onChange={(e) => setSettings({ ...settings, instagramHandle: e.target.value })}
+                placeholder="e.g. @pragathilearnspaces"
                 className="w-full text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500"
               />
             </div>
@@ -451,7 +451,7 @@ export default function AdminSettingsPage() {
                   />
                   <div>
                     <span className="block font-bold">QR Linked Devices</span>
-                    <span className="text-[10px] text-slate-500 block">Your WhatsApp (+91 9618611522)</span>
+                    <span className="text-[10px] text-slate-500 block">WhatsApp Web Linked Account</span>
                   </div>
                 </label>
 
@@ -498,11 +498,11 @@ export default function AdminSettingsPage() {
                 <div className="p-3.5 bg-emerald-50/80 border border-emerald-300 rounded-xl text-xs space-y-2">
                   <div className="font-bold text-emerald-950 flex items-center space-x-1.5">
                     <Sparkles className="w-4 h-4 text-emerald-600" />
-                    <span>How to Link Your Personal WhatsApp (+91 9618611522) with QR Code</span>
+                    <span>How to Link Your WhatsApp Gateway Device</span>
                   </div>
                   <ol className="list-decimal list-inside space-y-1 text-emerald-900 text-[11px] leading-relaxed">
                     <li>
-                      Create a free trial instance at{' '}
+                      Create an instance at{' '}
                       <a
                         href="https://ultramsg.com/"
                         target="_blank"
@@ -513,7 +513,7 @@ export default function AdminSettingsPage() {
                       </a>.
                     </li>
                     <li>
-                      Open WhatsApp on your phone (<strong>9618611522</strong>) → tap <strong>Settings (or ⋮)</strong> → <strong>Linked Devices</strong> → <strong>Link a Device</strong>.
+                      Open WhatsApp on your authorized business device → tap <strong>Settings (or ⋮)</strong> → <strong>Linked Devices</strong> → <strong>Link a Device</strong>.
                     </li>
                     <li>
                       Point your camera and scan the QR code displayed in your UltraMsg dashboard.
@@ -643,10 +643,17 @@ export default function AdminSettingsPage() {
               </h3>
             </div>
             {gm.refreshToken ? (
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 flex items-center space-x-1.5 self-start sm:self-auto">
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Connected: {gm.authorizedEmail || 'hello.pragathiai@gmail.com'}</span>
-              </span>
+              gm.authorizedEmail?.toLowerCase() === 'pragathilearnspaces@gmail.com' ? (
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 flex items-center space-x-1.5 self-start sm:self-auto">
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Connected: pragathilearnspaces@gmail.com</span>
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 flex items-center space-x-1.5 self-start sm:self-auto">
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Active on {gm.authorizedEmail || 'legacy account'} • Authorize pragathilearnspaces@gmail.com to complete migration</span>
+                </span>
+              )
             ) : (
               <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 self-start sm:self-auto">
                 Gmail OAuth Not Connected
@@ -654,7 +661,7 @@ export default function AdminSettingsPage() {
             )}
           </div>
           <p className="text-xs text-slate-500">
-            Automated email sending from <strong>hello.pragathiai@gmail.com</strong> via Google OAuth 2.0 Gmail API, with Resend and SMTP as optional fallbacks.
+            Official Target Sender: <strong>pragathilearnspaces@gmail.com</strong> via Google OAuth 2.0 Gmail API (with existing connection preserved until migrated).
           </p>
 
           {/* 1. Official Google OAuth 2.0 (Gmail API) */}
@@ -668,14 +675,14 @@ export default function AdminSettingsPage() {
                   </span>
                 </h4>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Sends admission credentials and scorecards directly from <strong>hello.pragathiai@gmail.com</strong> without manual sending.
+                  Sends OTPs, admission notices, receipts, and communications from <strong>pragathilearnspaces@gmail.com</strong>.
                 </p>
               </div>
               {gm.refreshToken && (
                 <button
                   type="button"
                   onClick={() => {
-                    if (confirm('Disconnect Google OAuth for hello.pragathiai@gmail.com?')) {
+                    if (confirm(`Disconnect Google OAuth for ${gm.authorizedEmail || 'this Gmail account'}? Make sure the replacement email is ready before disconnecting.`)) {
                       updateGmail({ refreshToken: '', accessToken: '' });
                     }
                   }}
@@ -747,11 +754,11 @@ export default function AdminSettingsPage() {
                 {gm.refreshToken ? (
                   <span className="text-emerald-700 font-bold flex items-center space-x-1">
                     <Check className="w-4 h-4 text-emerald-600" />
-                    <span>Google OAuth 2.0 is active. Emails dispatch automatically from hello.pragathiai@gmail.com.</span>
+                    <span>Google OAuth 2.0 active ({gm.authorizedEmail || 'connected account'}). Target: pragathilearnspaces@gmail.com.</span>
                   </span>
                 ) : (
                   <span>
-                    1. Enter Client ID & Secret &nbsp;→&nbsp; 2. Click Save Settings &nbsp;→&nbsp; 3. Click Authorize.
+                    1. Enter Client ID &amp; Secret → 2. Save Settings → 3. Authorize pragathilearnspaces@gmail.com.
                   </span>
                 )}
               </div>
@@ -772,9 +779,9 @@ export default function AdminSettingsPage() {
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>
-                  {gm.refreshToken
-                    ? 'Re-Authorize hello.pragathiai@gmail.com'
-                    : 'Authorize hello.pragathiai@gmail.com'}
+                  {gm.authorizedEmail?.toLowerCase() === 'pragathilearnspaces@gmail.com' && gm.refreshToken
+                    ? 'Re-Authorize pragathilearnspaces@gmail.com'
+                    : 'Authorize pragathilearnspaces@gmail.com'}
                 </span>
               </a>
             </div>
@@ -805,9 +812,9 @@ export default function AdminSettingsPage() {
                 </label>
                 <input
                   type="email"
-                  value={em.fromEmail || 'hello.pragathiai@gmail.com'}
+                  value={em.fromEmail || 'pragathilearnspaces@gmail.com'}
                   onChange={(e) => updateEmail({ fromEmail: e.target.value })}
-                  placeholder="hello.pragathiai@gmail.com"
+                  placeholder="pragathilearnspaces@gmail.com"
                   className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500"
                 />
               </div>
@@ -845,7 +852,7 @@ export default function AdminSettingsPage() {
                     type="text"
                     value={em.smtpUser || ''}
                     onChange={(e) => updateEmail({ smtpUser: e.target.value })}
-                    placeholder="hello.pragathiai@gmail.com"
+                    placeholder="pragathilearnspaces@gmail.com"
                     className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg"
                   />
                 </div>
@@ -863,8 +870,8 @@ export default function AdminSettingsPage() {
             <div className="p-2 bg-white rounded-xl border border-slate-200 shadow-sm">
               <img
                 src="/images/logo.png"
-                alt="PRAGATHI AI"
-                className="h-[54px] w-auto object-contain"
+                alt="Pragathi Learnspaces Official Logo"
+                className="h-[64px] w-auto object-contain"
               />
             </div>
             <div className="text-xs text-slate-500">
@@ -924,8 +931,8 @@ export default function AdminSettingsPage() {
                   <a
                     href={`https://wa.me/91${testPhone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
                       testType === 'CREDENTIALS'
-                        ? `*PRAGATHI LEARNSPACES - ADMISSION APPROVED*\n\nDear Student,\nCongratulations! Your application has been approved by the administration.\n\nHere are your official login credentials:\nStudent Name: Student\nLogin Email / ID: student@pragathiai.student\nPassword: Pragathi2026!\n\n👉 Direct 1-Click Access to Student Portal:\nhttps://pragathi-learnspaces.vercel.app/register?tab=status\n\n👉 Portal Login:\nhttps://pragathi-learnspaces.vercel.app/login?email=student@pragathiai.student&role=STUDENT\n\nPlease access your student dashboard and begin your learning journey!`
-                        : testCustomMsg || 'Hello from PRAGATHI LEARNSPACES Automated Notification System!'
+                        ? `Pragathi Learnspaces — Test Portal Access Notice\n\nOfficial Login:\nhttps://pragathi-learnspaces.vercel.app/login\n\nOffice Contact: +91 9347758057`
+                        : testCustomMsg || 'Hello from Pragathi Learnspaces Automated Notification System!'
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -955,7 +962,7 @@ export default function AdminSettingsPage() {
                 required
                 value={testPhone}
                 onChange={(e) => setTestPhone(e.target.value)}
-                placeholder="e.g. 9618611522"
+                placeholder="Enter test recipient mobile (e.g. +91 9347758057)"
                 className="w-full text-xs px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono focus:bg-white focus:ring-2 focus:ring-emerald-500"
               />
             </div>
@@ -1018,7 +1025,7 @@ export default function AdminSettingsPage() {
                   <span>Real Email Dispatched Successfully!</span>
                 </p>
                 <p className="text-[11px] text-teal-700">
-                  Delivered to {testEmailAddr} via Official Gmail API (from hello.pragathiai@gmail.com).
+                  Delivered to {testEmailAddr} via {gm.authorizedEmail ? `Gmail OAuth (${gm.authorizedEmail})` : 'configured email gateway'}.
                 </p>
                 {(emailResult.delivery?.email?.messageId || emailResult.automation?.EMAIL?.providerMessageId) && (
                   <p className="text-[10px] text-slate-500 font-mono">

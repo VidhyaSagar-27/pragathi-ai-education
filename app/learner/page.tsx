@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PageHeaderNav from '@/components/PageHeaderNav';
 import {
   BookOpen,
   Sparkles,
@@ -65,7 +66,12 @@ export default function LearnerDashboardPage() {
     <div className="flex flex-col min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full space-y-8">
+      <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full space-y-6">
+        <PageHeaderNav
+          dashboardHref="/learner"
+          dashboardLabel="Learner Dashboard"
+          breadcrumbs={[{ label: 'Open Learner Portal' }]}
+        />
         {/* Top Personalized Banner */}
         <div className="rounded-3xl bg-gradient-to-r from-brand-navy via-slate-900 to-teal-900 text-white p-6 sm:p-10 shadow-elevated flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
@@ -122,7 +128,7 @@ export default function LearnerDashboardPage() {
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
             <span className="text-xs font-semibold text-slate-500">Average Progress</span>
             <p className="text-3xl font-black text-emerald-700 mt-1">{avgProgress}%</p>
-            <span className="text-[11px] text-slate-500">Saved in PostgreSQL</span>
+            <span className="text-[11px] text-slate-500">Saved to your profile</span>
           </div>
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
             <span className="text-xs font-semibold text-slate-500">Batch Status</span>

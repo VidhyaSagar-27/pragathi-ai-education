@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb, updateDb, noCacheHeaders, recordSecurityAuditLog } from '@/lib/db';
-import { INBUILT_INTERNSHIPS } from '@/lib/db/initialContent';
 import { InternshipApplication, CrmLeadRecord } from '@/lib/db/types';
 import { checkRateLimitDistributed, getClientIp } from '@/lib/security/rateLimit';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
@@ -12,8 +11,7 @@ export const revalidate = 0;
 
 export async function GET() {
   const db = await getDb();
-  const raw = db.internships && db.internships.length > 0 ? db.internships : INBUILT_INTERNSHIPS;
-  const internships = raw.filter((i) => i.isPublished);
+  const internships = (db.internships || []).filter((i) => i.isPublished && !i.archived);
   return NextResponse.json({ internships }, { headers: noCacheHeaders });
 }
 
@@ -73,10 +71,9 @@ export async function POST(req: NextRequest) {
     let createdAppId = '';
 
     await updateDb((dbState) => {
-      if (!dbState.internships || dbState.internships.length === 0) {
-        dbState.internships = [...INBUILT_INTERNSHIPS];
-      }
-      const role = dbState.internships.find((i) => i.id === internshipId && i.status === 'OPEN');
+      const role = (dbState.internships || []).find(
+        (i) => i.id === internshipId && i.isPublished && !i.archived && i.status === 'OPEN'
+      );
       if (!role) throw new Error('Selected internship opening is unavailable.');
 
       if (!dbState.internshipApplications) dbState.internshipApplications = [];

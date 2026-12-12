@@ -418,7 +418,7 @@ export default function StudentQuizzesPage() {
           Module Assessments & Quizzes
         </h1>
         <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-          Test your mastery across all 7 PRAGATHI AI modules with multi-mode assessments including MCQs, Fill-in-the-Blanks, and Theory essays. Results and detailed feedback are evaluated and declared instantly.
+          Test your understanding across all 7 Pragathi Learnspaces modules with multi-mode assessments including MCQs, Fill-in-the-Blanks, and Theory questions. Results and feedback are evaluated and displayed clearly.
         </p>
       </div>
 

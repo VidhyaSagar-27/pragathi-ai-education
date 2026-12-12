@@ -1,14 +1,15 @@
 /**
- * PRAGATHI AI — Google OAuth 2.0 & Gmail API Automation Engine
- * Authorized Email: hello.pragathiai@gmail.com
+ * Pragathi Learnspaces — Google OAuth 2.0 & Gmail API Automation Engine
+ * Target Official Account: pragathilearnspaces@gmail.com
  * Official Production Redirect URI: https://pragathi-learnspaces.vercel.app/api/auth/google/callback
  */
 
 import { getDb, updateDb } from '@/lib/db';
 import { GmailConfig } from '@/lib/db/types';
 import { isOutboundMessagingDisabled, recordBlockedOutboundMessage } from '@/lib/security/stagingGuard';
+import { COMPANY_IDENTITY } from '@/lib/company/identity';
 
-export const GMAIL_TARGET_ACCOUNT = 'hello.pragathiai@gmail.com';
+export const GMAIL_TARGET_ACCOUNT = COMPANY_IDENTITY.officialEmail;
 export const PRODUCTION_GOOGLE_REDIRECT_URI =
   'https://pragathi-learnspaces.vercel.app/api/auth/google/callback';
 
@@ -97,7 +98,7 @@ export async function getGoogleAuthUrl(origin?: string, stateToken?: string): Pr
     scope,
     access_type: 'offline', // Required by Google to issue a refresh_token
     prompt: 'consent', // Forces consent screen to guarantee refresh_token is returned
-    login_hint: GMAIL_TARGET_ACCOUNT, // Pre-selects official Pragathi AI Gmail
+    login_hint: GMAIL_TARGET_ACCOUNT, // Pre-selects official pragathilearnspaces@gmail.com account
     state: stateToken || (() => { throw new Error('Signed OAuth stateToken is required'); })(),
   });
 
@@ -243,12 +244,14 @@ export async function getValidAccessToken(): Promise<string> {
 function buildMimeMessage({
   to,
   from,
+  replyTo,
   subject,
   html,
   text,
 }: {
   to: string;
   from: string;
+  replyTo?: string;
   subject: string;
   html: string;
   text?: string;
@@ -258,7 +261,8 @@ function buildMimeMessage({
   const boundary = `====PRAGATHI_BOUNDARY_${Date.now()}====`;
 
   const parts = [
-    `From: PRAGATHI AI <${from}>`,
+    `From: Pragathi Learnspaces <${from}>`,
+    `Reply-To: ${replyTo || GMAIL_TARGET_ACCOUNT}`,
     `To: ${to}`,
     `Subject: ${encodedSubject}`,
     `MIME-Version: 1.0`,
@@ -312,7 +316,14 @@ export async function sendGmailMessage({
     const accessToken = await getValidAccessToken();
     const fromEmail = creds.senderEmail || GMAIL_TARGET_ACCOUNT;
 
-    const mimeString = buildMimeMessage({ to: safeTo, from: fromEmail, subject: safeSubject, html, text });
+    const mimeString = buildMimeMessage({
+      to: safeTo,
+      from: fromEmail,
+      replyTo: GMAIL_TARGET_ACCOUNT,
+      subject: safeSubject,
+      html,
+      text,
+    });
 
     // Base64URL encoding (RFC 4648 §5)
     const raw = Buffer.from(mimeString)

@@ -43,7 +43,7 @@ export default function StudentCertificatesPage() {
             Official Program Certificates
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
-            Official digital certificates awarded for completing PRAGATHI AI foundation modules, exams, and capstone practicals.
+            Official digital certificates awarded for completing Pragathi Learnspaces foundation modules, exams, and practical coursework.
           </p>
         </div>
 
@@ -52,7 +52,7 @@ export default function StudentCertificatesPage() {
             <a
               href={`https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(
                 previewCert.programName
-              )}&organizationName=PRAGATHI%20AI&issueYear=2026&issueMonth=10&certUrl=${encodeURIComponent(
+              )}&organizationName=PRAGATHI%20LEARNSPACES%20PRIVATE%20LIMITED&issueYear=2026&issueMonth=10&certUrl=${encodeURIComponent(
                 `https://pragathiai.com/verify-certificate?id=${previewCert.certificateNumber}`
               )}`}
               target="_blank"
@@ -86,14 +86,16 @@ export default function StudentCertificatesPage() {
               <div>
                 <img
                   src="/images/logo.png"
-                  alt="PRAGATHI AI"
+                  alt="Pragathi Learnspaces Official Logo"
                   className="h-16 w-auto mx-auto object-contain mb-2"
                 />
                 <span className="text-xs font-extrabold uppercase tracking-widest text-teal-700 block">
-                  PRAGATHI AI ACADEMY
+                  {/pragathi ai/i.test(previewCert.programName || '') && previewCert.issueDate < '2026-10-16'
+                    ? 'PRAGATHI AI FOUNDATION PROGRAM'
+                    : 'PRAGATHI LEARNSPACES PRIVATE LIMITED'}
                 </span>
                 <p className="text-[10px] text-slate-400 uppercase tracking-wider">
-                  Future-Ready Artificial Intelligence Education
+                  Learn • Explore • Create
                 </p>
               </div>
 
@@ -133,7 +135,7 @@ export default function StudentCertificatesPage() {
                   target="_blank"
                   className="text-teal-700 font-bold hover:underline inline-flex items-center space-x-0.5"
                 >
-                  <span>pragathiai.com/verify-certificate</span>
+                  <span>pragathi-learnspaces.vercel.app/verify-certificate</span>
                   <ExternalLink className="w-2.5 h-2.5" />
                 </a>
               </div>

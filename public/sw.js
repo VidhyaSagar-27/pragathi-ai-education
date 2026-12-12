@@ -8,8 +8,8 @@ self.addEventListener('push', (event) => {
     const title = data.title || 'Pragathi Learnspaces';
     const options = {
       body: data.message || 'You have a new update from Pragathi Learnspaces.',
-      icon: '/icon-192x192.png',
-      badge: '/favicon-48x48.png',
+      icon: '/icon-192x192.png?v=4',
+      badge: '/favicon-48x48.png?v=4',
       data: {
         url: data.url || '/student',
       },
@@ -22,7 +22,7 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
       self.registration.showNotification('Pragathi Learnspaces', {
         body: text,
-        icon: '/icon-192x192.png',
+        icon: '/icon-192x192.png?v=4',
         data: { url: '/student' },
       })
     );

@@ -37,13 +37,13 @@ export const metadata: Metadata = {
   authors: [{ name: 'PRAGATHI LEARNSPACES PRIVATE LIMITED' }],
   icons: {
     icon: [
-      { url: '/favicon.ico?v=3', sizes: 'any' },
-      { url: '/favicon-16x16.png?v=3', type: 'image/png', sizes: '16x16' },
-      { url: '/favicon-32x32.png?v=3', type: 'image/png', sizes: '32x32' },
-      { url: '/favicon-48x48.png?v=3', type: 'image/png', sizes: '48x48' },
+      { url: '/favicon.ico?v=4', sizes: 'any' },
+      { url: '/favicon-16x16.png?v=4', type: 'image/png', sizes: '16x16' },
+      { url: '/favicon-32x32.png?v=4', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-48x48.png?v=4', type: 'image/png', sizes: '48x48' },
     ],
-    shortcut: '/favicon.ico?v=3',
-    apple: [{ url: '/apple-touch-icon.png?v=3', sizes: '180x180', type: 'image/png' }],
+    shortcut: '/favicon.ico?v=4',
+    apple: [{ url: '/apple-touch-icon.png?v=4', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
     title: 'Pragathi Learnspaces | Learn • Explore • Create',

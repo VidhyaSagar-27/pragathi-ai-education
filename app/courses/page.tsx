@@ -84,17 +84,17 @@ export default function CoursesPage() {
   const completedSet = new Set<string>(activeEnrollment?.completedLessonIds || []);
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col min-h-screen bg-slate-50 pt-16">
       <Navbar />
+      <PageHeaderNav
+        variant="dark"
+        breadcrumbs={[{ label: 'Online Courses' }]}
+      />
 
       <main className="flex-grow">
         {/* Hero */}
         <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-teal-950 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto space-y-6">
-            <PageHeaderNav
-              variant="dark"
-              breadcrumbs={[{ label: 'Online Courses' }]}
-            />
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
               <div className="max-w-2xl space-y-4">
                 <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">

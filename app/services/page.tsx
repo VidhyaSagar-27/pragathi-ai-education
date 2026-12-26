@@ -36,17 +36,16 @@ export default async function ServicesPage() {
   const services = resolveCorporateCatalog(dbData.serviceCatalog);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 pt-16">
       <Navbar />
-      <main className="flex-1 pt-24 pb-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <PageHeaderNav
-            breadcrumbs={[{ label: 'Services & Solutions' }]}
-            backHref="/"
-            backLabel="Back to Home"
-          />
-
-          <header className="mt-6 mb-10 rounded-2xl bg-[#0a2540] text-white p-7 sm:p-10 border border-slate-800">
+      <PageHeaderNav
+        breadcrumbs={[{ label: 'Services & Solutions' }]}
+        backHref="/"
+        backLabel="Back to Home"
+      />
+      <main className="flex-1 pb-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+          <header className="mb-10 rounded-2xl bg-[#0a2540] text-white p-7 sm:p-10 border border-slate-800">
             <span className="inline-block text-xs font-medium uppercase tracking-widest text-teal-300">
               Services &amp; Solutions Directory
             </span>

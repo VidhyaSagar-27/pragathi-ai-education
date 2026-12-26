@@ -80,16 +80,16 @@ export default function InternshipsPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col min-h-screen bg-slate-50 pt-16">
       <Navbar />
+      <PageHeaderNav
+        variant="dark"
+        breadcrumbs={[{ label: 'Internships & Careers' }]}
+      />
 
       <main className="flex-grow">
         <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-indigo-950 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto space-y-6">
-            <PageHeaderNav
-              variant="dark"
-              breadcrumbs={[{ label: 'Internships & Careers' }]}
-            />
             <div className="max-w-4xl mx-auto text-center space-y-4">
               <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">
                 <Briefcase className="w-4 h-4" />

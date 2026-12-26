@@ -38,19 +38,18 @@ export default function LegalDocumentLayout({
   const companionLabel = isPrivacy ? 'Read Terms of Service' : 'Read Privacy Policy';
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pt-16">
       <Navbar />
+      <PageHeaderNav
+        variant="dark"
+        breadcrumbs={[{ label: pageHeading }]}
+        backHref="/"
+        backLabel="Back to Home"
+      />
 
-      <main className="flex-grow pt-16">
-        <section className="bg-[#0a2540] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
+      <main className="flex-grow">
+        <section className="bg-[#0a2540] text-white py-10 sm:py-14 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
           <div className="max-w-6xl mx-auto space-y-6">
-            <PageHeaderNav
-              variant="dark"
-              breadcrumbs={[{ label: pageHeading }]}
-              backHref="/"
-              backLabel="Back to Home"
-            />
-
             <div className="max-w-3xl space-y-4">
               <div className="inline-flex items-center gap-2 text-teal-300 text-xs font-medium uppercase tracking-widest">
                 {isPrivacy ? (

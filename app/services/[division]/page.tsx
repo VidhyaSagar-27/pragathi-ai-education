@@ -66,18 +66,18 @@ export default async function DivisionDetailPage({ params }: DivisionPageProps) 
       : [];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 pt-16">
       <Navbar />
-      <main className="flex-1 pt-24 pb-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <PageHeaderNav
-            breadcrumbs={[
-              { label: 'Services & Solutions', href: '/services' },
-              { label: division.name },
-            ]}
-            backHref="/services"
-            backLabel="Back to All Services"
-          />
+      <PageHeaderNav
+        breadcrumbs={[
+          { label: 'Services & Solutions', href: '/services' },
+          { label: division.name },
+        ]}
+        backHref="/services"
+        backLabel="Back to All Services"
+      />
+      <main className="flex-1 pb-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-10">
 
           {/* Division Hero */}
           <header className="rounded-2xl bg-[#0a2540] text-white p-7 sm:p-10 border border-slate-800">

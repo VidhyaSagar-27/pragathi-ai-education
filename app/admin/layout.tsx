@@ -131,7 +131,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
       {/* Mobile Top Header */}
-      <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+      <div className="md:hidden h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between sticky top-0 z-40">
         <Link href="/" className="flex items-center">
           <BrandLogo variant="light" size="sm" />
         </Link>
@@ -245,7 +245,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Main Admin Area */}
       <main className="flex-1 p-2.5 sm:p-4 md:p-6 lg:p-8 max-w-7xl mx-auto w-full flex flex-col">
         {/* Top Control Bar */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 bg-white p-2.5 sm:px-4 sm:py-2.5 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div
+          data-testid="portal-top-nav"
+          className="sticky top-14 md:top-2 z-30 mb-4 flex flex-wrap items-center justify-between gap-2.5 bg-white/95 backdrop-blur-md p-2.5 sm:px-4 sm:py-2.5 rounded-2xl border border-slate-200/90 shadow-xs"
+        >
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"

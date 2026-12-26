@@ -83,15 +83,16 @@ export default function ParentPortalPage() {
   const child = children[selectedIdx] || null;
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col min-h-screen bg-slate-50 pt-16">
       <Navbar />
+      <PageHeaderNav
+        dashboardHref="/parent"
+        dashboardLabel="Parent Portal"
+        breadcrumbs={[{ label: 'Parent & Guardian Portal' }]}
+      />
 
-      <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full space-y-6">
-        <PageHeaderNav
-          dashboardHref="/parent"
-          dashboardLabel="Parent Portal"
-          breadcrumbs={[{ label: 'Parent & Guardian Portal' }]}
-        />
+      <main className="flex-grow w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
         <div className="rounded-3xl bg-gradient-to-r from-brand-navy via-slate-900 to-indigo-950 text-white p-6 sm:p-10 shadow-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-bold border border-teal-400/30">
@@ -298,6 +299,7 @@ export default function ParentPortalPage() {
               </button>
             </form>
           </div>
+        </div>
         </div>
       </main>
 

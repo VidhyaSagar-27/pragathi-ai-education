@@ -15,14 +15,14 @@ export default async function ActivitiesPage() {
   const activities = (db.activities || []).filter((a) => a.isPublished);
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col min-h-screen bg-slate-50 pt-16">
       <Navbar />
+      <PageHeaderNav variant="dark" breadcrumbs={[{ label: 'Student Activities' }]} />
 
       <main className="flex-grow">
         {/* Page Hero */}
         <section className="bg-gradient-to-br from-brand-navy via-slate-900 to-indigo-950 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
           <div className="max-w-7xl mx-auto relative z-10 space-y-6">
-            <PageHeaderNav variant="dark" breadcrumbs={[{ label: 'Student Activities' }]} />
             <div className="text-center">
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-4">
               <Sparkles className="w-4 h-4" />

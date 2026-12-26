@@ -28,18 +28,18 @@ export default async function PartnershipsPage() {
   const settings = resolveCompanySettings(dbData.settings);
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col min-h-screen bg-slate-50 pt-16">
       <Navbar />
+      <PageHeaderNav
+        variant="dark"
+        breadcrumbs={[{ label: 'Partnerships & Collaboration' }]}
+        backHref="/"
+        backLabel="Back to Home"
+      />
 
-      <main className="flex-grow pt-16">
-        <section className="bg-[#0a2540] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
+      <main className="flex-grow">
+        <section className="bg-[#0a2540] text-white py-10 sm:py-14 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
           <div className="max-w-7xl mx-auto space-y-6">
-            <PageHeaderNav
-              variant="dark"
-              breadcrumbs={[{ label: 'Partnerships & Collaboration' }]}
-              backHref="/"
-              backLabel="Back to Home"
-            />
             <div className="max-w-3xl">
               <div className="inline-flex items-center space-x-2 text-teal-300 text-xs font-medium uppercase tracking-widest mb-2">
                 <Handshake className="w-3.5 h-3.5" />

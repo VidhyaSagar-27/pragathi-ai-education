@@ -47,11 +47,12 @@ function VerifyCertificateContent() {
   }, [initialId]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col min-h-screen bg-slate-50 pt-16">
       <Navbar />
+      <PageHeaderNav breadcrumbs={[{ label: 'Verify Certificate' }]} />
 
-      <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full space-y-6">
-        <PageHeaderNav breadcrumbs={[{ label: 'Verify Certificate' }]} />
+      <main className="flex-grow w-full">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
         <div className="bg-white p-6 sm:p-10 rounded-3xl border border-slate-200 shadow-xs text-center max-w-2xl mx-auto">
           <div className="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center mx-auto mb-3 text-teal-700">
             <ShieldCheck className="w-7 h-7" />
@@ -160,6 +161,7 @@ function VerifyCertificateContent() {
             </div>
           </div>
         )}
+        </div>
       </main>
 
       <Footer />

@@ -399,11 +399,12 @@ function RegisterContent() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col min-h-screen bg-slate-50 pt-16">
       <Navbar />
+      <PageHeaderNav breadcrumbs={[{ label: 'Admissions & Account Setup' }]} />
 
-      <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full">
-        <PageHeaderNav className="mb-6" breadcrumbs={[{ label: 'Admissions & Account Setup' }]} />
+      <main className="flex-grow w-full">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
         {/* Navigation Tabs: Self-Registration, Batch Admissions, Status Lookup */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/80 p-1.5 max-w-3xl mx-auto mb-8 shadow-inner border border-slate-300/60">
           <button
@@ -1534,6 +1535,7 @@ function RegisterContent() {
             </div>
           </div>
         )}
+        </div>
       </main>
 
       <Footer />

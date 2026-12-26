@@ -63,15 +63,16 @@ export default function LearnerDashboardPage() {
       : 0;
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col min-h-screen bg-slate-50 pt-16">
       <Navbar />
+      <PageHeaderNav
+        dashboardHref="/learner"
+        dashboardLabel="Learner Dashboard"
+        breadcrumbs={[{ label: 'Open Learner Portal' }]}
+      />
 
-      <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full space-y-6">
-        <PageHeaderNav
-          dashboardHref="/learner"
-          dashboardLabel="Learner Dashboard"
-          breadcrumbs={[{ label: 'Open Learner Portal' }]}
-        />
+      <main className="flex-grow w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
         {/* Top Personalized Banner */}
         <div className="rounded-3xl bg-gradient-to-r from-brand-navy via-slate-900 to-teal-900 text-white p-6 sm:p-10 shadow-elevated flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
@@ -220,6 +221,7 @@ export default function LearnerDashboardPage() {
             <Sparkles className="w-3.5 h-3.5" />
             <span>Submit Batch Admissions Form</span>
           </Link>
+        </div>
         </div>
       </main>
 

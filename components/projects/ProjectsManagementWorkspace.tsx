@@ -19,6 +19,8 @@ import {
   Trash2,
   Upload,
   UserCheck,
+  UserMinus,
+  UserPlus,
   Users,
   Video,
   X,
@@ -110,11 +112,20 @@ export default function ProjectsManagementWorkspace({ mode }: Props) {
     proposedSolution: '',
     objectives: '',
     expectedOutcome: '',
-    memberIds: [] as string[],
-    leaderStudentId: '',
     assignedTeacherIds: [] as string[],
   });
-  const [editStudentSearch, setEditStudentSearch] = useState('');
+
+  // Dynamic Team Member & Leader Management State
+  const [addMembersOpen, setAddMembersOpen] = useState(false);
+  const [addMemberSearch, setAddMemberSearch] = useState('');
+  const [selectedAddStudentIds, setSelectedAddStudentIds] = useState<string[]>([]);
+  const [allowTransferOnAdd, setAllowTransferOnAdd] = useState(false);
+
+  const [removeConfirmTarget, setRemoveConfirmTarget] = useState<ProjectStudentSummary | null>(null);
+  const [replacementLeaderId, setReplacementLeaderId] = useState('');
+
+  const [changeLeaderMode, setChangeLeaderMode] = useState(false);
+  const [pendingLeaderId, setPendingLeaderId] = useState('');
 
   // Gallery Upload Form
   const [galleryForm, setGalleryForm] = useState({
@@ -190,10 +201,10 @@ export default function ProjectsManagementWorkspace({ mode }: Props) {
       proposedSolution: selectedProject.proposedSolution,
       objectives: selectedProject.objectives,
       expectedOutcome: selectedProject.expectedOutcome,
-      memberIds: selectedProject.members.map((m) => m.id),
-      leaderStudentId: selectedProject.leaderStudentId || '',
       assignedTeacherIds: selectedProject.assignedTeachers.map((t) => t.id),
     });
+    setPendingLeaderId(selectedProject.leaderStudentId || '');
+    setChangeLeaderMode(false);
     setSkillForm((prev) => ({
       ...prev,
       studentId:
@@ -305,8 +316,6 @@ export default function ProjectsManagementWorkspace({ mode }: Props) {
         proposedSolution: editForm.proposedSolution,
         objectives: editForm.objectives,
         expectedOutcome: editForm.expectedOutcome,
-        memberIds: editForm.memberIds,
-        leaderStudentId: editForm.leaderStudentId || null,
       };
       if (mode === 'admin') {
         payload.assignedTeacherIds = editForm.assignedTeacherIds;
@@ -319,6 +328,100 @@ export default function ProjectsManagementWorkspace({ mode }: Props) {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to update project.');
       flashNotice(`Saved updates to ${selectedProject.teamCode} (${selectedProject.projectCode}).`);
+      await loadData();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const applyUpdatedProjectState = (updatedProject: InnovationProjectBundle) => {
+    setData((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        projects: prev.projects.map((p) => (p.id === updatedProject.id ? updatedProject : p)),
+      };
+    });
+  };
+
+  const handleAddMembersSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedProject || selectedAddStudentIds.length === 0) return;
+    setSaving(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/projects-innovation/${selectedProject.id}/members`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentIds: selectedAddStudentIds,
+          allowTransfer: allowTransferOnAdd,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to add team members.');
+      if (json.project) applyUpdatedProjectState(json.project);
+      setAddMembersOpen(false);
+      setSelectedAddStudentIds([]);
+      setAddMemberSearch('');
+      setAllowTransferOnAdd(false);
+      flashNotice(
+        `Added ${json.addedStudentIds?.length || 1} member(s) to ${selectedProject.teamCode}.`
+      );
+      await loadData();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmRemoveMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedProject || !removeConfirmTarget) return;
+    setSaving(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/projects-innovation/${selectedProject.id}/members`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: removeConfirmTarget.id,
+          newLeaderStudentId: replacementLeaderId || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to remove team member.');
+      if (json.project) applyUpdatedProjectState(json.project);
+      const removedName = removeConfirmTarget.name;
+      setRemoveConfirmTarget(null);
+      setReplacementLeaderId('');
+      flashNotice(`Removed ${removedName} from ${selectedProject.teamCode}.`);
+      await loadData();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleChangeLeaderSubmit = async () => {
+    if (!selectedProject || !pendingLeaderId) return;
+    setSaving(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/projects-innovation/${selectedProject.id}/leader`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ leaderStudentId: pendingLeaderId }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to change team leader.');
+      if (json.project) applyUpdatedProjectState(json.project);
+      setChangeLeaderMode(false);
+      flashNotice(`Updated team leader for ${selectedProject.teamCode}.`);
       await loadData();
     } catch (err: any) {
       setError(err.message);
@@ -915,97 +1018,137 @@ export default function ProjectsManagementWorkspace({ mode }: Props) {
                       </div>
                     </div>
 
-                    {/* Team Members & Leader */}
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    {/* Dynamic Team Members & Leader Management */}
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                          <Users className="w-4 h-4 text-teal-700" />
-                          <span>Team Members ({editForm.memberIds.length} selected)</span>
-                        </span>
-                        <input
-                          type="text"
-                          value={editStudentSearch}
-                          onChange={(e) => setEditStudentSearch(e.target.value)}
-                          placeholder="Filter school students..."
-                          className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
-                        />
+                        <div>
+                          <h3 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                            <Users className="w-4 h-4 text-teal-700" />
+                            <span>Current Team Members ({selectedProject.members.length})</span>
+                          </h3>
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            Leader:{' '}
+                            <span className="font-semibold text-teal-800">
+                              {selectedProject.members.find((m) => m.id === selectedProject.leaderStudentId)?.name || 'Not assigned'}
+                            </span>
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingLeaderId(selectedProject.leaderStudentId || selectedProject.members[0]?.id || '');
+                              setChangeLeaderMode((v) => !v);
+                            }}
+                            disabled={selectedProject.members.length === 0}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-xs font-semibold text-slate-700 transition cursor-pointer"
+                          >
+                            <UserCheck className="w-3.5 h-3.5 text-teal-700" />
+                            <span>Change Leader</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedAddStudentIds([]);
+                              setAddMemberSearch('');
+                              setAllowTransferOnAdd(false);
+                              setAddMembersOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                            <span>Add Member</span>
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="max-h-48 overflow-y-auto grid sm:grid-cols-2 gap-1.5 pr-1">
-                        {(data?.eligibleStudents || [])
-                          .filter(
-                            (s) =>
-                              s.schoolKey === selectedProject.schoolKey &&
-                              (!editStudentSearch.trim() ||
-                                s.name.toLowerCase().includes(editStudentSearch.toLowerCase()) ||
-                                s.rollNumber.toLowerCase().includes(editStudentSearch.toLowerCase()))
-                          )
-                          .map((stu) => {
-                            const checked = editForm.memberIds.includes(stu.id);
-                            const existingTeam = studentTeamMap.get(stu.id);
-                            const inOtherTeam =
-                              existingTeam && !selectedProject.members.some((m) => m.id === stu.id);
-                            return (
-                              <label
-                                key={stu.id}
-                                className={`flex items-center justify-between gap-2 p-2 rounded-lg border text-xs cursor-pointer ${
-                                  checked
-                                    ? 'bg-teal-50 border-teal-400 text-slate-900'
-                                    : 'bg-white border-slate-200 text-slate-700'
-                                }`}
-                              >
-                                <span className="flex items-center gap-2 min-w-0">
-                                  <input
-                                    type="checkbox"
-                                    checked={checked}
-                                    onChange={(e) => {
-                                      const on = e.target.checked;
-                                      setEditForm((prev) => {
-                                        const nextIds = on
-                                          ? [...prev.memberIds, stu.id]
-                                          : prev.memberIds.filter((x) => x !== stu.id);
-                                        return {
-                                          ...prev,
-                                          memberIds: nextIds,
-                                          leaderStudentId:
-                                            !on && prev.leaderStudentId === stu.id
-                                              ? ''
-                                              : prev.leaderStudentId,
-                                        };
-                                      });
-                                    }}
-                                  />
-                                  <span className="truncate font-medium">
-                                    {stu.name} <span className="text-slate-400">({stu.rollNumber}{stu.classGrade ? ` • Cl ${stu.classGrade}` : ''})</span>
-                                  </span>
-                                </span>
-                                {inOtherTeam && (
-                                  <span className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded shrink-0">
-                                    Moves from {existingTeam.split(' ')[0]}
-                                  </span>
-                                )}
-                              </label>
-                            );
-                          })}
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">Team Leader (must be a team member)</label>
-                        <select
-                          value={editForm.leaderStudentId}
-                          onChange={(e) => setEditForm((p) => ({ ...p, leaderStudentId: e.target.value }))}
-                          className="w-full sm:w-72 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white"
-                        >
-                          <option value="">-- Select Team Leader --</option>
-                          {(data?.eligibleStudents || [])
-                            .filter((s) => editForm.memberIds.includes(s.id))
-                            .map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.name} ({s.rollNumber})
+                      {changeLeaderMode && selectedProject.members.length > 0 && (
+                        <div className="p-3 rounded-xl bg-white border border-teal-200 flex flex-col sm:flex-row sm:items-center gap-2">
+                          <select
+                            value={pendingLeaderId}
+                            onChange={(e) => setPendingLeaderId(e.target.value)}
+                            aria-label="Select new team leader"
+                            className="flex-1 px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white"
+                          >
+                            <option value="">-- Select Team Leader --</option>
+                            {selectedProject.members.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name} ({m.rollNumber})
                               </option>
                             ))}
-                        </select>
-                      </div>
+                          </select>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={!pendingLeaderId || saving}
+                              onClick={handleChangeLeaderSubmit}
+                              className="px-3.5 py-1.5 rounded-lg bg-brand-navy hover:bg-slate-900 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                            >
+                              {saving ? 'Updating...' : 'Save Leader'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setChangeLeaderMode(false)}
+                              className="px-2.5 py-1.5 rounded-lg text-xs text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedProject.members.length === 0 ? (
+                        <div className="p-4 rounded-lg bg-white border border-dashed border-slate-300 text-xs text-slate-500 text-center">
+                          No students assigned to this team yet. Click <span className="font-semibold text-teal-700">Add Member</span> to add students.
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {selectedProject.members.map((member) => {
+                            const isLeader = member.id === selectedProject.leaderStudentId;
+                            return (
+                              <div
+                                key={member.id}
+                                className={`p-2.5 sm:p-3 rounded-xl border bg-white flex items-center justify-between gap-2 ${
+                                  isLeader ? 'border-teal-300 bg-teal-50/30' : 'border-slate-200'
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                                      {member.name}
+                                    </span>
+                                    {isLeader && (
+                                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-teal-700 text-white">
+                                        Team Leader
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+                                    {member.rollNumber}
+                                    {member.classGrade ? ` • Grade ${member.classGrade}` : ''}
+                                  </p>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRemoveConfirmTarget(member);
+                                    const remaining = selectedProject.members.filter((m) => m.id !== member.id);
+                                    setReplacementLeaderId(remaining[0]?.id || '');
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold shrink-0 transition cursor-pointer"
+                                  title={`Remove ${member.name} from team`}
+                                >
+                                  <UserMinus className="w-3.5 h-3.5" />
+                                  <span>Remove Member</span>
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
 
                     {/* Assigned Teachers (Admin Only) */}
@@ -1614,6 +1757,214 @@ export default function ProjectsManagementWorkspace({ mode }: Props) {
                   className="px-5 py-2 bg-brand-navy hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl cursor-pointer"
                 >
                   {saving ? 'Creating...' : 'Create Project & Team'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Members Modal */}
+      {addMembersOpen && selectedProject && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-teal-700" />
+                  <span>Add Members to {selectedProject.teamCode}</span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {selectedProject.title} • {selectedProject.schoolName}
+                </p>
+              </div>
+              <button type="button" onClick={() => setAddMembersOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddMembersSubmit} className="space-y-3">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={addMemberSearch}
+                  onChange={(e) => setAddMemberSearch(e.target.value)}
+                  placeholder="Search by student name, roll ID (PRG...), or grade..."
+                  className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-teal-500"
+                />
+              </div>
+
+              <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
+                {(() => {
+                  const currentIds = new Set(selectedProject.members.map((m) => m.id));
+                  const q = addMemberSearch.trim().toLowerCase();
+                  const candidates = (data?.eligibleStudents || []).filter(
+                    (s) =>
+                      s.schoolKey === selectedProject.schoolKey &&
+                      !currentIds.has(s.id) &&
+                      (!q ||
+                        s.name.toLowerCase().includes(q) ||
+                        s.rollNumber.toLowerCase().includes(q) ||
+                        s.classGrade.toLowerCase().includes(q))
+                  );
+                  if (candidates.length === 0) {
+                    return (
+                      <p className="text-xs text-slate-500 text-center py-6">
+                        No matching unassigned school students found.
+                      </p>
+                    );
+                  }
+                  return candidates.map((stu) => {
+                    const checked = selectedAddStudentIds.includes(stu.id);
+                    const otherTeam = studentTeamMap.get(stu.id);
+                    return (
+                      <label
+                        key={stu.id}
+                        className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border text-xs cursor-pointer ${
+                          checked
+                            ? 'bg-teal-50 border-teal-400 text-slate-900'
+                            : 'bg-white border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const on = e.target.checked;
+                              setSelectedAddStudentIds((prev) =>
+                                on ? [...prev, stu.id] : prev.filter((x) => x !== stu.id)
+                              );
+                            }}
+                          />
+                          <span className="truncate font-semibold">{stu.name}</span>
+                          <span className="text-slate-400 font-mono shrink-0">
+                            {stu.rollNumber}{stu.classGrade ? ` • Cl ${stu.classGrade}` : ''}
+                          </span>
+                        </span>
+                        {otherTeam && (
+                          <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded shrink-0">
+                            In {otherTeam.split(' ')[0]}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  });
+                })()}
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={allowTransferOnAdd}
+                  onChange={(e) => setAllowTransferOnAdd(e.target.checked)}
+                />
+                <span>Allow transferring students who already belong to another team</span>
+              </label>
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <span className="text-xs text-slate-500 font-medium">
+                  {selectedAddStudentIds.length} student{selectedAddStudentIds.length === 1 ? '' : 's'} selected
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAddMembersOpen(false)}
+                    className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving || selectedAddStudentIds.length === 0}
+                    className="px-4 py-2 bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-xs sm:text-sm font-bold rounded-xl cursor-pointer"
+                  >
+                    {saving ? 'Adding...' : 'Add Selected Members'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Remove Member Confirmation Modal */}
+      {removeConfirmTarget && selectedProject && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <UserMinus className="w-4 h-4 text-rose-600" />
+                <span>Confirm Member Removal</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setRemoveConfirmTarget(null);
+                  setReplacementLeaderId('');
+                }}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmRemoveMember} className="space-y-4">
+              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                Remove <span className="font-bold text-slate-900">{removeConfirmTarget.name}</span> ({removeConfirmTarget.rollNumber}) from team{' '}
+                <span className="font-mono font-bold text-teal-800">{selectedProject.teamCode}</span>?
+              </p>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                Only their team membership and private team access will be removed. Their student account, attendance, fees, feedback history, and previously awarded skills are preserved.
+              </div>
+
+              {selectedProject.leaderStudentId === removeConfirmTarget.id &&
+                selectedProject.members.filter((m) => m.id !== removeConfirmTarget.id).length > 0 && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+                    <label className="block text-xs font-bold text-amber-950">
+                      This student is the current Team Leader. Select a replacement leader before removing:
+                    </label>
+                    <select
+                      required
+                      value={replacementLeaderId}
+                      onChange={(e) => setReplacementLeaderId(e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm border border-amber-300 rounded-lg bg-white"
+                    >
+                      <option value="">-- Select New Team Leader --</option>
+                      {selectedProject.members
+                        .filter((m) => m.id !== removeConfirmTarget.id)
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} ({m.rollNumber})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRemoveConfirmTarget(null);
+                    setReplacementLeaderId('');
+                  }}
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    saving ||
+                    (selectedProject.leaderStudentId === removeConfirmTarget.id &&
+                      selectedProject.members.filter((m) => m.id !== removeConfirmTarget.id).length > 0 &&
+                      !replacementLeaderId)
+                  }
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold rounded-xl cursor-pointer"
+                >
+                  {saving ? 'Removing...' : 'Confirm Remove Member'}
                 </button>
               </div>
             </form>

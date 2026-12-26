@@ -173,7 +173,7 @@ async function main() {
         pathUrl: '/admin/projects',
         authToken: adminToken,
         expectedHeading: 'Projects & Innovation',
-        expectedText: 'PRG-T001',
+        expectedText: 'Add Member',
         viewport: vp,
       });
       await verifyViewport({
@@ -181,7 +181,7 @@ async function main() {
         pathUrl: '/instructor/projects',
         authToken: instToken,
         expectedHeading: 'Projects & Innovation',
-        expectedText: 'PRG-T001',
+        expectedText: 'Remove Member',
         viewport: vp,
       });
       await verifyViewport({

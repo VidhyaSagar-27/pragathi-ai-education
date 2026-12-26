@@ -517,7 +517,161 @@ test('7. Student portal isolation, media privacy, individual skill privacy, and 
   assert.equal(unJson.assigned, false);
 });
 
-test('8. Public /api/projects showcase never leaks private innovation_projects, and codebase has 0 myskillwallet references', async () => {
+test('8. Dynamic Team Member Management: Add, Prevent Duplicate, Change Leader, Remove Leader, Access Revocation, Preserve History, & RBAC', async () => {
+  // Unauthorized student & unscoped teacher T2 cannot add/remove members or change leader on Team 2
+  const stuAddRes = await fetch(`${BASE_URL}/api/projects-innovation/${team1ProjectId}/members`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(stu1Cookies) },
+    body: JSON.stringify({ studentIds: [stuUnassignedId] }),
+  });
+  assert.equal(stuAddRes.status, 403);
+
+  const t2AddRes = await fetch(`${BASE_URL}/api/projects-innovation/${team2ProjectId}/members`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(t2Cookies) },
+    body: JSON.stringify({ studentIds: [stuUnassignedId] }),
+  });
+  assert.equal(t2AddRes.status, 403);
+
+  const t2LeaderRes = await fetch(`${BASE_URL}/api/projects-innovation/${team2ProjectId}/leader`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(t2Cookies) },
+    body: JSON.stringify({ leaderStudentId: realStudentIds[6] }),
+  });
+  assert.equal(t2LeaderRes.status, 403);
+
+  const stuRemoveRes = await fetch(`${BASE_URL}/api/projects-innovation/${team1ProjectId}/members`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(stu1Cookies) },
+    body: JSON.stringify({ studentId: stu2Id }),
+  });
+  assert.equal(stuRemoveRes.status, 403);
+
+  // Snapshot Team 3 (index 2) to verify other teams remain unaffected
+  const t3Before = await pgQuery(
+    `SELECT pt.id, pt.leader_student_id, COUNT(ptm.id)::int AS cnt
+     FROM project_teams pt
+     LEFT JOIN project_team_members ptm ON ptm.team_id = pt.id
+     WHERE pt.team_code = 'PRG-T003'
+     GROUP BY pt.id, pt.leader_student_id`
+  );
+
+  // 1) Add unassigned student to existing Team 1
+  const addOk = await fetch(`${BASE_URL}/api/projects-innovation/${team1ProjectId}/members`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(t1Cookies) },
+    body: JSON.stringify({ studentIds: [stuUnassignedId] }),
+  });
+  assert.equal(addOk.status, 201);
+  const addOkJson = await addOk.json();
+  assert.ok(addOkJson.project.members.some((m) => m.id === stuUnassignedId));
+
+  // Unassigned student now sees Team 1 project cleanly
+  const addedStuView = await (
+    await fetch(`${BASE_URL}/api/student/projects-innovation`, {
+      headers: { Cookie: cookieHeader(stuUnassignedCookies) },
+    })
+  ).json();
+  assert.equal(addedStuView.assigned, true);
+  assert.equal(addedStuView.project.id, team1ProjectId);
+
+  // 3) Adding the same student again MUST be prevented (409 Conflict, 1 DB row only)
+  const addDup = await fetch(`${BASE_URL}/api/projects-innovation/${team1ProjectId}/members`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(t1Cookies) },
+    body: JSON.stringify({ studentIds: [stuUnassignedId] }),
+  });
+  assert.equal(addDup.status, 409);
+
+  // 4) Change team leader: non-member rejected (400), existing member stu2Id accepted (200)
+  const badLeaderChange = await fetch(`${BASE_URL}/api/projects-innovation/${team1ProjectId}/leader`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(t1Cookies) },
+    body: JSON.stringify({ leaderStudentId: realStudentIds[12] }),
+  });
+  assert.equal(badLeaderChange.status, 400);
+
+  const okLeaderChange = await fetch(`${BASE_URL}/api/projects-innovation/${team1ProjectId}/leader`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(t1Cookies) },
+    body: JSON.stringify({ leaderStudentId: stu2Id }),
+  });
+  assert.equal(okLeaderChange.status, 200);
+  const okLeaderJson = await okLeaderChange.json();
+  assert.equal(okLeaderJson.leaderStudentId, stu2Id);
+  assert.equal(okLeaderJson.project.leaderStudentId, stu2Id);
+
+  // 5) Removing the CURRENT team leader (stu2Id) without selecting a valid new leader MUST be blocked (400)
+  const remLeaderNoReplacement = await fetch(`${BASE_URL}/api/projects-innovation/${team1ProjectId}/members`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(t1Cookies) },
+    body: JSON.stringify({ studentId: stu2Id }),
+  });
+  assert.equal(remLeaderNoReplacement.status, 400);
+
+  // Removing current leader WITH valid newLeaderStudentId (stu1Id) succeeds atomically & updates leader
+  const remLeaderOk = await fetch(`${BASE_URL}/api/projects-innovation/${team1ProjectId}/members`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(t1Cookies) },
+    body: JSON.stringify({ studentId: stu2Id, newLeaderStudentId: stu1Id }),
+  });
+  assert.equal(remLeaderOk.status, 200);
+  const remLeaderJson = await remLeaderOk.json();
+  assert.equal(remLeaderJson.newLeaderStudentId, stu1Id);
+  assert.equal(remLeaderJson.project.members.some((m) => m.id === stu2Id), false);
+
+  // Re-add stu2Id and remove stuUnassignedId (non-leader) to test access revocation & history preservation
+  const readdStu2 = await fetch(`${BASE_URL}/api/projects-innovation/${team1ProjectId}/members`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(adminCookies) },
+    body: JSON.stringify({ studentIds: [stu2Id] }),
+  });
+  assert.equal(readdStu2.status, 201);
+
+  const remUnassigned = await fetch(`${BASE_URL}/api/projects-innovation/${team1ProjectId}/members`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader(adminCookies) },
+    body: JSON.stringify({ studentId: stuUnassignedId }),
+  });
+  assert.equal(remUnassigned.status, 200);
+
+  // 6) Verify removed students (stuUnassignedId) immediately lose access to private project info & media
+  const postRemStuView = await (
+    await fetch(`${BASE_URL}/api/student/projects-innovation`, {
+      headers: { Cookie: cookieHeader(stuUnassignedCookies) },
+    })
+  ).json();
+  assert.equal(postRemStuView.assigned, false);
+
+  const postRemMedia = await fetch(`${BASE_URL}/api/projects-innovation/media?id=${team1ApprovedMediaId}`, {
+    headers: { Cookie: cookieHeader(stuUnassignedCookies) },
+  });
+  assert.equal(postRemMedia.status, 403);
+
+  // Verify student accounts, historical feedback, earned skills, & Team 3 are preserved untouched
+  const cntUsers = await pgQuery(`SELECT COUNT(*)::int AS cnt FROM users`);
+  assert.equal(cntUsers[0].cnt, baselineUserCount);
+
+  const fbRows = await pgQuery(`SELECT COUNT(*)::int AS cnt FROM project_feedback WHERE project_id = $1`, [team1ProjectId]);
+  assert.equal(fbRows[0].cnt, 1);
+
+  const skillRows = await pgQuery(
+    `SELECT COUNT(*)::int AS cnt FROM student_project_skills WHERE student_id = $1 AND project_id = $2`,
+    [stu1Id, team1ProjectId]
+  );
+  assert.equal(skillRows[0].cnt, 1);
+
+  const t3After = await pgQuery(
+    `SELECT pt.id, pt.leader_student_id, COUNT(ptm.id)::int AS cnt
+     FROM project_teams pt
+     LEFT JOIN project_team_members ptm ON ptm.team_id = pt.id
+     WHERE pt.team_code = 'PRG-T003'
+     GROUP BY pt.id, pt.leader_student_id`
+  );
+  assert.deepEqual(t3After, t3Before);
+});
+
+test('9. Public /api/projects showcase never leaks private innovation_projects, and codebase has 0 myskillwallet references', async () => {
   const pubRes = await fetch(`${BASE_URL}/api/projects`);
   assert.equal(pubRes.status, 200);
   const pubJson = await pubRes.json();

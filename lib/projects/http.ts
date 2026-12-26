@@ -22,13 +22,13 @@ export function handleProjectApiError(error: unknown, fallbackMessage = 'Request
   }
   if (msg.startsWith('NOT_FOUND')) {
     return NextResponse.json(
-      { error: msg.replace(/^NOT_FOUND:\s*/, '') },
+      { error: msg.replace(/^NOT_FOUND(_[A-Z_]+)?:\s*/, '') },
       { status: 404, headers: NO_STORE_HEADERS }
     );
   }
-  if (msg.includes('23505') || msg.toLowerCase().includes('duplicate key')) {
+  if (msg.startsWith('DUPLICATE_') || msg.includes('23505') || msg.toLowerCase().includes('duplicate key')) {
     return NextResponse.json(
-      { error: 'Team ID, Project ID, or duplicate assignment already exists.' },
+      { error: msg.startsWith('DUPLICATE_') ? msg.replace(/^DUPLICATE_[A-Z_]+:\s*/, '') : 'Team ID, Project ID, or duplicate assignment already exists.' },
       { status: 409, headers: NO_STORE_HEADERS }
     );
   }

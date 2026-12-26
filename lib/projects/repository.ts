@@ -624,6 +624,17 @@ export async function updateProjectAndTeam(
   if (nextLeaderId && !targetMemberIds.includes(nextLeaderId)) {
     throw new Error('INVALID_LEADER: Team leader must belong to the current team members list.');
   }
+  if (
+    input.memberIds !== undefined &&
+    bundle.leaderStudentId &&
+    !targetMemberIds.includes(bundle.leaderStudentId) &&
+    targetMemberIds.length > 0 &&
+    !nextLeaderId
+  ) {
+    throw new Error(
+      'INVALID_LEADER: Select a new team leader from the remaining members when removing the current team leader.'
+    );
+  }
 
   statements.push({
     text: `
@@ -704,6 +715,207 @@ export async function deleteProjectAndTeam(actor: User, projectId: string): Prom
   const sql = getSqlClient();
   const rows = await sql`DELETE FROM innovation_projects WHERE id = ${projectId} RETURNING id`;
   return Boolean(rows && rows.length > 0);
+}
+
+/**
+ * Dynamically adds one or more existing ACTIVE students to an existing team
+ * without duplicating student accounts or overwriting existing team members.
+ */
+export async function addTeamMembers(
+  actor: User,
+  projectId: string,
+  input: { studentIds: string[]; allowTransfer?: boolean }
+): Promise<{ addedStudentIds: string[]; project: InnovationProjectBundle }> {
+  const { bundle, forbidden } = await getProjectBundleById(actor, projectId);
+  if (forbidden) {
+    throw new Error('FORBIDDEN_PROJECT: You do not have permission to manage this team.');
+  }
+  if (!bundle) {
+    throw new Error('NOT_FOUND: Team project not found.');
+  }
+
+  const requestedIds = Array.from(new Set(input.studentIds || [])).filter(Boolean);
+  if (requestedIds.length === 0) {
+    throw new Error('INVALID_STUDENT: Select at least one student to add.');
+  }
+
+  const db = await getDb();
+  const studentMap = buildStudentUserMap(db.users || []);
+  const currentMemberIds = new Set(bundle.members.map((m) => m.id));
+
+  for (const sid of requestedIds) {
+    const stu = studentMap.get(sid);
+    if (!stu || stu.status !== 'ACTIVE') {
+      throw new Error(`INVALID_STUDENT: Active student account ${sid} was not found.`);
+    }
+    if (currentMemberIds.has(sid)) {
+      throw new Error(
+        `DUPLICATE_MEMBER: ${stu.name} (${stu.rollNumber || sid}) is already a member of ${bundle.teamCode}.`
+      );
+    }
+  }
+
+  const sql = getSqlClient();
+  const otherRows = await sql`
+    SELECT ptm.student_id, pt.team_code, pt.id AS team_id
+    FROM project_team_members ptm
+    JOIN project_teams pt ON pt.id = ptm.team_id
+    WHERE ptm.school_key = ${bundle.schoolKey}
+      AND ptm.academic_year = ${bundle.academicYear}
+      AND ptm.team_id <> ${bundle.teamId}
+  `;
+  const otherTeamByStudent = new Map<string, { teamCode: string; teamId: string }>();
+  for (const row of otherRows || []) {
+    otherTeamByStudent.set(row.student_id, { teamCode: row.team_code, teamId: row.team_id });
+  }
+
+  const now = new Date().toISOString();
+  const statements: SqlStatementSpec[] = [];
+
+  for (const sid of requestedIds) {
+    const stu = studentMap.get(sid)!;
+    const otherTeam = otherTeamByStudent.get(sid);
+    if (otherTeam && !input.allowTransfer) {
+      throw new Error(
+        `DUPLICATE_MEMBER: ${stu.name} is already assigned to team ${otherTeam.teamCode} for ${bundle.academicYear}.`
+      );
+    }
+    if (otherTeam && input.allowTransfer) {
+      statements.push({
+        text: `
+          UPDATE project_teams
+          SET leader_student_id = NULL, updated_at = $1
+          WHERE id = $2 AND leader_student_id = $3
+        `,
+        params: [now, otherTeam.teamId, sid],
+      });
+      statements.push({
+        text: `
+          DELETE FROM project_team_members
+          WHERE student_id = $1 AND school_key = $2 AND academic_year = $3
+        `,
+        params: [sid, bundle.schoolKey, bundle.academicYear],
+      });
+    }
+    statements.push({
+      text: `
+        INSERT INTO project_team_members (id, team_id, student_id, school_key, academic_year, joined_at)
+        VALUES ($1, $2, $3, $4, $5, $6)
+      `,
+      params: [genId('ptm'), bundle.teamId, sid, bundle.schoolKey, bundle.academicYear, now],
+    });
+  }
+
+  statements.push({
+    text: `UPDATE project_teams SET updated_at = $1 WHERE id = $2`,
+    params: [now, bundle.teamId],
+  });
+
+  await runSqlTransaction(statements);
+  const refreshed = await getProjectBundleById(actor, projectId);
+  return { addedStudentIds: requestedIds, project: refreshed.bundle! };
+}
+
+/**
+ * Removes a student strictly from project_team_members without deleting their account,
+ * historical feedback, or earned skills. Requires selecting a replacement leader when
+ * removing the current leader while other members remain.
+ */
+export async function removeTeamMember(
+  actor: User,
+  projectId: string,
+  input: { studentId: string; newLeaderStudentId?: string | null }
+): Promise<{
+  removedStudentId: string;
+  newLeaderStudentId: string | null;
+  project: InnovationProjectBundle;
+}> {
+  const { bundle, forbidden } = await getProjectBundleById(actor, projectId);
+  if (forbidden) {
+    throw new Error('FORBIDDEN_PROJECT: You do not have permission to manage this team.');
+  }
+  if (!bundle) {
+    throw new Error('NOT_FOUND: Team project not found.');
+  }
+
+  const isMember = bundle.members.some((m) => m.id === input.studentId);
+  if (!isMember) {
+    throw new Error('NOT_FOUND_MEMBER: Student is not a member of this team.');
+  }
+
+  const remaining = bundle.members.filter((m) => m.id !== input.studentId);
+  const isRemovingLeader = bundle.leaderStudentId === input.studentId;
+
+  let nextLeaderId: string | null = bundle.leaderStudentId;
+  if (isRemovingLeader) {
+    if (remaining.length > 0) {
+      const candidate = input.newLeaderStudentId || '';
+      if (!candidate || !remaining.some((m) => m.id === candidate)) {
+        throw new Error(
+          'INVALID_LEADER: Assign a new team leader from the remaining team members before removing the current leader.'
+        );
+      }
+      nextLeaderId = candidate;
+    } else {
+      nextLeaderId = null;
+    }
+  }
+
+  const now = new Date().toISOString();
+  const statements: SqlStatementSpec[] = [
+    {
+      text: `DELETE FROM project_team_members WHERE team_id = $1 AND student_id = $2`,
+      params: [bundle.teamId, input.studentId],
+    },
+    {
+      text: `UPDATE project_teams SET leader_student_id = $1, updated_at = $2 WHERE id = $3`,
+      params: [nextLeaderId, now, bundle.teamId],
+    },
+  ];
+
+  await runSqlTransaction(statements);
+  const refreshed = await getProjectBundleById(actor, projectId);
+  return {
+    removedStudentId: input.studentId,
+    newLeaderStudentId: nextLeaderId,
+    project: refreshed.bundle!,
+  };
+}
+
+/**
+ * Changes the designated team leader to another existing member of that same team.
+ */
+export async function changeTeamLeader(
+  actor: User,
+  projectId: string,
+  leaderStudentId: string
+): Promise<{ previousLeaderId: string | null; leaderStudentId: string; project: InnovationProjectBundle }> {
+  const { bundle, forbidden } = await getProjectBundleById(actor, projectId);
+  if (forbidden) {
+    throw new Error('FORBIDDEN_PROJECT: You do not have permission to change the team leader.');
+  }
+  if (!bundle) {
+    throw new Error('NOT_FOUND: Team project not found.');
+  }
+
+  if (!bundle.members.some((m) => m.id === leaderStudentId)) {
+    throw new Error('INVALID_LEADER: Only an existing team member can be assigned as team leader.');
+  }
+
+  const now = new Date().toISOString();
+  const sql = getSqlClient();
+  await sql`
+    UPDATE project_teams
+    SET leader_student_id = ${leaderStudentId}, updated_at = ${now}
+    WHERE id = ${bundle.teamId}
+  `;
+
+  const refreshed = await getProjectBundleById(actor, projectId);
+  return {
+    previousLeaderId: bundle.leaderStudentId,
+    leaderStudentId,
+    project: refreshed.bundle!,
+  };
 }
 
 export async function addGalleryItem(

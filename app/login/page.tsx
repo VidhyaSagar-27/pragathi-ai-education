@@ -690,18 +690,33 @@ function LoginForm() {
             )}
 
             {roleTab === 'LEARNER' && (
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Open track learner?{' '}
-                <Link href="/register?tab=signup" className="font-semibold text-teal-700 hover:underline">
-                  Verify email with OTP to activate access
+              <div className="space-y-3">
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  New to the Open Learner Track? Verify your email with OTP and set a password to start learning.
+                </p>
+                <Link
+                  href="/register?tab=signup&role=learner"
+                  className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 px-4 rounded-xl border border-teal-300 bg-teal-50/70 hover:bg-teal-100/80 text-teal-800 text-xs font-bold transition"
+                >
+                  <span>Create Learner Account</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
-              </p>
+              </div>
             )}
 
             {roleTab === 'PARENT' && (
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Guardian accounts view linked student attendance, verified fee receipts, and exam milestones.
-              </p>
+              <div className="space-y-3">
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Parent or guardian of a Pragathi student? Verify against your student&apos;s enrolled record to activate family access.
+                </p>
+                <Link
+                  href="/register?tab=signup&role=parent"
+                  className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 px-4 rounded-xl border border-indigo-300 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition"
+                >
+                  <span>Create Parent Account</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
             )}
 
             {roleTab === 'ADMIN' && (

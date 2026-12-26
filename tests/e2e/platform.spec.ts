@@ -222,6 +222,30 @@ test.describe('Pragathi Learnspaces Cross-Browser Verification', () => {
     await expect(page.getByText(/Submit Request to Admin/i)).toBeVisible();
   });
 
+  test('Open Learner and Parent Create Account navigation and verification forms work cleanly', async ({ page }) => {
+    await page.goto('/login');
+
+    await page.getByRole('button', { name: /Open Learner Track/i }).click();
+    const createLearnerLink = page.getByRole('link', { name: /Create Learner Account/i });
+    await expect(createLearnerLink).toBeVisible();
+    await expect(createLearnerLink).toHaveAttribute('href', '/register?tab=signup&role=learner');
+
+    await page.getByRole('button', { name: /Parent \/ Guardian Portal/i }).click();
+    const createParentLink = page.getByRole('link', { name: /Create Parent Account/i });
+    await expect(createParentLink).toBeVisible();
+    await expect(createParentLink).toHaveAttribute('href', '/register?tab=signup&role=parent');
+    await createParentLink.click();
+
+    await expect(page).toHaveURL(/\/register\?tab=signup&role=parent/);
+    await expect(page.getByText(/Step 1: Verify Enrolled Pragathi Student Record/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Verify Student & Send Email Code/i })).toBeVisible();
+
+    const parentOverflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
+    });
+    expect(parentOverflow).toBeFalsy();
+  });
+
   test('Public Register Status Lookup & Self-Service Email OTP Signup Tab work cleanly', async ({ page }) => {
     await page.goto('/register?tab=status');
     await expect(page.getByPlaceholder(/REG-2026-0001/i)).toBeVisible();

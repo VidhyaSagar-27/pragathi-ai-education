@@ -33,7 +33,7 @@ const RequestSignupOtpSchema = z.object({
       'Password must contain at least one letter and one number'
     ),
   phone: z.string().trim().max(20).optional(),
-  classGrade: z.string().trim().max(20).optional(),
+  classGrade: z.string().trim().max(50).optional(),
   schoolName: z.string().trim().max(150).optional(),
   parentName: z.string().trim().max(120).optional(),
   guardianEmail: z
@@ -110,9 +110,14 @@ export async function POST(req: NextRequest) {
           ) || null;
       }
 
-      if (!pending) {
+      if (!pending || pending.classGrade === '__PARENT_ROLE__') {
         return NextResponse.json(
-          { error: 'Registration session expired. Please request a fresh verification code.' },
+          {
+            error:
+              pending?.classGrade === '__PARENT_ROLE__'
+                ? 'Please complete Parent registration using the Parent verification flow.'
+                : 'Registration session expired. Please request a fresh verification code.',
+          },
           { status: 400 }
         );
       }
@@ -245,6 +250,7 @@ export async function POST(req: NextRequest) {
         name: newUser.name,
         isSuperAdmin: false,
         sv: 1,
+        purpose: 'SESSION',
         mfaVerified: true,
       });
 

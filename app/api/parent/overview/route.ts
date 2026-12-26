@@ -16,6 +16,7 @@ function findLinkedChildren(parent: User, allUsers: User[]): User[] {
   }
 
   const linkedIds = new Set(parent.parentDetails?.linkedStudentIds || []);
+  const verifiedOnly = Boolean(parent.parentDetails?.verifiedStudentLinkOnly);
   const parentPhones = new Set(
     [parent.phone, ...(parent.parentDetails?.linkedPhones || [])]
       .map((p) => normalizePhone(p))
@@ -25,6 +26,7 @@ function findLinkedChildren(parent: User, allUsers: User[]): User[] {
 
   return students.filter((s) => {
     if (linkedIds.has(s.id) || (s.rollNumber && linkedIds.has(s.rollNumber))) return true;
+    if (verifiedOnly) return false;
     const sPhones = [normalizePhone(s.phone), normalizePhone(s.studentDetails?.parentPhone)].filter(Boolean);
     if (sPhones.some((p) => parentPhones.has(p))) return true;
     const sParentEmail = normalizeEmail(s.studentDetails?.parentEmail);

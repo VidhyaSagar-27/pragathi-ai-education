@@ -24,10 +24,18 @@ import {
 function RegisterContent() {
   const searchParams = useSearchParams();
   const rawTab = searchParams?.get('tab');
+  const rawRole = searchParams?.get('role')?.toLowerCase();
   const initialTab: 'signup' | 'register' | 'status' =
-    rawTab === 'status' ? 'status' : rawTab === 'signup' ? 'signup' : 'register';
+    rawTab === 'status'
+      ? 'status'
+      : rawTab === 'signup' || rawTab === 'parent' || rawTab === 'learner'
+      ? 'signup'
+      : 'register';
 
   const [activeTab, setActiveTab] = useState<'signup' | 'register' | 'status'>(initialTab);
+  const [signupAccountType, setSignupAccountType] = useState<'LEARNER' | 'PARENT'>(
+    rawTab === 'parent' || rawRole === 'parent' ? 'PARENT' : 'LEARNER'
+  );
 
   // Public Self-Registration + Email OTP State
   const [signupForm, setSignupForm] = useState({
@@ -51,6 +59,25 @@ function RegisterContent() {
   const [signupError, setSignupError] = useState('');
   const [signupMessage, setSignupMessage] = useState('');
   const [activatedRoll, setActivatedRoll] = useState('');
+
+  // Verified Parent Registration State
+  const [parentForm, setParentForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    relationship: 'Parent / Guardian',
+    studentRollNumber: '',
+    studentName: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [parentConsent, setParentConsent] = useState(false);
+  const [parentStep, setParentStep] = useState<'details' | 'otp' | 'activated'>('details');
+  const [parentOtpCode, setParentOtpCode] = useState('');
+  const [parentLoading, setParentLoading] = useState(false);
+  const [parentError, setParentError] = useState('');
+  const [parentMessage, setParentMessage] = useState('');
+  const [linkedStudentSummary, setLinkedStudentSummary] = useState('');
 
   // Registration Form State
   const [formData, setFormData] = useState({
@@ -86,6 +113,7 @@ function RegisterContent() {
 
   useEffect(() => {
     const tab = searchParams?.get('tab');
+    const role = searchParams?.get('role')?.toLowerCase();
     const query = searchParams?.get('q') || searchParams?.get('identifier') || searchParams?.get('mobile');
     if (tab === 'status' || query) {
       setActiveTab('status');
@@ -93,6 +121,9 @@ function RegisterContent() {
         setLookupQuery(query);
         handleLookup(undefined, query);
       }
+    } else if (tab === 'signup' || tab === 'parent' || tab === 'learner') {
+      setActiveTab('signup');
+      setSignupAccountType(tab === 'parent' || role === 'parent' ? 'PARENT' : 'LEARNER');
     }
   }, [searchParams]);
 
@@ -279,12 +310,91 @@ function RegisterContent() {
       setSignupMessage(data.message || 'Account verified and activated!');
       setSignupStep('activated');
       setTimeout(() => {
-        window.location.href = data.redirectUrl || '/student';
+        window.location.href = data.redirectUrl || '/learner';
       }, 900);
     } catch (err: any) {
       setSignupError(err.message || 'Verification failed.');
     } finally {
       setSignupLoading(false);
+    }
+  };
+
+  const handleRequestParentOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setParentError('');
+    setParentMessage('');
+
+    if (parentForm.password !== parentForm.confirmPassword) {
+      setParentError('Password and Confirm Password do not match.');
+      return;
+    }
+    if (!parentConsent) {
+      setParentError('Please read and accept the Privacy Policy and Terms of Service to continue.');
+      return;
+    }
+
+    setParentLoading(true);
+    try {
+      const res = await fetch('/api/auth/register-parent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          step: 'request-otp',
+          name: parentForm.name,
+          email: parentForm.email,
+          phone: parentForm.phone,
+          relationship: parentForm.relationship,
+          studentRollNumber: parentForm.studentRollNumber,
+          studentName: parentForm.studentName,
+          password: parentForm.password,
+          consentAccepted: parentConsent,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not verify student record.');
+
+      setParentMessage(
+        data.message || 'Student record verified! Enter the 6-digit verification code sent to your email.'
+      );
+      setParentStep('otp');
+    } catch (err: any) {
+      setParentError(err.message || 'Verification failed.');
+    } finally {
+      setParentLoading(false);
+    }
+  };
+
+  const handleVerifyParentOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setParentError('');
+    setParentLoading(true);
+    try {
+      const res = await fetch('/api/auth/register-parent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          step: 'verify-otp',
+          email: parentForm.email,
+          code: parentOtpCode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Parent OTP verification failed.');
+
+      setLinkedStudentSummary(
+        data.linkedStudentName
+          ? `${data.linkedStudentName} (${data.linkedStudentRollNumber || parentForm.studentRollNumber.toUpperCase()})`
+          : ''
+      );
+      setParentMessage(data.message || 'Parent account activated!');
+      setParentStep('activated');
+      setTimeout(() => {
+        window.location.href = data.redirectUrl || '/parent';
+      }, 900);
+    } catch (err: any) {
+      setParentError(err.message || 'Verification failed.');
+    } finally {
+      setParentLoading(false);
     }
   };
 
@@ -342,16 +452,258 @@ function RegisterContent() {
             <div className="bg-gradient-to-r from-brand-navy via-slate-900 to-teal-900 text-white p-6 sm:p-8">
               <div className="flex items-center space-x-2 text-xs font-bold text-teal-300 uppercase tracking-wider mb-1">
                 <Mail className="w-4 h-4 text-teal-300" />
-                <span>Verified Self-Service Onboarding</span>
+                <span>
+                  {signupAccountType === 'PARENT'
+                    ? 'Verified Family Onboarding'
+                    : 'Verified Open Learner Onboarding'}
+                </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                 Create Your Pragathi Learnspaces Account
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
-                Register directly with Email OTP verification to receive your personalized Roll Number and access the Pragathi Learnspaces learning portal immediately.
+                {signupAccountType === 'PARENT'
+                  ? 'Link your Parent / Guardian account to an active enrolled student record via mobile & Email OTP verification.'
+                  : 'Register with Email OTP verification and create a secure password to access Open Learner courses and labs immediately.'}
               </p>
+
+              {/* Account Role Selector: Open Learner vs Parent / Guardian */}
+              <div className="grid grid-cols-2 gap-2 mt-5 bg-white/10 p-1 rounded-xl border border-white/15">
+                <button
+                  type="button"
+                  onClick={() => setSignupAccountType('LEARNER')}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    signupAccountType === 'LEARNER'
+                      ? 'bg-white text-brand-navy shadow-sm'
+                      : 'text-slate-200 hover:bg-white/10'
+                  }`}
+                >
+                  Open Learner Account
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSignupAccountType('PARENT')}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    signupAccountType === 'PARENT'
+                      ? 'bg-white text-brand-navy shadow-sm'
+                      : 'text-slate-200 hover:bg-white/10'
+                  }`}
+                >
+                  Parent / Guardian Account
+                </button>
+              </div>
             </div>
 
+            {signupAccountType === 'PARENT' ? (
+              <div className="p-6 sm:p-8 space-y-5">
+                {parentError && (
+                  <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-start space-x-2.5">
+                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{parentError}</span>
+                  </div>
+                )}
+
+                {parentStep === 'activated' ? (
+                  <div className="text-center py-6 space-y-4">
+                    <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto border border-emerald-200">
+                      <CheckCircle2 className="w-9 h-9" />
+                    </div>
+                    <h2 className="text-xl font-black text-slate-900">Parent Account Linked!</h2>
+                    <p className="text-sm text-slate-600">
+                      {parentMessage} {linkedStudentSummary ? `Verified Student: ${linkedStudentSummary}` : ''}
+                    </p>
+                    <p className="text-xs text-teal-700 font-semibold">Redirecting to your Parent &amp; Guardian Portal...</p>
+                  </div>
+                ) : parentStep === 'otp' ? (
+                  <form onSubmit={handleVerifyParentOtp} className="space-y-4">
+                    <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900">
+                      {parentMessage}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        6-Digit Email Verification Code *
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        required
+                        maxLength={6}
+                        value={parentOtpCode}
+                        onChange={(e) => setParentOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="123456"
+                        className="w-full text-center tracking-[0.4em] font-mono font-black text-xl py-3 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                      />
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <button
+                        type="submit"
+                        disabled={parentLoading || parentOtpCode.length !== 6}
+                        className="flex-1 py-3 px-5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-bold transition disabled:opacity-50 cursor-pointer"
+                      >
+                        {parentLoading ? 'Verifying & Linking...' : 'Verify OTP & Activate Parent Account'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setParentStep('details');
+                          setParentOtpCode('');
+                        }}
+                        className="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                      >
+                        Edit Details
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <form onSubmit={handleRequestParentOtp} className="space-y-4">
+                    <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+                      <p className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-indigo-700" />
+                        <span>Step 1: Verify Enrolled Pragathi Student Record</span>
+                      </p>
+                      <div className="grid sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Student ID / Roll No *</label>
+                          <input
+                            type="text"
+                            required
+                            value={parentForm.studentRollNumber}
+                            onChange={(e) => setParentForm({ ...parentForm, studentRollNumber: e.target.value })}
+                            placeholder="e.g. PRG001"
+                            className="w-full text-xs sm:text-sm px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Student Full Name *</label>
+                          <input
+                            type="text"
+                            required
+                            value={parentForm.studentName}
+                            onChange={(e) => setParentForm({ ...parentForm, studentName: e.target.value })}
+                            placeholder="Full name as enrolled"
+                            className="w-full text-xs sm:text-sm px-3 py-2 bg-white border border-slate-300 rounded-xl"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Registered Mobile *</label>
+                          <input
+                            type="tel"
+                            required
+                            maxLength={10}
+                            value={parentForm.phone}
+                            onChange={(e) => setParentForm({ ...parentForm, phone: e.target.value })}
+                            placeholder="10-digit family mobile"
+                            className="w-full text-xs sm:text-sm px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid sm:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Parent Full Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={parentForm.name}
+                          onChange={(e) => setParentForm({ ...parentForm, name: e.target.value })}
+                          placeholder="e.g. Srinivas Reddy"
+                          className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Parent Email *</label>
+                        <input
+                          type="email"
+                          required
+                          value={parentForm.email}
+                          onChange={(e) => setParentForm({ ...parentForm, email: e.target.value })}
+                          placeholder="parent@example.com"
+                          className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Relationship</label>
+                        <select
+                          value={parentForm.relationship}
+                          onChange={(e) => setParentForm({ ...parentForm, relationship: e.target.value })}
+                          className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                        >
+                          <option value="Parent / Guardian">Parent / Guardian</option>
+                          <option value="Mother">Mother</option>
+                          <option value="Father">Father</option>
+                          <option value="Lawful Guardian">Lawful Guardian</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Create Password *</label>
+                        <input
+                          type="password"
+                          required
+                          minLength={8}
+                          value={parentForm.password}
+                          onChange={(e) => setParentForm({ ...parentForm, password: e.target.value })}
+                          placeholder="Min 8 chars, letters + numbers"
+                          className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Confirm Password *</label>
+                        <input
+                          type="password"
+                          required
+                          minLength={8}
+                          value={parentForm.confirmPassword}
+                          onChange={(e) => setParentForm({ ...parentForm, confirmPassword: e.target.value })}
+                          placeholder="Re-enter password"
+                          className="w-full text-xs sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                        />
+                      </div>
+                    </div>
+
+                    <label className="flex items-start gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={parentConsent}
+                        onChange={(e) => setParentConsent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                      />
+                      <span className="leading-relaxed">
+                        <strong>Privacy Policy &amp; Terms Acknowledgment *:</strong> I verify that I am the parent or lawful guardian of the enrolled student above and agree to the{' '}
+                        <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-teal-700 underline">
+                          Privacy Policy
+                        </Link>{' '}
+                        and{' '}
+                        <Link href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="text-teal-700 underline">
+                          Terms of Service
+                        </Link>
+                        .
+                      </span>
+                    </label>
+
+                    <button
+                      type="submit"
+                      disabled={parentLoading}
+                      className="w-full py-3.5 px-6 rounded-xl text-white text-sm font-bold bg-gradient-to-r from-brand-navy to-indigo-700 hover:from-slate-900 hover:to-indigo-800 transition shadow-md flex items-center justify-center space-x-2 disabled:opacity-50 cursor-pointer"
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>{parentLoading ? 'Verifying & Sending OTP...' : 'Verify Student & Send Email Code'}</span>
+                    </button>
+
+                    <p className="text-center text-xs text-slate-500 pt-1">
+                      Already have a Parent account?{' '}
+                      <Link href="/login?role=parent" className="font-bold text-indigo-700 hover:underline">
+                        Sign in to Parent Portal
+                      </Link>
+                    </p>
+                  </form>
+                )}
+              </div>
+            ) : (
             <div className="p-6 sm:p-8 space-y-5">
               {signupError && (
                 <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-start space-x-2.5">
@@ -369,7 +721,7 @@ function RegisterContent() {
                   <p className="text-sm text-slate-600">
                     {signupMessage} {activatedRoll ? `Assigned Student ID: ${activatedRoll}` : ''}
                   </p>
-                  <p className="text-xs text-teal-700 font-semibold">Redirecting to your student workspace...</p>
+                  <p className="text-xs text-teal-700 font-semibold">Redirecting to your Open Learner Portal...</p>
                 </div>
               ) : signupStep === 'otp' ? (
                 <form onSubmit={handleVerifySignupOtp} className="space-y-4">
@@ -648,9 +1000,17 @@ function RegisterContent() {
                     <Mail className="w-4 h-4" />
                     <span>{signupLoading ? 'Sending Verification OTP...' : 'Send Email Verification Code'}</span>
                   </button>
+
+                  <p className="text-center text-xs text-slate-500 pt-1">
+                    Already have a Learner account?{' '}
+                    <Link href="/login?role=learner" className="font-bold text-teal-700 hover:underline">
+                      Sign in to Open Learner Portal
+                    </Link>
+                  </p>
                 </form>
               )}
             </div>
+            )}
           </div>
         )}
 

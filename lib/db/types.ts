@@ -60,6 +60,12 @@ export interface User {
     linkedPhones?: string[];
     relation?: string;
     city?: string;
+    verifiedStudentRollNumber?: string;
+    verifiedAt?: string;
+    verifiedStudentLinkOnly?: boolean;
+    consentAccepted?: boolean;
+    consentRecordedAt?: string;
+    policyVersion?: string;
   };
   learnerDetails?: {
     track?: string;

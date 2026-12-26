@@ -1221,3 +1221,190 @@ test('9. Phase 2–4: Live Normalized Migration, Transactional Writes, Public Em
     }),
   });
 });
+
+test('10. Open Learner & Verified Parent Registration, Student-Record Linking, Duplicate Prevention, and Portal Isolation', async () => {
+  const adultLearnerEmail = `adult.learner.${Date.now()}@pragathiai.local`;
+  const adultLearnerPass = ephem('lrn');
+  const parentEmail = `verified.parent.${Date.now()}@pragathiai.local`;
+  const parentPass = ephem('par');
+
+  // --- PART A: Adult Open Learner Registration + Login Redirect -> /learner ---
+  const lrnReq = await fetch(`${BASE_URL}/api/auth/register-account`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      step: 'request-otp',
+      name: 'Adult Open Learner',
+      email: adultLearnerEmail,
+      classGrade: 'Corporate / Higher Ed',
+      location: 'Hyderabad',
+      isMinor: false,
+      consentAccepted: true,
+      password: adultLearnerPass,
+    }),
+  });
+  assert.equal(lrnReq.status, 200);
+
+  const lrnOtpRows = await pgQuery(
+    "SELECT id, salt FROM otp_challenges WHERE LOWER(email) = $1 AND purpose = 'ACCOUNT_ACTIVATION' AND used = false LIMIT 1",
+    [adultLearnerEmail]
+  );
+  assert.equal(lrnOtpRows.length, 1);
+  const lrnCode = '319542';
+  const lrnHash = crypto.createHmac('sha256', JWT_SECRET).update(`${lrnOtpRows[0].salt}:${lrnCode}`).digest('hex');
+  await pgQuery('UPDATE otp_challenges SET code_hash = $1 WHERE id = $2', [lrnHash, lrnOtpRows[0].id]);
+
+  const lrnVerify = await fetch(`${BASE_URL}/api/auth/register-account`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ step: 'verify-otp', email: adultLearnerEmail, code: lrnCode }),
+  });
+  assert.equal(lrnVerify.status, 200);
+  const lrnVerifyJson = await lrnVerify.json();
+  assert.equal(lrnVerifyJson.role, 'LEARNER');
+  assert.equal(lrnVerifyJson.redirectUrl, '/learner');
+
+  // Verify LEARNER signs in cleanly via /api/auth/login and is blocked from /api/parent/overview
+  const lrnLoginRes = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: adultLearnerEmail, password: adultLearnerPass, role: 'LEARNER' }),
+  });
+  assert.equal(lrnLoginRes.status, 200);
+  const lrnLoginJson = await lrnLoginRes.json();
+  assert.equal(lrnLoginJson.redirectUrl, '/learner');
+  assert.equal(lrnLoginJson.user?.role, 'LEARNER');
+  const lrnCookies = cookieHeader(extractCookies(lrnLoginRes));
+
+  const lrnDeniedParent = await fetch(`${BASE_URL}/api/parent/overview`, {
+    headers: { Cookie: lrnCookies },
+  });
+  assert.equal(lrnDeniedParent.status, 403, 'LEARNER must be denied access to /api/parent/overview');
+
+  // --- PART B: Verified Parent Registration Guards & Enforcement ---
+  // 1. Wrong student mobile number MUST be rejected (403)
+  const parWrongPhone = await fetch(`${BASE_URL}/api/auth/register-parent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      step: 'request-otp',
+      name: 'Unauthorized Stranger',
+      email: parentEmail,
+      phone: '9999911111',
+      studentRollNumber: TEST_STU_B_ROLL,
+      studentName: 'Security Student B',
+      password: parentPass,
+      consentAccepted: true,
+    }),
+  });
+  assert.equal(parWrongPhone.status, 403);
+
+  // 2. Wrong student name MUST be rejected (403)
+  const parWrongName = await fetch(`${BASE_URL}/api/auth/register-parent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      step: 'request-otp',
+      name: 'Unauthorized Stranger',
+      email: parentEmail,
+      phone: SHARED_TEST_PHONE,
+      studentRollNumber: TEST_STU_B_ROLL,
+      studentName: 'Completely Wrong Student',
+      password: parentPass,
+      consentAccepted: true,
+    }),
+  });
+  assert.equal(parWrongName.status, 403);
+
+  // 3. Valid student record match (PRG9902 + Security Student B + 9000099999) succeeds & sends OTP
+  const parReq = await fetch(`${BASE_URL}/api/auth/register-parent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      step: 'request-otp',
+      name: 'Verified Family Parent',
+      email: parentEmail,
+      phone: SHARED_TEST_PHONE,
+      relationship: 'Mother',
+      studentRollNumber: TEST_STU_B_ROLL,
+      studentName: 'Security Student B',
+      password: parentPass,
+      consentAccepted: true,
+    }),
+  });
+  assert.equal(parReq.status, 200);
+  const parReqJson = await parReq.json();
+  assert.equal(parReqJson.verifiedStudentRollNumber, TEST_STU_B_ROLL);
+
+  // Cross-flow guard: parent pending record cannot be activated via learner endpoint
+  const parOtpRows = await pgQuery(
+    "SELECT id, salt FROM otp_challenges WHERE LOWER(email) = $1 AND purpose = 'ACCOUNT_ACTIVATION' AND used = false LIMIT 1",
+    [parentEmail]
+  );
+  assert.equal(parOtpRows.length, 1);
+  const parCode = '652814';
+  const parHash = crypto.createHmac('sha256', JWT_SECRET).update(`${parOtpRows[0].salt}:${parCode}`).digest('hex');
+  await pgQuery('UPDATE otp_challenges SET code_hash = $1 WHERE id = $2', [parHash, parOtpRows[0].id]);
+
+  const crossFlowRes = await fetch(`${BASE_URL}/api/auth/register-account`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ step: 'verify-otp', email: parentEmail, code: parCode }),
+  });
+  assert.equal(crossFlowRes.status, 400);
+
+  // Complete verified Parent OTP activation -> role PARENT, redirect /parent
+  const parVerify = await fetch(`${BASE_URL}/api/auth/register-parent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ step: 'verify-otp', email: parentEmail, code: parCode }),
+  });
+  assert.equal(parVerify.status, 200);
+  const parVerifyJson = await parVerify.json();
+  assert.equal(parVerifyJson.role, 'PARENT');
+  assert.equal(parVerifyJson.redirectUrl, '/parent');
+  assert.equal(parVerifyJson.linkedStudentRollNumber, TEST_STU_B_ROLL);
+
+  // Duplicate Parent email registration MUST be blocked (409)
+  const parDup = await fetch(`${BASE_URL}/api/auth/register-parent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      step: 'request-otp',
+      name: 'Duplicate Parent',
+      email: parentEmail,
+      phone: SHARED_TEST_PHONE,
+      studentRollNumber: TEST_STU_B_ROLL,
+      studentName: 'Security Student B',
+      password: parentPass,
+      consentAccepted: true,
+    }),
+  });
+  assert.equal(parDup.status, 409);
+
+  // Parent logs in cleanly via /api/auth/login -> sees ONLY verified PRG9902 (NOT PRG9901 despite shared test phone!)
+  const parLoginRes = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: parentEmail, password: parentPass, role: 'PARENT' }),
+  });
+  assert.equal(parLoginRes.status, 200);
+  const parLoginJson = await parLoginRes.json();
+  assert.equal(parLoginJson.redirectUrl, '/parent');
+  assert.equal(parLoginJson.user?.role, 'PARENT');
+  const parCookies = cookieHeader(extractCookies(parLoginRes));
+
+  const parOverviewRes = await fetch(`${BASE_URL}/api/parent/overview`, {
+    headers: { Cookie: parCookies },
+  });
+  assert.equal(parOverviewRes.status, 200);
+  const parOverviewJson = await parOverviewRes.json();
+  assert.equal(parOverviewJson.children.length, 1, 'Parent must only access verified linked child');
+  assert.equal(parOverviewJson.children[0].rollNumber, TEST_STU_B_ROLL);
+
+  // Parent is blocked from Student & Admin APIs
+  const parDeniedStudent = await fetch(`${BASE_URL}/api/student/records`, {
+    headers: { Cookie: parCookies },
+  });
+  assert.equal(parDeniedStudent.status, 403);
+});

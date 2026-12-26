@@ -252,7 +252,7 @@ export default function Navbar() {
         </nav>
 
         {/* Right Actions */}
-        <div className="hidden lg:flex items-center gap-3 shrink-0">
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
           <a
             href={`tel:${phonePrimary.replace(/\s+/g, '')}`}
             className="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-[#0a2540] transition-colors"
@@ -260,6 +260,14 @@ export default function Navbar() {
             <Phone className="w-3.5 h-3.5 text-teal-700" />
             <span>{phonePrimary}</span>
           </a>
+          {portalHref === '/login' && (
+            <Link
+              href="/register?tab=signup"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[#0a2540] text-xs font-semibold transition-colors"
+            >
+              <span>Create Account</span>
+            </Link>
+          )}
           <Link
             href={portalHref}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0a2540] hover:bg-[#113961] text-white text-xs font-semibold transition-colors"
@@ -375,6 +383,14 @@ export default function Navbar() {
               <Phone className="w-3.5 h-3.5 text-teal-700" />
               <span>Office: {phonePrimary}</span>
             </a>
+            {portalHref === '/login' && (
+              <Link
+                href="/register?tab=signup"
+                className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-[#0a2540] text-sm font-semibold"
+              >
+                <span>Create Account</span>
+              </Link>
+            )}
             <Link
               href={portalHref}
               className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg bg-[#0a2540] text-white text-sm font-semibold"

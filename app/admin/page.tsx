@@ -349,6 +349,19 @@ export default function AdminOverviewPage() {
               <p className="text-[11px] text-slate-500">Approve / Reject</p>
             </div>
           </Link>
+
+          <Link
+            href="/admin/projects"
+            className="p-4 rounded-xl border border-slate-200 hover:border-teal-500 hover:bg-teal-50/30 transition flex items-center space-x-3"
+          >
+            <div className="w-9 h-9 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center">
+              <ClipboardList className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-slate-900">Projects &amp; Innovation</p>
+              <p className="text-[11px] text-slate-500">Teams &amp; skills</p>
+            </div>
+          </Link>
         </div>
       </div>
 

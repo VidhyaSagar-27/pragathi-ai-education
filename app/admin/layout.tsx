@@ -30,6 +30,7 @@ import {
   Search,
   Home,
   ArrowLeft,
+  FolderKanban,
 } from 'lucide-react';
 import { LanguageSwitcherDropdown } from '@/lib/i18n';
 
@@ -106,6 +107,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { label: 'Parent Portal View', href: '/parent', icon: Users },
         { label: 'Learner Portal View', href: '/learner', icon: BookOpen },
         { label: 'Student Log Reports', href: '/admin/reports', icon: Trophy },
+        { label: 'Projects & Innovation', href: '/admin/projects', icon: FolderKanban },
       ],
     },
     {

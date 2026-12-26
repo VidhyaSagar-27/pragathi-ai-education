@@ -23,6 +23,7 @@ import {
   Search,
   Home,
   ArrowLeft,
+  FolderKanban,
 } from 'lucide-react';
 import { LanguageSwitcherDropdown } from '@/lib/i18n';
 
@@ -64,6 +65,7 @@ export default function InstructorLayout({ children }: { children: React.ReactNo
     { label: 'Quiz Builder', href: '/instructor/quizzes', icon: FileQuestion },
     { label: 'Assignments', href: '/instructor/assignments', icon: BookOpen },
     { label: 'Session Activities', href: '/instructor/activities', icon: Layers },
+    { label: 'Projects & Innovation', href: '/instructor/projects', icon: FolderKanban },
     { label: 'Enrolled Students', href: '/instructor/students', icon: Users },
     { label: 'Class Attendance', href: '/instructor/attendance', icon: CalendarCheck },
     { label: 'Student Log Reports', href: '/instructor/reports', icon: ClipboardList },

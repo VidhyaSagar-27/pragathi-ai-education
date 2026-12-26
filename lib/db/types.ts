@@ -23,6 +23,7 @@ export interface InstructorDetails {
   designation: string;
   assignedModules: number[];
   assignedGroups: string[];
+  assignedSchools?: string[];
   photoUrl?: string;
 }
 

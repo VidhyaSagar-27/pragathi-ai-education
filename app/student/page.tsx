@@ -527,7 +527,7 @@ export default function StudentDashboardPage() {
       )}
 
       {/* Quick Launch Cards */}
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between hover:border-slate-300 transition">
           <div>
             <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-3">
@@ -586,6 +586,27 @@ export default function StudentDashboardPage() {
               className="inline-flex items-center space-x-1.5 text-xs font-bold text-amber-700 hover:text-amber-900"
             >
               <span>Open AI Playground</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between hover:border-slate-300 transition">
+          <div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3">
+              <Award className="w-5 h-5" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900">Projects &amp; Innovation</h3>
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              View your team, project progress, approved gallery, mentor feedback, and earned skills.
+            </p>
+          </div>
+          <div className="mt-5 pt-4 border-t border-slate-100">
+            <Link
+              href="/student/projects"
+              className="inline-flex items-center space-x-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-900"
+            >
+              <span>Open My Project</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
